@@ -98,7 +98,8 @@ cells = per_cell_aft(image, labels, AFTParams(49, erosion_px=8), n_null=20)
 ```bash
 pip install -e . --group dev  # pip >= 25.1; or: uv sync
 pre-commit install            # ruff check + ruff format (and more) on every commit
-pytest                        # or: tox, for the CI matrix
+python -m pytest              # or: tox, for the CI matrix
+npe2 validate napari-aft --imports  # manifest schema + every python_name imports
 ```
 
 Linting and formatting use [ruff](https://docs.astral.sh/ruff/) (`ruff check`, which also
