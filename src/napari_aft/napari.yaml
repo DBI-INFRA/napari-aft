@@ -1,0 +1,19 @@
+name: napari-aft
+display_name: AFT - Alignment by Fourier Transform
+schema_version: 0.2.1
+categories: ["Measurement", "Image Processing"]
+contributions:
+  commands:
+    - id: napari-aft.widget
+      title: AFT alignment
+      python_name: napari_aft._widget:AFTWidget
+    - id: napari-aft.data.gratings
+      title: Synthetic gratings + noise with quadrant labels
+      python_name: napari_aft._sample_data:make_gratings_sample
+  widgets:
+    - command: napari-aft.widget
+      display_name: AFT alignment
+  sample_data:
+    - key: gratings
+      display_name: AFT gratings (0, 30, -45 deg + noise)
+      command: napari-aft.data.gratings
