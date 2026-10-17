@@ -89,6 +89,8 @@ testpaths = ["tests"]
 filterwarnings = [
     "ignore::DeprecationWarning:pkg_resources",
     "ignore:.*:PendingDeprecationWarning",
+    # plugin widgets get a PublicOnlyProxy viewer; private access breaks from napari 0.10
+    "error:Private attribute access:FutureWarning",
 ]
 
 [tool.coverage.run]

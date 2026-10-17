@@ -53,8 +53,8 @@ V1 = {
 }
 
 
-def test_defaults_empty_viewer(make_napari_viewer, no_companion):
-    v = make_napari_viewer()
+def test_defaults_empty_viewer(make_napari_viewer_proxy, no_companion):
+    v = make_napari_viewer_proxy()
     w = AFTWidget(v)
     assert w.preset.value == "Reference AFT" and list(w.presets) == [
         "Reference AFT"
@@ -91,12 +91,12 @@ def _edges(w) -> tuple[set, set]:
 
 
 def test_layout_aligned_grid_and_scroll(
-    make_napari_viewer, no_companion, qtbot
+    make_napari_viewer_proxy, no_companion, qtbot
 ):
     """One 2-column grid row per control (label | field); every field (combo, spin box, checkbox)
     shares one left and one right edge across all sections; the preset import / export icon
     buttons sit in front of the preset combo; no info rows; the content scrolls vertically."""
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     v.add_image(np.zeros((64, 64), np.float32))
     w = AFTWidget(v)
     qtbot.addWidget(w)
@@ -154,8 +154,8 @@ def test_layout_aligned_grid_and_scroll(
     ]
 
 
-def test_params_and_warnings(make_napari_viewer, no_companion):
-    v = make_napari_viewer()
+def test_params_and_warnings(make_napari_viewer_proxy, no_companion):
+    v = make_napari_viewer_proxy()
     w = AFTWidget(v)
     v.add_image(np.zeros((64, 64), np.float32))
     w.window_size.value = 48  # even -> odd
@@ -174,8 +174,10 @@ def test_params_and_warnings(make_napari_viewer, no_companion):
     assert w.params().is_reference and w.window_size.value == 33
 
 
-def test_preset_import_export(make_napari_viewer, no_companion, tmp_path):
-    v = make_napari_viewer()
+def test_preset_import_export(
+    make_napari_viewer_proxy, no_companion, tmp_path
+):
+    v = make_napari_viewer_proxy()
     v.add_image(
         np.zeros((64, 64), np.float32), scale=(0.624, 0.624)
     )  # display scale is ignored
@@ -207,9 +209,11 @@ def test_preset_import_export(make_napari_viewer, no_companion, tmp_path):
     )
 
 
-def test_preset_import_version1(make_napari_viewer, no_companion, tmp_path):
+def test_preset_import_version1(
+    make_napari_viewer_proxy, no_companion, tmp_path
+):
     """Old {px, um} presets import through the widget with their px values (µm ignored)."""
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     v.add_image(np.zeros((64, 64), np.float32), scale=(0.624, 0.624))
     w = AFTWidget(v)
     f = tmp_path / "fibroblast_actin_provisional.yaml"
@@ -237,9 +241,9 @@ def test_preset_import_version1(make_napari_viewer, no_companion, tmp_path):
 
 
 def test_labels_combo_prefers_newest_cp_masks(
-    make_napari_viewer, no_companion
+    make_napari_viewer_proxy, no_companion
 ):
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     v.add_image(np.zeros((32, 32)), name="img")
     w = AFTWidget(v)
     v.add_labels(np.zeros((32, 32), int), name="other")
@@ -257,9 +261,9 @@ def test_labels_combo_prefers_newest_cp_masks(
 
 
 def test_run_sample_layers_table_export(
-    make_napari_viewer, no_companion, qtbot, tmp_path
+    make_napari_viewer_proxy, no_companion, qtbot, tmp_path
 ):
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     _add_sample(v)
     w = AFTWidget(v)
     assert (
@@ -323,10 +327,10 @@ def test_run_sample_layers_table_export(
 
 
 def test_run_whole_field_and_rerun_replaces(
-    make_napari_viewer, no_companion, qtbot
+    make_napari_viewer_proxy, no_companion, qtbot
 ):
     """Output layers inherit the image layer's display scale / translate (analysis stays in px)."""
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     _add_sample(v)
     img = v.layers["aft_gratings"]
     img.scale, img.translate = (2, 2), (5, 7)
@@ -347,11 +351,11 @@ def test_run_whole_field_and_rerun_replaces(
 
 
 def test_combo_long_name_tooltip_and_popup(
-    make_napari_viewer, no_companion, qtbot
+    make_napari_viewer_proxy, no_companion, qtbot
 ):
     """Long layer names: the combo fills its field cell (dock not widened), its tooltip
     shows the full name (plus any explanation) and the popup fits the longest item."""
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     long = "very_long_image_layer_name_from_a_microscope_export_series_001_channel_phalloidin"
     v.add_image(np.zeros((32, 32), np.float32), name="short")
     w = AFTWidget(v)
@@ -389,11 +393,11 @@ def test_combo_long_name_tooltip_and_popup(
 
 
 def test_vector_colour_live_and_new_runs(
-    make_napari_viewer, no_companion, qtbot
+    make_napari_viewer_proxy, no_companion, qtbot
 ):
     from napari_aft._layers import NAN_RGBA
 
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     _add_sample(v)
     w = AFTWidget(v)
     _run(w, qtbot)
@@ -442,8 +446,8 @@ def test_vector_colour_live_and_new_runs(
     )
 
 
-def test_cancel(make_napari_viewer, no_companion, qtbot):
-    v = make_napari_viewer()
+def test_cancel(make_napari_viewer_proxy, no_companion, qtbot):
+    v = make_napari_viewer_proxy()
     v.add_image(
         np.random.default_rng(0).random((1500, 1500)).astype(np.float32),
         name="big",
@@ -456,8 +460,8 @@ def test_cancel(make_napari_viewer, no_companion, qtbot):
     assert w.last_run is None and w._worker is None
 
 
-def test_channel_axis_selection(make_napari_viewer, no_companion, qtbot):
-    v = make_napari_viewer()
+def test_channel_axis_selection(make_napari_viewer_proxy, no_companion, qtbot):
+    v = make_napari_viewer_proxy()
     from napari_aft._sample_data import make_sample
 
     im, _ = make_sample(256)
@@ -473,7 +477,7 @@ def test_channel_axis_selection(make_napari_viewer, no_companion, qtbot):
 
 @pytest.mark.parametrize("installed", [True, False])
 def test_cellpose_companion_detection(
-    make_napari_viewer, monkeypatch, qtbot, installed
+    make_napari_viewer_proxy, monkeypatch, qtbot, installed
 ):
     calls = []
     monkeypatch.setattr(
@@ -481,7 +485,7 @@ def test_cellpose_companion_detection(
         "cellpose_companion",
         lambda: ("napari-cellposesam", "cellpose") if installed else None,
     )
-    v = make_napari_viewer()
+    v = make_napari_viewer_proxy()
     w = AFTWidget(v)
     qtbot.addWidget(w)
     w.resize(360, 600)
