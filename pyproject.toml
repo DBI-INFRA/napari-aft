@@ -1,0 +1,138 @@
+[project]
+name = "napari-aft"
+dynamic = ["version"]
+description = "napari plugin for AFT (Alignment by Fourier Transform): local fibre orientation and per-cell order parameter"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Jesko Wagner", email = "35219306+jeskowagner@users.noreply.github.com" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: napari",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+requires-python = ">=3.11"
+# napari is a dependency because the widget imports it. Qt bindings are not
+# (napari best practice); install them via napari-aft[all] or napari[qt].
+dependencies = [
+    "napari>=0.6",
+    "npe2",
+    "magicgui",
+    "qtpy",
+    "numpy",
+    "scipy",
+    "scikit-image",
+    "pandas",
+    "matplotlib",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+# napari with its default Qt backend: pip install "napari-aft[all]"
+all = ["napari[all]"]
+# optional companion plugin for Cellpose-SAM segmentation
+cellpose = ["napari-cellposesam"]
+
+[dependency-groups]
+dev = [
+    "tox-uv",
+    "pytest",  # https://docs.pytest.org/en/latest/contents.html
+    "pytest-cov",  # https://pytest-cov.readthedocs.io/en/latest/
+    "pre-commit",  # or prek, a drop-in replacement
+    "pytest-qt",  # https://pytest-qt.readthedocs.io/en/latest/
+    "napari[qt]",  # test with napari's default Qt bindings
+]
+
+[project.entry-points."napari.manifest"]
+napari-aft = "napari_aft:napari.yaml"
+
+[project.urls]
+"Bug Tracker" = "https://github.com/DBI-INFRA/napari-aft/issues"
+"Documentation" = "https://github.com/DBI-INFRA/napari-aft#README.md"
+"Source Code" = "https://github.com/DBI-INFRA/napari-aft"
+"User Support" = "https://github.com/DBI-INFRA/napari-aft/issues"
+"Reference AFT" = "https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform"
+
+[build-system]
+requires = ["setuptools>=77.0.3", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.yaml"]
+
+[tool.setuptools_scm]
+version_file = "src/napari_aft/_version.py"
+fallback_version = "0.1.0.dev0"
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+addopts = ["-ra", "--showlocals", "--strict-markers", "--strict-config"]
+xfail_strict = true
+log_cli_level = "INFO"
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore::DeprecationWarning:pkg_resources",
+    "ignore:.*:PendingDeprecationWarning",
+]
+
+[tool.coverage.run]
+source = ["napari_aft"]
+omit = ["*/_version.py"]
+
+[tool.ruff]
+line-length = 79
+fix = true
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["src/napari_aft/_version.py"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", # flake8
+    "UP", # pyupgrade
+    "I", # isort
+    "BLE", # flake8-blind-exception
+    "B", # flake8-bugbear
+    "A", # flake8-builtins
+    "C4", # flake8-comprehensions
+    "ISC", # flake8-implicit-str-concat
+    "G", # flake8-logging-format
+    "PIE", # flake8-pie
+    "SIM", # flake8-simplify
+    "NPY", # numpy-specific rules
+    "RUF", # ruff-specific rules
+]
+ignore = [
+    "E501", # line too long. handled by formatter
+    "UP006", "UP007", # type annotation. magicgui needs runtime annotations
+    "E741", # l1/l2 eigenvalue names, as in the reference
+    "B008", # dataclass defaults in signatures, as in the source module
+    "RUF001", "RUF002", "RUF003", # µ, σ, θ, × in strings/docstrings/comments
+    "SIM108", # if/else blocks read better than ternaries for the maths
+]
+
+[tool.ruff.lint.per-file-ignores]
+# GUI error boundaries: any failure is shown in the status line, never raised
+"src/napari_aft/_widget.py" = ["BLE001"]
+# imports after sys.path.insert pointing at the reference clone
+"tests/fixtures/make_fixtures.py" = ["E402"]

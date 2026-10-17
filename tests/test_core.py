@@ -1,0 +1,226 @@
+import numpy as np
+import pytest
+from scipy.ndimage import distance_transform_edt
+
+from napari_aft._sample_data import QUADRANT_ANGLES, grating, make_sample
+from napari_aft.core import (
+    AFTParams,
+    erode_labels,
+    field_aft,
+    local_order_grid,
+    order_parameter,
+    per_cell_aft,
+    windows_table,
+)
+from napari_aft.core.aft import (
+    AFTCancelled,
+    aft_local_order,
+    label_shape,
+    order_null,
+)
+from napari_aft.core.run import params_record, run
+
+
+@pytest.mark.parametrize(
+    ("angle", "expected", "tol"),
+    [
+        (0, 0, 1e-6),
+        (45, 45, 1e-6),
+        (90, 90, 1e-6),
+        (-45, -45, 1e-6),
+        (30, 28.5, 0.15),
+        (-30, -28.5, 0.15),
+        (60, 61.5, 0.15),
+    ],
+)
+def test_grating_angle_convention(angle, expected, tol):
+    """README "Validation": +30° -> ~+28.5° (bias toward the axes), 0/45/90 exact; y is UP
+    (a +30° grating must not come out as -30°)."""
+    _, res = field_aft(grating((256, 256), angle), AFTParams(33))
+    got = np.degrees(res.theta[np.isfinite(res.theta)])
+    assert got.size == res.theta.size
+    assert (
+        abs(np.median(got) - expected) < tol
+    )  # 90 must not wrap to -90: (-90, 90]
+    assert np.abs(got - expected).max() < max(tol, 1.0)
+
+
+def test_even_window_made_odd():
+    p = AFTParams(window_size=34)
+    assert p.window_size == 35 and p.radius == 17 and p.step == 17
+
+
+def test_erosion_vs_edt():
+    _, lab = make_sample(256)
+    lab[100:140, 120:136] = 7  # touching neighbour labels
+    for r in (0.5, 3, 8.0):
+        ref = np.zeros_like(lab)
+        for L in np.unique(lab[lab > 0]):
+            m = lab == L
+            ref[m & (distance_transform_edt(m) > r)] = L
+        np.testing.assert_array_equal(erode_labels(lab, r), ref)
+    np.testing.assert_array_equal(erode_labels(lab, 0), lab)
+
+
+def test_erosion_image_edge_does_not_erode():
+    lab = np.ones((40, 40), np.int32)
+    lab[:, 30:] = 2
+    e = erode_labels(lab, 3)
+    assert e[0, 0] == 1 and e[39, 0] == 1 and e[0, 26] == 1 and e[0, 27] == 0
+
+
+def test_order_parameter_grid_edge_nan():
+    """Centres within n of the GRID edge never contribute (reference); a grid with <= 2n rows
+    has no centres; windows at the edge still count as neighbours."""
+    th = np.zeros((7, 9))
+    med, _, nc, loc = order_parameter(th, 2, return_map=True)
+    assert nc == 3 * 5 and med == 1.0
+    assert np.isnan(loc[:2]).all() and np.isnan(loc[-2:]).all()
+    assert np.isnan(loc[:, :2]).all() and np.isnan(loc[:, -2:]).all()
+    assert np.isfinite(loc[2:-2, 2:-2]).all()
+    assert order_parameter(np.zeros((4, 9)), 2)[2] == 0
+    assert np.isnan(order_parameter(np.zeros((4, 9)), 2)[0])
+    # a NaN centre is skipped; a centre with only NaN neighbours is skipped
+    th = np.full((5, 5), np.nan)
+    th[2, 2] = 0.3
+    assert order_parameter(th, 1)[2] == 0
+    th[2, 3] = 0.3
+    assert order_parameter(th, 1)[2] == 2
+
+
+def test_cell_at_grid_edge_is_nan():
+    im = grating((200, 200), 0)
+    lab = np.zeros((200, 200), np.int32)
+    lab[:30, :] = 1  # only first grid row -> no OP centre
+    lab[60:140, 60:140] = 2
+    df = per_cell_aft(im, lab, AFTParams(33, 0.5, 2)).set_index("label")
+    assert df.loc[1, "n_windows"] > 0 and np.isnan(
+        df.loc[1, "order_parameter"]
+    )
+    assert df.loc[2, "order_parameter"] > 0.99
+
+
+def test_per_cell_columns_and_values():
+    im, lab = make_sample()
+    df, res, labE = per_cell_aft(
+        im, lab, AFTParams(33, erosion_px=16), n_null=5, return_result=True
+    )
+    cols = [
+        "label",
+        "n_windows",
+        "n_valid_windows",
+        "n_order_centres",
+        "order_parameter",
+        "order_parameter_mean",
+        "order_null",
+        "order_excess",
+        "director_angle_deg",
+        "director_coherence_R",
+        "circular_spread_deg",
+        "mean_eccentricity",
+        "area_px",
+        "area_eroded_px",
+        "touches_border",
+        "centroid_x_px",
+        "centroid_y_px",
+        "cell_long_axis_deg",
+        "cell_aspect_ratio",
+        "director_vs_long_axis_cos2dtheta",
+        "mean_window_vs_long_axis_cos2dtheta",
+        "window_size",
+        "overlap",
+        "neighbourhood_radius",
+        "intensity_thresh",
+        "eccentricity_thresh",
+        "blur_sigma",
+        "erosion_px",
+    ]
+    assert list(df.columns) == cols
+    d = df.set_index("label")
+    for L, a in QUADRANT_ANGLES.items():
+        assert (
+            abs(d.loc[L, "director_angle_deg"] - (28.5 if a == 30 else a))
+            < 0.5
+        )
+        assert d.loc[L, "order_parameter"] > 0.99
+    # a uniform grating is unchanged by permutation: null ~ OP, excess ~ 0
+    assert np.allclose(d.order_excess, d.order_parameter - d.order_null)
+    assert d.loc[4, "order_parameter"] < 0.2
+    assert d.loc[1, "area_px"] == 244 * 244
+    w = windows_table(res, labE)
+    assert set(w.label) == {1, 2, 3, 4} and list(w.columns[:5]) == [
+        "label",
+        "row",
+        "col",
+        "x",
+        "y",
+    ]
+    loc = local_order_grid(res, labE, 2)
+    for L in (1, 2, 3):
+        inc = labE[np.ix_(res.rpos, res.cpos)] == L
+        assert np.isclose(np.nanmedian(loc[inc]), d.loc[L, "order_parameter"])
+
+
+def test_order_null_isotropic():
+    rng = np.random.default_rng(1)
+    th = rng.uniform(-np.pi / 2, np.pi / 2, (12, 12))
+    assert abs(order_null(th, 2, 20, rng)) < 0.1
+    assert np.isnan(order_null(np.full((5, 5), np.nan), 1, 5))
+
+
+def test_exclude_border_and_shape():
+    lab = np.zeros((100, 100), np.int32)
+    lab[0:20, 10:30] = 1
+    lab[40:60, 30:80] = 2
+    s = label_shape(lab).set_index("label")
+    assert s.loc[1, "touches_border"] == 1 and s.loc[2, "touches_border"] == 0
+    assert (
+        abs(s.loc[2, "cell_long_axis_deg"]) < 1e-9
+        and s.loc[2, "cell_aspect_ratio"] > 2
+    )
+    df = per_cell_aft(
+        np.random.default_rng(0).random((100, 100)),
+        lab,
+        AFTParams(15),
+        exclude_border=True,
+    )
+    assert list(df.label) == [2]
+
+
+def test_progress_and_cancel():
+    im = grating((300, 300), 10)
+    calls = []
+    aft_local_order(
+        im, AFTParams(21), batch=50, progress=lambda d, t: calls.append((d, t))
+    )
+    assert len(calls) > 1 and calls[-1][0] == calls[-1][1]
+
+    def stop(d, t):
+        raise AFTCancelled
+
+    with pytest.raises(AFTCancelled):
+        aft_local_order(im, AFTParams(21), batch=50, progress=stop)
+
+
+def test_run_field_and_cells():
+    im, lab = make_sample(256)
+    r = run(im, None, AFTParams(33))
+    assert r.cells.shape[0] == 1 and r.cells.label[0] == 0 and not r.per_cell
+    assert np.isclose(
+        r.cells.order_parameter[0], order_parameter(r.result.theta, 2)[0]
+    )
+    r2 = run(im, lab, AFTParams(33))
+    assert r2.per_cell and len(r2.cells) == 4
+    rec = params_record(r2.params, image="test")
+    assert (
+        rec["params_px"]["step_px"] == 16
+        and rec["params_px"]["neighbourhood_extent_px"] == 80
+    )
+    assert rec["image"] == "test" and set(rec) == {"params_px", "image"}
+
+
+def test_preprocess_sigma0_is_identity():
+    im = grating((100, 100), 20).astype(np.uint16)
+    from napari_aft.core import preprocess
+
+    assert preprocess(im, 0) is im
