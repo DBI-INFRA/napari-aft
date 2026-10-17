@@ -242,12 +242,8 @@ def focus_cell(
     )  # napari >= 0.9: viewer.scene.camera/canvas
     camera = scene.camera if scene is not None else viewer.camera
     canvas = getattr(scene, "canvas", None) or getattr(viewer, "canvas", None)
-    size = np.asarray(
-        canvas.size
-        if canvas is not None
-        else getattr(viewer, "_canvas_size", (600, 600)),
-        float,
-    )
+    # older napari has no public canvas size: assume a typical canvas
+    size = np.asarray(canvas.size if canvas is not None else (600, 600), float)
     camera.center = tuple(centre)
     camera.zoom = float(np.min(size / np.maximum(extent, 1e-9)))
     return True
