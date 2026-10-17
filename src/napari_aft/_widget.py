@@ -213,17 +213,17 @@ class AFTWidget(QWidget):
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setHorizontalScrollBarPolicy(
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         content = QWidget()
         self._layout = QVBoxLayout(content)
         self._layout.setContentsMargins(4, 4, 4, 4)
-        self.scroll.setWidget(content)
-        outer.addWidget(self.scroll)
+        self.scroll_area.setWidget(content)
+        outer.addWidget(self.scroll_area)
         self.setMinimumWidth(MIN_WIDTH)
 
         self._build_input()
