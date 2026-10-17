@@ -21,6 +21,11 @@ from napari_aft.core.aft import (
 from napari_aft.core.run import params_record, run
 
 
+def _axial_diff(a, b):
+    """a - b in degrees for axial angles (180° periodic), in [-90, 90)."""
+    return (np.asarray(a) - b + 90) % 180 - 90
+
+
 @pytest.mark.parametrize(
     ("angle", "expected", "tol"),
     [
@@ -35,14 +40,15 @@ from napari_aft.core.run import params_record, run
 )
 def test_grating_angle_convention(angle, expected, tol):
     """README "Validation": +30° -> ~+28.5° (bias toward the axes), 0/45/90 exact; y is UP
-    (a +30° grating must not come out as -30°)."""
+    (a +30° grating must not come out as -30°). 90° sits on the (-90, 90] wrap, where
+    platform round-off picks either side, so angles are compared axially."""
     _, res = field_aft(grating((256, 256), angle), AFTParams(33))
     got = np.degrees(res.theta[np.isfinite(res.theta)])
     assert got.size == res.theta.size
-    assert (
-        abs(np.median(got) - expected) < tol
-    )  # 90 must not wrap to -90: (-90, 90]
-    assert np.abs(got - expected).max() < max(tol, 1.0)
+    assert np.all((got > -90) & (got <= 90))
+    d = _axial_diff(got, expected)
+    assert abs(np.median(d)) < tol
+    assert np.abs(d).max() < max(tol, 1.0)
 
 
 def test_even_window_made_odd():
