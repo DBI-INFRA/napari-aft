@@ -756,7 +756,7 @@ class AFTWidget(QWidget):
                     for i in range(data.ndim - 2)
                 )
             ]
-        return np.asarray(data)
+        return np.array(data)  # copy: painting must not reach a running worker
 
     def _open_cellpose(self, *_):
         name, widget = self.companion
