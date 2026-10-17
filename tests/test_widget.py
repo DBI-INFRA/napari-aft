@@ -143,7 +143,7 @@ def test_layout_aligned_grid_and_scroll(
         > preset.width()
     )
     sa = w.findChild(QScrollArea)
-    assert sa is w.scroll and sa.widgetResizable()
+    assert sa is w.scroll_area and sa.widgetResizable()
     assert sa.verticalScrollBar().maximum() > 0  # 600 px tall: content scrolls
     assert w.table.columnCount() == 4
     assert [w.table.horizontalHeaderItem(j).text() for j in range(4)] == [
