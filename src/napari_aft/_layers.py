@@ -120,7 +120,9 @@ def layer_names(stem: str) -> dict[str, str]:
 
 
 def _replace(viewer, name: str, add):
-    if name in viewer.layers:
+    """Replace this plugin's previous output; a user layer of that name is left alone (the
+    new layer is then auto-renamed)."""
+    if name in viewer.layers and "napari_aft" in viewer.layers[name].metadata:
         viewer.layers.remove(name)
     return add()
 

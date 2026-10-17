@@ -350,6 +350,22 @@ def test_run_whole_field_and_rerun_replaces(
     assert len(v.layers) == n
 
 
+def test_rerun_keeps_user_layer_of_same_name(
+    make_napari_viewer_proxy, no_companion, qtbot
+):
+    v = make_napari_viewer_proxy()
+    _add_sample(v)
+    user = v.add_image(
+        np.zeros((8, 8), np.float32), name="aft_gratings_AFT_local_order"
+    )
+    w = AFTWidget(v)
+    w.image_combo.value = v.layers["aft_gratings"]
+    w.labels_combo.value = None
+    _run(w, qtbot)
+    assert user in v.layers and "napari_aft" not in user.metadata
+    assert w.output_layers["local_order"] != user
+
+
 def test_combo_long_name_tooltip_and_popup(
     make_napari_viewer_proxy, no_companion, qtbot
 ):
