@@ -350,6 +350,15 @@ def test_run_whole_field_and_rerun_replaces(
     assert len(v.layers) == n
 
 
+def test_labels_plane_is_a_copy(make_napari_viewer_proxy, no_companion):
+    v = make_napari_viewer_proxy()
+    _add_sample(v)
+    w = AFTWidget(v)
+    assert not np.shares_memory(
+        w.labels_plane(), v.layers["aft_gratings_quadrants"].data
+    )
+
+
 def test_rerun_keeps_user_layer_of_same_name(
     make_napari_viewer_proxy, no_companion, qtbot
 ):
