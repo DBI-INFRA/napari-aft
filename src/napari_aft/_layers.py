@@ -1,22 +1,43 @@
-"""AFTRun -> napari layers (Vectors, local-order Image, eroded labels, labels coloured by cell OP).
+"""AFTRun -> napari layers (Vectors, local-order and eccentricity Images on the window grid, eroded
+labels, labels coloured by cell OP; with a second channel the co-orientation cos 2(θA − θB) on
+the window grid);
+live preview -> a Vectors layer on the crop plus a Shapes layer with one window and one
+neighbourhood block to scale.
 
 All output layers are 2D and take the image layer's y/x ``scale``, ``translate`` (and ``units``),
 so they overlay the analysed plane however it is displayed; the analysis itself is in px. Every
-layer carries ``metadata["napari_aft"]`` (parameters in px, plugin version, input layer names).
+layer carries ``metadata["napari_aft"]`` (parameters in px, plugin version, input layer names;
+with a pixel size also the pixel size, its source and the lengths in µm).
+
+Lifecycle: an output replaces this plugin's earlier layer of its name (``replace_ours``) and
+its napari-renamed copies (``name [k]``, created while a user layer holds the name); layers
+the user made are never removed or changed (``is_ours``).
 """
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
 
-from .core.run import AFTRun
+from ._viewport import yx_transform
+from .core.pixel_size import fmt_um
+from .core.run import AFTRun, CropPreview
 
-VECTOR_CMAP = (
-    "twilight"  # cyclic: -90° and +90° (the same axis) get the same colour
-)
+OURS = "napari_aft"  # metadata key of every output layer
+# cyclic: -90° and +90° (the same axis) get the same colour
+VECTOR_CMAP = "twilight"
 OP_CMAP = "viridis"
+ECC_CMAP = "magma"
+COORIENT_CMAP = "PiYG"  # diverging: −1 orthogonal (pink), 0 unrelated, +1 same angle (green)
+COORIENT_NOTE = (
+    "cos 2(θA − θB) per window (1 = same angle, 0 = unrelated, −1 = orthogonal); "
+    "not in reference AFT"
+)
 NAN_RGBA = (0.5, 0.5, 0.5, 1.0)
+# preview overlay: window and neighbourhood block (categorical slots 4 and 1, dark steps)
+SCALE_COLOURS = {"window": "#c98500", "neighbourhood": "#3987e5"}
 # vector colouring: mode -> (feature, colormap, contrast limits); local order is NaN at grid edges / outside cells
 VECTOR_COLOURS = {
     "orientation": ("theta_deg", VECTOR_CMAP, (-90.0, 90.0)),
@@ -24,14 +45,80 @@ VECTOR_COLOURS = {
 }
 
 
-def yx_transform(layer) -> tuple[np.ndarray, np.ndarray]:
-    """(scale, translate) of the last two axes of a layer."""
-    return np.asarray(layer.scale[-2:], float), np.asarray(
-        layer.translate[-2:], float
+# -- lifecycle --------------------------------------------------------------------------------
+def is_ours(layer) -> bool:
+    """True for a layer this plugin made (an output, never an input)."""
+    return OURS in getattr(layer, "metadata", {})
+
+
+def remove_ours(viewer, name: str):
+    """Remove this plugin's layers named ``name``, or ``name [k]`` as napari renames it when
+    a user layer holds ``name``; user layers are never removed."""
+    for lyr in [
+        lyr
+        for lyr in viewer.layers
+        if re.fullmatch(rf"{re.escape(name)}( \[\d+\])?", lyr.name)
+        and is_ours(lyr)
+    ]:
+        viewer.layers.remove(lyr)
+
+
+def replace_ours(viewer, name: str, add):
+    """Replace this plugin's previous output; a user layer of that name is left alone (the
+    new layer is then auto-renamed)."""
+    remove_ours(viewer, name)
+    return add()
+
+
+def _on_image(image_layer) -> dict:
+    """Layer kwargs placing px data on the image layer: its y/x scale, translate and units
+    (napari >= 0.6; keeps the units consistent)."""
+    scale, translate = yx_transform(image_layer)
+    units = getattr(image_layer, "units", None)
+    uk = {"units": tuple(units[-2:])} if units is not None else {}
+    return {"scale": scale, "translate": translate, **uk}
+
+
+def _on_grid(image_layer, p) -> dict:
+    """``_on_image`` for an array on the window grid (one element per window: scale = step,
+    the first window centre at radius)."""
+    kw = _on_image(image_layer)
+    scale, translate = kw["scale"], kw["translate"]
+    return {
+        **kw,
+        "scale": scale * p.step,
+        "translate": translate + scale * p.radius,
+    }
+
+
+def _add_grid_image(viewer, name, data, cmap, clim, placement, metadata):
+    """Replace this plugin's hidden window-grid Image ``name`` (local order, eccentricity,
+    cos 2 maps)."""
+    return replace_ours(
+        viewer,
+        name,
+        lambda: viewer.add_image(
+            data,
+            name=name,
+            colormap=cmap,
+            contrast_limits=clim,
+            opacity=0.6,
+            visible=False,
+            metadata=metadata,
+            **placement,
+        ),
     )
 
 
-def vectors_data(run: AFTRun, line_frac: float = 0.9):
+def _cell_features(cells: pd.DataFrame) -> pd.DataFrame:
+    """The per-cell table as Labels features (napari looks rows up by ``index`` = label)."""
+    feats = cells.copy()
+    feats.insert(0, "index", feats["label"].to_numpy())
+    return feats
+
+
+# -- layer data -------------------------------------------------------------------------------
+def vectors_data(run: AFTRun | CropPreview, line_frac: float = 0.9):
     """(data (N, 2, 2), features) for a napari Vectors layer: one centred segment of length
     line_frac*step per valid window. theta is CCW from +x with y UP, so in (row, col) the
     direction is (-sin θ, cos θ)."""
@@ -55,15 +142,21 @@ def vectors_data(run: AFTRun, line_frac: float = 0.9):
     return data, feats
 
 
-def op_colormap(cells: pd.DataFrame, cmap: str = OP_CMAP, clim=(0.0, 1.0)):
-    """DirectLabelColormap: label -> colour of its order parameter (NaN grey, 0 transparent)."""
+def op_colormap(
+    cells: pd.DataFrame,
+    cmap: str = OP_CMAP,
+    clim=(0.0, 1.0),
+    column: str = "order_parameter",
+):
+    """DirectLabelColormap: label -> colour of its ``column`` value (default the order
+    parameter; NaN grey, 0 transparent)."""
     from napari.utils.colormaps import DirectLabelColormap, ensure_colormap
 
     cm = ensure_colormap(cmap)
     colors = {None: np.zeros(4), 0: np.zeros(4)}
     for L, op in zip(
         cells["label"].to_numpy(),
-        cells["order_parameter"].to_numpy(),
+        cells[column].to_numpy(),
         strict=True,
     ):
         if np.isfinite(op):
@@ -96,35 +189,42 @@ def vector_colour_kw(mode: str) -> dict:
 def set_vector_colour(layer, mode: str):
     """Recolour an AFT Vectors layer in place (feature colormap; recorded in metadata)."""
     kw = vector_colour_kw(mode)
-    if (
-        layer.edge_color_mode != "colormap"
-    ):  # cycle mode would map NaN through a categorical map
+    # cycle mode would map NaN through a categorical map
+    if layer.edge_color_mode != "colormap":
         layer.edge_color_mode = "direct"
     layer.edge_colormap = kw["edge_colormap"]
-    layer.edge_contrast_limits = kw[
-        "edge_contrast_limits"
-    ]  # before edge_color: this setter emits no event
+    # before edge_color: this setter emits no event
+    layer.edge_contrast_limits = kw["edge_contrast_limits"]
     layer.edge_color = kw["edge_color"]
     layer.edge_color_mode = "colormap"
     layer.events.edge_color()  # redraw
     layer.metadata = {**layer.metadata, "vector_colour": mode}
 
 
+def recolour_vectors(viewer, mode: str):
+    """Recolour every AFT vectors layer in the viewer (run and preview: those whose metadata
+    has a ``vector_colour``)."""
+    from napari.layers import Vectors
+
+    for lyr in viewer.layers:
+        if (
+            isinstance(lyr, Vectors)
+            and is_ours(lyr)
+            and "vector_colour" in lyr.metadata
+        ):
+            set_vector_colour(lyr, mode)
+
+
+# -- run layers -------------------------------------------------------------------------------
 def layer_names(stem: str) -> dict[str, str]:
     return {
         "vectors": f"{stem}_AFT_vectors",
         "local_order": f"{stem}_AFT_local_order",
+        "eccentricity": f"{stem}_AFT_eccentricity",
         "eroded": f"{stem}_AFT_eroded_labels",
         "cell_op": f"{stem}_AFT_cell_OP",
+        "coorientation": f"{stem}_AFT_coorientation",
     }
-
-
-def _replace(viewer, name: str, add):
-    """Replace this plugin's previous output; a user layer of that name is left alone (the
-    new layer is then auto-renamed)."""
-    if name in viewer.layers and "napari_aft" in viewer.layers[name].metadata:
-        viewer.layers.remove(name)
-    return add()
 
 
 def add_run_layers(
@@ -139,16 +239,14 @@ def add_run_layers(
     a ``VECTOR_COLOURS`` key."""
     stem = stem or image_layer.name
     names = layer_names(stem)
-    scale, translate = yx_transform(image_layer)
-    md = {"napari_aft": metadata}
-    units = getattr(
-        image_layer, "units", None
-    )  # napari >= 0.6; keeps units consistent
-    uk = {"units": tuple(units[-2:])} if units is not None else {}
-    p = run.params
+    md = {OURS: metadata}
+    on_image, on_grid = (
+        _on_image(image_layer),
+        _on_grid(image_layer, run.params),
+    )
     out = {}
     data, feats = vectors_data(run)
-    out["vectors"] = _replace(
+    out["vectors"] = replace_ours(
         viewer,
         names["vectors"],
         lambda: viewer.add_vectors(
@@ -156,61 +254,68 @@ def add_run_layers(
             features=feats,
             name=names["vectors"],
             **vector_colour_kw(vector_colour),
-            edge_width=max(1.0, p.step / 8),
+            edge_width=max(1.0, run.params.step / 8),
             vector_style="line",
             length=1.0,
-            scale=scale,
-            translate=translate,
             metadata={**md, "vector_colour": vector_colour},
-            **uk,
+            **on_image,
         ),
     )
-    out["local_order"] = _replace(
+    out["local_order"] = _add_grid_image(
         viewer,
         names["local_order"],
-        lambda: viewer.add_image(
-            run.local_order,
-            name=names["local_order"],
-            colormap=OP_CMAP,
-            contrast_limits=(0, 1),
-            scale=scale * p.step,
-            translate=translate + scale * p.radius,
-            opacity=0.6,
-            visible=False,
-            metadata=md,
-            **uk,
-        ),
+        run.local_order,
+        OP_CMAP,
+        (0, 1),
+        on_grid,
+        md,
     )
+    out["eccentricity"] = _add_grid_image(
+        viewer,
+        names["eccentricity"],
+        run.result.eccentricity,
+        ECC_CMAP,
+        (0, 1),
+        on_grid,
+        md,
+    )
+    if run.result_b is not None:
+        out["coorientation"] = _add_grid_image(
+            viewer,
+            names["coorientation"],
+            run.coorientation,
+            COORIENT_CMAP,
+            (-1, 1),
+            on_grid,
+            {**md, "values": COORIENT_NOTE},
+        )
+    else:
+        # from an earlier two-channel run
+        remove_ours(viewer, names["coorientation"])
     if run.per_cell:
-        out["eroded"] = _replace(
+        out["eroded"] = replace_ours(
             viewer,
             names["eroded"],
             lambda: viewer.add_labels(
                 run.eroded,
                 name=names["eroded"],
-                scale=scale,
-                translate=translate,
                 opacity=0.4,
                 visible=False,
                 metadata=md,
-                **uk,
+                **on_image,
             ),
         )
-        feats = run.cells.copy()
-        feats.insert(0, "index", feats["label"].to_numpy())
-        out["cell_op"] = _replace(
+        out["cell_op"] = replace_ours(
             viewer,
             names["cell_op"],
             lambda: viewer.add_labels(
                 run.labels,
                 name=names["cell_op"],
-                scale=scale,
-                translate=translate,
                 opacity=0.3,
-                features=feats,
+                features=_cell_features(run.cells),
                 colormap=op_colormap(run.cells),
                 metadata=md,
-                **uk,
+                **on_image,
             ),
         )
     if image_layer in viewer.layers:
@@ -218,34 +323,124 @@ def add_run_layers(
     return out
 
 
-def focus_cell(
-    viewer, run: AFTRun, label: int, image_layer=None, margin: float = 1.5
-) -> bool:
-    """Centre and zoom the camera on a cell (bounding box of the analysed label)."""
-    from scipy.ndimage import find_objects
+# -- live preview -----------------------------------------------------------------------------
+def preview_names(stem: str) -> dict[str, str]:
+    return {
+        "preview": f"{stem}_AFT_preview",
+        "scale": f"{stem}_AFT_scale",
+    }
 
-    if run.labels is None or label <= 0:
-        return False
-    objs = find_objects(run.labels, max_label=int(label))
-    sl = objs[int(label) - 1] if len(objs) >= label else None
-    if sl is None:
-        return False
-    scale, translate = (
-        yx_transform(image_layer)
-        if image_layer is not None
-        else (np.ones(2), np.zeros(2))
+
+def scale_shapes(prev: CropPreview, um_per_px: float | None = None):
+    """(rectangles in image px, labels): one window and the (2n+1)² neighbourhood block (the
+    px covered by its windows) around the grid window nearest the crop centre. With
+    ``um_per_px`` the labels add the sizes in µm."""
+    res, p = prev.result, prev.result.params
+    n = p.neighbourhood_radius
+    if len(res.rpos) == 0 or len(res.cpos) == 0:
+        return [], []
+    c = prev.offset + np.array(
+        [res.rpos[len(res.rpos) // 2], res.cpos[len(res.cpos) // 2]], float
     )
-    lo = np.array([sl[0].start, sl[1].start], float)
-    hi = np.array([sl[0].stop, sl[1].stop], float)
-    centre = translate + scale * (lo + hi - 1) / 2
-    extent = (hi - lo) * scale * margin
-    scene = getattr(
-        viewer, "scene", None
-    )  # napari >= 0.9: viewer.scene.camera/canvas
-    camera = scene.camera if scene is not None else viewer.camera
-    canvas = getattr(scene, "canvas", None) or getattr(viewer, "canvas", None)
-    # older napari has no public canvas size: assume a typical canvas
-    size = np.asarray(canvas.size if canvas is not None else (600, 600), float)
-    camera.center = tuple(centre)
-    camera.zoom = float(np.min(size / np.maximum(extent, 1e-9)))
-    return True
+
+    def rect(half):
+        lo, hi = c - half - 0.5, c + half + 0.5  # pixel edges
+        return np.array([lo, [lo[0], hi[1]], hi, [hi[0], lo[1]]])
+
+    side = 2 * n * p.step + p.window_size
+
+    def um(v):
+        return f" = {fmt_um(v * um_per_px)}" if um_per_px else ""
+
+    return [rect(p.radius), rect(n * p.step + p.radius)], [
+        f"window {p.window_size} px{um(p.window_size)}",
+        f"neighbourhood {2 * n + 1}×{2 * n + 1} windows ({side} px{um(side)})",
+    ]
+
+
+def update_preview_layers(
+    viewer,
+    prev: CropPreview,
+    image_layer,
+    metadata: dict,
+    stem: str | None = None,
+    vector_colour: str = "orientation",
+    layers: dict | None = None,
+) -> dict:
+    """Add the preview Vectors + scale Shapes layers, or update ``layers`` (the dict this
+    returned before) in place. The user's active layer stays active, so drawing a rectangle
+    in a Shapes layer is not interrupted."""
+    stem = stem or image_layer.name
+    names = preview_names(stem)
+    on_image = _on_image(image_layer)
+    scale, translate = on_image["scale"], on_image["translate"]
+    p = prev.result.params
+    md = {OURS: {**metadata, "preview_box_px": list(prev.box)}}
+    data, feats = vectors_data(prev)
+    um_per_px = (metadata.get("pixel_size") or {}).get("um_per_px")
+    rects, what = scale_shapes(prev, um_per_px)
+    width = max(1.0, p.step / 8)
+    layers = {k: v for k, v in (layers or {}).items() if v in viewer.layers}
+    active = viewer.layers.selection.active
+    if "preview" in layers:
+        vec = layers["preview"]
+        vec.data = data
+        vec.features = feats
+        vec.translate = translate + scale * prev.offset
+        vec.edge_width = width
+        vec.metadata = {**vec.metadata, **md}
+        set_vector_colour(vec, vector_colour)
+    else:
+        layers["preview"] = replace_ours(
+            viewer,
+            names["preview"],
+            lambda: viewer.add_vectors(
+                data,
+                features=feats,
+                name=names["preview"],
+                **vector_colour_kw(vector_colour),
+                edge_width=width,
+                vector_style="line",
+                length=1.0,
+                metadata={**md, "vector_colour": vector_colour},
+                **{**on_image, "translate": translate + scale * prev.offset},
+            ),
+        )
+    edge = list(SCALE_COLOURS.values())[: len(rects)]
+    if "scale" in layers:
+        shp = layers["scale"]
+        shp.data = []  # replace all shapes (their count can change)
+        if rects:
+            shp.add_rectangles(
+                rects, edge_color=edge, face_color="transparent"
+            )
+        shp.features = {"what": what}
+        shp.edge_width = width
+        shp.metadata = {**shp.metadata, **md}
+    else:
+        layers["scale"] = replace_ours(
+            viewer,
+            names["scale"],
+            lambda: viewer.add_shapes(
+                rects,
+                shape_type="rectangle",
+                features={"what": what},
+                text={"string": "{what}", "anchor": "upper_left", "size": 8},
+                edge_color=edge or "white",
+                face_color="transparent",
+                edge_width=width,
+                name=names["scale"],
+                metadata=md,
+                **on_image,
+            ),
+        )
+    if active is not None and active in viewer.layers:
+        viewer.layers.selection.active = active
+    return layers
+
+
+def remove_layers(viewer, layers: dict):
+    """Remove the layers of ``layers`` (outputs this plugin made) still in the viewer."""
+    for lyr in layers.values():
+        if lyr in viewer.layers:
+            viewer.layers.remove(lyr)

@@ -92,3 +92,94 @@ def test_reference_and_invalid(tmp_path):
         py.from_dict(
             {**py.REFERENCE_DICT, "napari_aft_params": py.SCHEMA_VERSION + 1}
         )
+
+
+# -- presets in µm (schema version 3; not in reference AFT) ---------------------------------
+UM = py.ParamSet(
+    "Fibroblast µm",
+    AFTParams(overlap=0.5, neighbourhood_radius=2, eccentricity_thresh=0.1),
+    n_null=7,
+    lengths_um={"window_size": 6.05, "blur_sigma": 0.25, "erosion": 1.0},
+)
+
+
+def test_um_preset_roundtrip_and_per_image_px(tmp_path):
+    f = py.save(tmp_path / "um.yaml", UM, provenance={"image": "x"})
+    d = yaml.safe_load(f.read_text())
+    assert d["napari_aft_params"] == py.UM_SCHEMA_VERSION == 3
+    assert d["length_unit"] == "um" and d["aft"]["window_size"] == 6.05
+    assert d["preprocessing"] == {
+        "blur_sigma": 0.25,
+        "erosion": 1,
+        "exclude_border": False,
+    }
+    back = py.load(f)
+    assert back.is_um and back.lengths_um == UM.lengths_um
+    assert back.n_null == 7 and back.params.eccentricity_thresh == 0.1
+    # the same µm preset at the project's two pixel sizes
+    hi, lo = back.to_px(0.124), back.to_px(0.624)
+    assert (
+        hi.params.window_size,
+        hi.params.blur_sigma,
+        hi.params.erosion_px,
+    ) == (
+        49,
+        2.02,
+        8.0,
+    )
+    assert (
+        lo.params.window_size,
+        lo.params.blur_sigma,
+        lo.params.erosion_px,
+    ) == (
+        9,
+        0.4,
+        2.0,
+    )
+    assert hi.um_per_px == 0.124 and hi.lengths_um == UM.lengths_um
+    assert hi.params.overlap == lo.params.overlap == 0.5
+    assert py.conversion(UM.lengths_um, 0.124)["window_size"] == pytest.approx(
+        (6.05, 6.05 / 0.124, 49)
+    )
+    with pytest.raises(ValueError, match="needs a pixel size"):
+        back.to_px(None)
+    assert FIB.to_px(None) is FIB  # a px preset needs none
+    # a µm preset converted and saved again stays the same µm preset
+    assert yaml.safe_load(
+        py.save(tmp_path / "again.yaml", hi).read_text()
+    ) == {k: v for k, v in d.items() if k != "provenance"} | {
+        "name": "Fibroblast µm"
+    }
+
+
+def test_px_to_um_export_roundtrip(tmp_path):
+    um = FIB.in_um(0.124)
+    assert um.lengths_um == pytest.approx(
+        {"window_size": 6.076, "blur_sigma": 0.248, "erosion": 0.992}
+    )
+    back = py.load(py.save(tmp_path / "u.yaml", um))
+    assert back.to_px(0.124).params == FIB.params  # same image: same px
+    assert back.to_px(0.624).params.window_size == 9
+
+
+def test_schema_versions_and_um_errors():
+    # version 3 must say its length unit; px in version 3 is read as version 2
+    v3px = {**py.to_dict(FIB), "napari_aft_params": 3, "length_unit": "px"}
+    assert (
+        py.from_dict(v3px).params == FIB.params
+        and not py.from_dict(v3px).is_um
+    )
+    assert py.to_dict(py.from_dict(v3px))["napari_aft_params"] == 2
+    with pytest.raises(ValueError, match="needs length_unit"):
+        py.from_dict({**py.to_dict(FIB), "napari_aft_params": 3})
+    with pytest.raises(ValueError, match="needs length_unit"):
+        py.from_dict({**v3px, "length_unit": "inch"})
+    with pytest.raises(ValueError, match="newer than 3"):
+        py.from_dict({**v3px, "napari_aft_params": 4})
+    um = py.to_dict(UM)
+    with pytest.raises(ValueError, match=r"needs aft\.window_size"):
+        py.from_dict({**um, "aft": {"overlap": 0.5}})
+    with pytest.raises(ValueError, match=">= 0"):
+        py.from_dict({**um, "preprocessing": {"erosion": -1}})
+    # version 1 {px, um} files still give their px, never their µm
+    assert not py.from_dict(V1).is_um

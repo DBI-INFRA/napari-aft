@@ -11,8 +11,8 @@ from napari_aft.core.aft import (
     _disk_window_mask,
     aft_local_order,
     order_parameter,
-    per_cell_aft,
 )
+from napari_aft.core.cells import per_cell_aft
 
 FIX = Path(__file__).parent / "fixtures"
 CASES = ["grating30", "lines_ws35", "noise_ws34", "mask_ws41"]
