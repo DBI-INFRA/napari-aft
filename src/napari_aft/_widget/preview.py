@@ -3,10 +3,14 @@
 *Vector colour* colours every AFT vectors layer (runs and the preview) and recolours existing
 ones. *Live preview*: AFT re-run on the current view (cut to its central ``PREVIEW_MAX_PX``
 px) whenever a parameter, the input or the view changes, debounced; the crop sits on the full
-image's window grid, so its vectors equal those of a full run (``core.run.run_crop``).
+image's window grid, so its vectors equal those of a full run (``core.run.run_crop``). The
+preview runs on the GUI thread, so the debounce follows its duration: twice the last update,
+within ``PREVIEW_DEBOUNCE_MS`` (fast previews follow at once, slow ones don't stall panning).
 """
 
 from __future__ import annotations
+
+import time
 
 from magicgui.widgets import CheckBox, ComboBox
 from qtpy.QtCore import QTimer
@@ -22,7 +26,7 @@ from .._viewport import view_box
 from ..core.run import PREVIEW_MAX_PX, CropPreview, run_crop, snap_box
 from .form import info_label, show_text
 
-PREVIEW_DEBOUNCE_MS = 150
+PREVIEW_DEBOUNCE_MS = (40, 250)  # min, max
 
 
 class PreviewSection:
@@ -35,7 +39,7 @@ class PreviewSection:
         self.preview_layers: dict = {}
         self._preview_timer = QTimer(shared)
         self._preview_timer.setSingleShot(True)
-        self._preview_timer.setInterval(PREVIEW_DEBOUNCE_MS)
+        self._preview_timer.setInterval(PREVIEW_DEBOUNCE_MS[0])
         self._preview_timer.timeout.connect(self.update_preview)
         self.vector_colour = ComboBox(
             choices=list(VECTOR_COLOURS),
@@ -108,6 +112,7 @@ class PreviewSection:
         crop is at most PREVIEW_MAX_PX per side (tens of ms). Only problems are reported."""
         if not self.live.value:
             return None
+        t0 = time.perf_counter()
         inputs = self.shared.inputs
         lyr = inputs.image_layer
         if lyr is None:
@@ -154,4 +159,7 @@ class PreviewSection:
         )
         self.preview = prev
         self._set_preview_status("")
+        lo, hi = PREVIEW_DEBOUNCE_MS
+        ms = 2e3 * (time.perf_counter() - t0)
+        self._preview_timer.setInterval(int(min(max(ms, lo), hi)))
         return prev

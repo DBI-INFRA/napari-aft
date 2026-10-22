@@ -3,6 +3,7 @@
 import numpy as np
 
 from napari_aft._widget import AFTWidget
+from napari_aft._widget.preview import PREVIEW_DEBOUNCE_MS
 
 from .helpers import _add_sample, _run
 
@@ -23,13 +24,21 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
     w.live.value = True  # first preview immediately: the current view
     prev = w.preview
     assert prev is not None and w.preview_status.text() == ""
+    # the debounce follows the preview's duration, within bounds
+    lo, hi = PREVIEW_DEBOUNCE_MS
+    assert lo <= w._preview_timer.interval() <= hi
     vec = v.layers["aft_gratings_AFT_preview"]
     scale = v.layers["aft_gratings_AFT_scale"]
     assert w.preview_layers == {"preview": vec, "scale": scale}
     assert len(vec.data) == prev.result.n_valid
     np.testing.assert_allclose(vec.scale, [2, 2])
+    # vectors in image px (the crop offset in the data), on the image's translate
+    np.testing.assert_allclose(vec.translate, [10, 0])
+    res = prev.result
+    i, j = np.argwhere(np.isfinite(res.theta))[0]
     np.testing.assert_allclose(
-        vec.translate, np.array([10, 0]) + 2 * prev.offset
+        vec.data[0, 0] + vec.data[0, 1] / 2,
+        prev.offset + np.array([res.rpos[i], res.cpos[j]]),
     )
     p = w.params()
     side = 2 * p.neighbourhood_radius * p.step + p.window_size

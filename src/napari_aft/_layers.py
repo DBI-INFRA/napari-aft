@@ -369,14 +369,19 @@ def update_preview_layers(
 ) -> dict:
     """Add the preview Vectors + scale Shapes layers, or update ``layers`` (the dict this
     returned before) in place. The user's active layer stays active, so drawing a rectangle
-    in a Shapes layer is not interrupted."""
+    in a Shapes layer is not interrupted.
+
+    Every property set refreshes a layer (napari redraws its thumbnail), so an update sets
+    only what changed: the vectors are in image px (the crop offset is in the data, the
+    translate is the image's) and the scale shapes are replaced only if they moved."""
     stem = stem or image_layer.name
     names = preview_names(stem)
     on_image = _on_image(image_layer)
-    scale, translate = on_image["scale"], on_image["translate"]
+    translate = on_image["translate"]
     p = prev.result.params
     md = {OURS: {**metadata, "preview_box_px": list(prev.box)}}
     data, feats = vectors_data(prev)
+    data[:, 0] += prev.offset
     um_per_px = (metadata.get("pixel_size") or {}).get("um_per_px")
     rects, what = scale_shapes(prev, um_per_px)
     width = max(1.0, p.step / 8)
@@ -386,8 +391,10 @@ def update_preview_layers(
         vec = layers["preview"]
         vec.data = data
         vec.features = feats
-        vec.translate = translate + scale * prev.offset
-        vec.edge_width = width
+        if not np.array_equal(vec.translate, translate):
+            vec.translate = translate
+        if vec.edge_width != width:
+            vec.edge_width = width
         vec.metadata = {**vec.metadata, **md}
         set_vector_colour(vec, vector_colour)
     else:
@@ -403,19 +410,26 @@ def update_preview_layers(
                 vector_style="line",
                 length=1.0,
                 metadata={**md, "vector_colour": vector_colour},
-                **{**on_image, "translate": translate + scale * prev.offset},
+                **on_image,
             ),
         )
     edge = list(SCALE_COLOURS.values())[: len(rects)]
     if "scale" in layers:
         shp = layers["scale"]
-        shp.data = []  # replace all shapes (their count can change)
-        if rects:
-            shp.add_rectangles(
-                rects, edge_color=edge, face_color="transparent"
-            )
-        shp.features = {"what": what}
-        shp.edge_width = width
+        moved = len(shp.data) != len(rects) or any(
+            not np.array_equal(a, b)
+            for a, b in zip(shp.data, rects, strict=True)
+        )
+        if moved:
+            shp.data = []  # replace all shapes (their count can change)
+            if rects:
+                shp.add_rectangles(
+                    rects, edge_color=edge, face_color="transparent"
+                )
+        if list(shp.features.get("what", [])) != what:
+            shp.features = {"what": what}
+        if moved or np.any(shp.edge_width != width):
+            shp.edge_width = width
         shp.metadata = {**shp.metadata, **md}
     else:
         layers["scale"] = replace_ours(
