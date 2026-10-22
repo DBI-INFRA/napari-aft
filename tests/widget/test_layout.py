@@ -1,0 +1,224 @@
+"""The widget as a whole: defaults, the sections above the tabs, the aligned grid of every
+section and tab, long names in combo boxes, and disconnecting from the viewer when closed."""
+
+import numpy as np
+from qtpy.QtWidgets import QLabel, QScrollArea
+
+from napari_aft._widget import AFTWidget
+from napari_aft._widget import form as form_module
+from napari_aft._widget.scan import ScanSection
+
+from .helpers import _edges, _x
+
+
+def test_defaults_empty_viewer(make_napari_viewer_proxy, no_companion):
+    v = make_napari_viewer_proxy()
+    w = AFTWidget(v)
+    assert w.preset.value == "Default" and list(w.presets) == ["Default"]
+    p = w.params()
+    assert (
+        p.window_size,
+        p.overlap,
+        p.neighbourhood_radius,
+        p.intensity_thresh,
+        p.eccentricity_thresh,
+        p.blur_sigma,
+        p.erosion_px,
+    ) == (33, 0.5, 2, 0, 0, 0, 0)
+    assert w.image_layer is None and w.labels_layer is None
+    assert not hasattr(w, "px_size") and isinstance(w.erosion.value, int)
+    assert w.run() is None and "image" in w.status.text()
+    assert w.cellpose_button is None
+    assert w.tabs.currentIndex() == 0 and w.tabs.tabText(0) == "AFT"
+
+
+def test_layout_aligned_grid_and_scroll(
+    make_napari_viewer_proxy, no_companion, qtbot
+):
+    """Input and Preprocessing above the tabs AFT, Parameter search, Results, Batch. One
+    2-column grid row per control (label | field); every visible field (combo, spin box,
+    checkbox) shares one left and one right edge across all sections and tabs; the preset
+    import / export icon buttons sit in front of the preset combo; no info rows; the content
+    scrolls vertically."""
+    v = make_napari_viewer_proxy()
+    v.add_image(np.zeros((64, 64), np.float32))
+    w = AFTWidget(v)
+    qtbot.addWidget(w)
+    w.resize(380, 600)
+    w.show()
+    qtbot.waitExposed(w)
+    assert list(w.grids) == [
+        "Input",
+        "Preprocessing",
+        "AFT",
+        "Parameter search",
+        "Results",
+        "Batch",
+    ]
+    tabs = [w.tabs.tabText(i) for i in range(w.tabs.count())]
+    assert tabs == ["AFT", "Parameter search", "Results", "Batch"]
+    assert {g.columnCount() for g in w.grids.values()} == {2}
+    assert [r[0].text() for r in w.rows["AFT"]] == [
+        "Preset",
+        "Window size (px)",
+        "Overlap",
+        "Neighbourhood radius",
+        "Intensity threshold",
+        "Eccentricity threshold",
+        "Null permutations",
+        "Vector colour",
+        "",  # Live preview
+    ]
+    assert [r[0].text() for r in w.rows["Input"]] == [
+        "Image",
+        "Channel axis",
+        "Channel",
+        "Labels",
+    ]
+    assert [r[0].text() for r in w.rows["Batch"]] == [
+        "Image folder",
+        "Mask folder",
+        "Mask names",
+        "Channel",
+        "Output folder",
+    ]
+    assert not any(
+        isinstance(r[1], QLabel) for rows in w.rows.values() for r in rows
+    )
+    for i in range(w.tabs.count()):
+        w.tabs.setCurrentIndex(i)
+        qtbot.wait(10)
+        lefts, rights = _edges(w)
+        assert len(lefts) == 1 and len(rights) == 1, (i, lefts, rights)
+    w.tabs.setCurrentIndex(0)
+    qtbot.wait(10)
+    lefts, rights = _edges(w)
+    preset, imp, exp = w.preset.native, w.import_button, w.export_preset_button
+    assert w.rows["AFT"][0][2] is not None and all(
+        r[2] is None for r in w.rows["AFT"][1:]
+    )
+    # the tabs are as tall as the current one
+    heights, shown = {}, {}
+    for i in range(w.tabs.count()):
+        w.tabs.setCurrentIndex(i)
+        qtbot.wait(10)
+        heights[i] = w.tabs.sizeHint().height()
+        shown[i] = w.tabs.height()
+    assert heights[1] < heights[0] < heights[3]
+    # also with word-wrapped labels (Batch), whose height Qt takes from every page
+    assert shown[1] < shown[0] < shown[3]
+    w.tabs.setCurrentIndex(3)
+    w.scan_section.plot_box.setMinimumHeight(1000)  # a tall plot elsewhere
+    qtbot.wait(10)
+    assert w.tabs.height() < 1000
+    w.tabs.setCurrentIndex(0)
+    qtbot.wait(10)
+    assert _x(imp, w) == min(lefts) and _x(imp, w) < _x(exp, w) < _x(preset, w)
+    assert (
+        _x(exp, w) + exp.width() < _x(preset, w)
+        and imp.width() == exp.width() <= 32
+    )
+    assert _x(w.window_size.native, w) == min(
+        lefts
+    )  # spin boxes stretch to the shared right edge
+    assert (
+        w.window_size.native.width()
+        == w.image_combo.native.width()
+        > preset.width()
+    )
+    sa = w.findChild(QScrollArea)
+    assert sa is w.scroll_area and sa.widgetResizable()
+    w.resize(380, 400)
+    qtbot.wait(10)
+    assert sa.verticalScrollBar().maximum() > 0  # 400 px tall: content scrolls
+    assert w.table.columnCount() == 4
+    assert [w.table.horizontalHeaderItem(j).text() for j in range(4)] == [
+        "Cell",
+        "OP",
+        "OP excess",
+        "Windows",
+    ]
+
+
+def test_combo_long_name_tooltip_and_popup(
+    make_napari_viewer_proxy, no_companion, qtbot
+):
+    """Long layer names: the combo fills its field cell (dock not widened), its tooltip
+    shows the full name (plus any explanation) and the popup fits the longest item."""
+    v = make_napari_viewer_proxy()
+    long = "very_long_image_layer_name_from_a_microscope_export_series_001_channel_phalloidin"
+    v.add_image(np.zeros((32, 32), np.float32), name="short")
+    w = AFTWidget(v)
+    qtbot.addWidget(w)
+    w.resize(360, 600)
+    w.show()
+    qtbot.waitExposed(w)
+    v.add_image(np.zeros((32, 32), np.float32), name=long)
+    v.add_labels(np.zeros((32, 32), int), name=long + "_cp_masks_000")
+    w.image_combo.value = v.layers[long]
+    cb = w.image_combo.native
+    assert w.width() <= 360 and cb.toolTip() == long
+    assert w.labels_combo.native.toolTip().startswith(
+        long + "_cp_masks_000\n\nOptional cell labels"
+    )
+    assert (
+        cb.view().minimumWidth()
+        > cb.fontMetrics().horizontalAdvance(long)
+        > cb.width()
+    )
+    lw, pw = w.labels_combo.native.width(), w.preset.native.width()
+    assert (
+        cb.width() == lw > pw > form_module.FIELD_MIN_W
+    )  # preset shares its cell with 2 icon buttons
+    assert cb.width() >= 180  # 360 px dock: room for ~25 characters
+    w.image_combo.value = v.layers["short"]
+    assert cb.toolTip() == "short"
+    v.layers[long].name = "renamed"
+    w.image_combo.value = v.layers["renamed"]
+    assert cb.toolTip() == "renamed"
+    assert w.preset.tooltip.startswith("Default\n\n")
+    w.nrad.value = 3
+    assert w.preset.tooltip.startswith("Custom\n\n")
+    cb.grab()  # elided paint path runs
+
+
+def test_close_disconnects_viewer(
+    make_napari_viewer_proxy, no_companion, qtbot, monkeypatch
+):
+    """After the widget is closed (or removed from its dock), panning, zooming, changing the
+    slice or the theme and adding layers neither raise nor reach the widget."""
+    calls = []
+    monkeypatch.setattr(
+        ScanSection, "plot_scan", lambda self: calls.append("scan")
+    )
+    v = make_napari_viewer_proxy()
+    v.add_image(np.random.default_rng(0).random((4, 96, 96)), name="stack")
+    w = AFTWidget(v)
+    w.live.value = True
+    w._preview_timer.stop()
+    v.theme = "light"
+    assert calls == ["scan"]  # connected while open
+    calls.clear()
+    w.close()
+    assert not w._connections
+    cam = getattr(v, "scene", v).camera
+    cam.center = (10.0, 20.0)
+    cam.zoom = 3.0
+    v.dims.current_step = (2, 0, 0)
+    v.theme = "dark"
+    v.add_image(np.zeros((8, 8)), name="late")
+    assert not w._preview_timer.isActive() and calls == []
+    assert w.image_combo.native.findText("late") == -1
+    w.close()  # idempotent
+    # removed from the dock (napari un-parents it), then deleted
+    w2 = AFTWidget(v)
+    v.window.add_dock_widget(w2)
+    assert w2._docked and w2._connections
+    v.window.remove_dock_widget(w2)
+    assert not w2._connections
+    w2.deleteLater()
+    qtbot.wait(10)
+    cam.center = (30.0, 30.0)
+    v.theme = "light"
+    v.add_image(np.zeros((8, 8)), name="later")
+    assert calls == []

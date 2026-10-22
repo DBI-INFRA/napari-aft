@@ -12,12 +12,8 @@ from napari_aft.core import (
     per_cell_aft,
     windows_table,
 )
-from napari_aft.core.aft import (
-    AFTCancelled,
-    aft_local_order,
-    label_shape,
-    order_null,
-)
+from napari_aft.core.aft import AFTCancelled, aft_local_order, order_null
+from napari_aft.core.cells import label_shape
 from napari_aft.core.run import params_record, run
 
 
@@ -191,6 +187,19 @@ def test_exclude_border_and_shape():
         exclude_border=True,
     )
     assert list(df.label) == [2]
+
+
+@pytest.mark.parametrize("n_null", [0, 5])
+def test_all_cells_excluded_keeps_columns(n_null):
+    im = np.random.default_rng(0).random((100, 100))
+    lab = np.zeros((100, 100), np.int32)
+    lab[0:20, 10:30] = 1  # touches the border
+    full = per_cell_aft(im, lab, AFTParams(15), n_null=n_null)
+    empty = per_cell_aft(
+        im, lab, AFTParams(15), n_null=n_null, exclude_border=True
+    )
+    assert empty.empty and list(empty.columns) == list(full.columns)
+    assert run(im, lab, AFTParams(15), exclude_border=True).cells.empty
 
 
 def test_progress_and_cancel():

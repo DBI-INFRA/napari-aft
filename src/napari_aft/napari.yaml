@@ -1,5 +1,6 @@
 name: napari-aft
 display_name: AFT - Alignment by Fourier Transform
+visibility: public
 schema_version: 0.2.1
 categories: ["Measurement", "Image Processing"]
 contributions:
