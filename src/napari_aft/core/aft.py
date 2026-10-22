@@ -42,6 +42,7 @@ from __future__ import annotations
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 
@@ -152,40 +153,74 @@ def _grid(shape: tuple[int, int], p: AFTParams):
     return np.arange(r, H - r, p.step), np.arange(r, W - r, p.step)
 
 
-def _batch_orientation(
-    win: np.ndarray,
-    wmask: np.ndarray,
-    xc: np.ndarray,
-    yc: np.ndarray,
-    denom: np.ndarray,
-    workers: int,
-):
+@dataclass(frozen=True)
+class _WindowKernel:
+    """Per-window-size constants of ``_batch_orientation`` (see there)."""
+
+    n: int
+    # fft2(v) * denom = d_r(kx) * row_term + d_c(ky) * col_term on the half-plane, with
+    # denom = Moisan 0.5/(2 - cos - cos) and the edge rows / columns' phase factors
+    row_term: np.ndarray  # (n, n//2+1) (1 - exp(2 pi i ky / n)) * denom
+    col_term: np.ndarray  # (n, n//2+1) (1 - exp(2 pi i kx / n)) * denom
+    weights: np.ndarray  # (n*(n//2+1), 6) moment weights on the half-plane
+
+
+@lru_cache(maxsize=16)
+def _window_kernel(n: int) -> _WindowKernel:
+    """Disk mask times the six moment weights (1, x, y, xy, x², y² in fftshifted coordinates),
+    moved to unshifted FFT order and folded onto the rfft half-plane: |F(k)| = |F(-k)| for a
+    real window, so the weight of a dropped frequency is added to its mirror."""
+    from scipy.fft import ifftshift
+
+    h = n // 2 + 1
+    yc, xc = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+    xc, yc = xc.astype(np.float64), yc.astype(np.float64)
+    w = np.stack([np.ones_like(xc), xc, yc, xc * yc, xc * xc, yc * yc], -1)
+    w = ifftshift(w * _disk_window_mask(n)[..., None], axes=(0, 1))
+    folded = w[:, :h].copy()
+    # columns whose mirror n - kx is not in the half-plane
+    kx = np.arange(1, h)
+    kx = kx[n - kx >= h]
+    folded[:, kx] += w[(-np.arange(n)) % n][:, n - kx]
+    fx = np.tile(np.cos(2 * np.pi * np.arange(n) / n), (n, 1))
+    fy = fx.T.copy()
+    fx[0, 0] = 0  # the reference's special case (no division by zero at DC)
+    denom = (0.5 / (2 - fx - fy))[:, :h]
+    shift = 1 - np.exp(2j * np.pi * np.arange(n) / n)
+    return _WindowKernel(
+        n,
+        shift[:, None] * denom,
+        shift[:h] * denom,
+        folded.reshape(n * h, 6),
+    )
+
+
+def _batch_orientation(win: np.ndarray, workers: int):
     """theta, ecc for a batch of float32 windows (B, ws, ws); same maths as the reference
-    periodic_decomposition + fft + image_norm + least_moment."""
-    from scipy.fft import fft2, fftshift, ifft2
+    periodic_decomposition + fft + image_norm + least_moment, rearranged:
+
+    * p = win - s with s = ifft2(fft2(v) * denom), so fft2(p) = fft2(win) - fft2(v) * denom
+      (no inverse FFT; the form the reference gives in a comment);
+    * v is zero except on the window's edge rows / columns, so fft2(v) is two 1D FFTs of the
+      edge differences;
+    * windows are real, so only the rfft half-plane is computed and the moment weights are
+      folded onto it (``_window_kernel``); the six moments are one matrix product.
+    """
+    from scipy.fft import fft, rfft, rfft2
 
     B, n, _ = win.shape
-    v = np.zeros((B, n, n))
-    v[:, 0, :] = win[:, 0, :] - win[:, -1, :]
-    v[:, -1, :] = -v[:, 0, :]
-    v[:, :, 0] = v[:, :, 0] + win[:, :, 0] - win[:, :, -1]
-    v[:, :, -1] = v[:, :, -1] - win[:, :, 0] + win[:, :, -1]
-    s = np.real(
-        ifft2(
-            fft2(v, axes=(1, 2), workers=workers) * denom,
-            axes=(1, 2),
-            workers=workers,
-        )
-    )
-    p = win - s
-    F = fftshift(fft2(p, axes=(1, 2), workers=workers), axes=(1, 2))
-    mag = np.sqrt(np.real(F * np.conj(F))) * wmask
-    M00 = mag.sum(axis=(1, 2))
-    M10 = (mag * xc).sum(axis=(1, 2))
-    M01 = (mag * yc).sum(axis=(1, 2))
-    M11 = (mag * (xc * yc)).sum(axis=(1, 2))
-    M20 = (mag * (xc * xc)).sum(axis=(1, 2))
-    M02 = (mag * (yc * yc)).sum(axis=(1, 2))
+    k = _window_kernel(n)
+    # v = d_r on row 0, -d_r on row n-1, plus d_c on column 0, -d_c on column n-1; the
+    # differences in the window's dtype, as the reference
+    d_r = (win[:, 0, :] - win[:, -1, :]).astype(np.float64)
+    d_c = (win[:, :, 0] - win[:, :, -1]).astype(np.float64)
+    d_r = rfft(d_r, axis=-1, workers=workers)
+    d_c = fft(d_c, axis=-1, workers=workers)
+    F = rfft2(win.astype(np.float64), axes=(1, 2), workers=workers)
+    corr = np.multiply(d_r[:, None, :], k.row_term)
+    F -= corr
+    F -= np.multiply(d_c[:, :, None], k.col_term, out=corr)
+    M00, M10, M01, M11, M20, M02 = (np.abs(F).reshape(B, -1) @ k.weights).T
     xave, yave = M10 / M00, M01 / M00
     mu20 = M20 / M00 - xave**2
     mu02 = M02 / M00 - yave**2
@@ -253,14 +288,6 @@ def iter_aft_local_order(
     views = sliding_window_view(
         im, (ws, ws)
     )  # (H-ws+1, W-ws+1, ws, ws), no copy
-    wmask = _disk_window_mask(ws)
-    yc, xc = np.meshgrid(np.arange(ws), np.arange(ws), indexing="ij")
-    xc, yc = xc.astype(np.float64), yc.astype(np.float64)
-    fx = np.tile(np.cos(2 * np.pi * np.arange(ws) / ws), (ws, 1))
-    fy = np.tile(np.cos(2 * np.pi * np.arange(ws) / ws), (ws, 1)).T
-    fx[0, 0] = 0
-    denom = 0.5 / (2 - fx - fy)
-
     ii, jj = np.nonzero(in_mask)
     total = len(ii)
     for b0 in range(0, total, batch):
@@ -272,9 +299,7 @@ def iter_aft_local_order(
         wmean[bi, bj] = m
         keep = m > p.intensity_thresh
         if keep.any():
-            th, ec = _batch_orientation(
-                raw[keep].astype(np.float32), wmask, xc, yc, denom, workers
-            )
+            th, ec = _batch_orientation(raw[keep].astype(np.float32), workers)
             bad = ec < p.eccentricity_thresh
             th[bad] = np.nan
             ec[bad] = np.nan
@@ -310,6 +335,37 @@ def aft_local_order(
 # ---------------------------------------------------------------------------------------------
 # order parameter
 # ---------------------------------------------------------------------------------------------
+def _block_sums(a: np.ndarray, n: int) -> np.ndarray:
+    """Sums over the (2n+1)^2 block around every grid position at least n from the edge, over
+    the last two axes (sliding sums along each axis in turn)."""
+    w = 2 * n + 1
+    c = np.cumsum(a, axis=-1)
+    a = np.concatenate([c[..., w - 1 : w], c[..., w:] - c[..., :-w]], axis=-1)
+    c = np.cumsum(a, axis=-2)
+    return np.concatenate(
+        [c[..., w - 1 : w, :], c[..., w:, :] - c[..., :-w, :]], axis=-2
+    )
+
+
+def _local_order(theta: np.ndarray, n: int) -> np.ndarray:
+    """Local order of every grid position at least n from the edge, over the last two axes:
+    2*nanmean(cos^2(theta_nb - theta_c) - 1/2) = nanmean(cos 2(theta_nb - theta_c)) over the
+    other windows of the block, NaN if theta_c or every neighbour is NaN. With
+    cos 2(a - b) = cos2a cos2b + sin2a sin2b this is (C_c ΣC_nb + S_c ΣS_nb) / #nb with
+    C, S = cos 2θ, sin 2θ (0 where NaN), so no trigonometry per neighbour pair."""
+    ok = np.isfinite(theta)
+    t2 = 2 * np.where(ok, theta, 0.0)
+    C, S, K = np.cos(t2) * ok, np.sin(t2) * ok, ok.astype(np.float64)
+    inner = (..., slice(n, theta.shape[-2] - n), slice(n, theta.shape[-1] - n))
+    # block sums minus the centre = sums over the neighbours
+    sc = _block_sums(C, n) - C[inner]
+    ss = _block_sums(S, n) - S[inner]
+    k = _block_sums(K, n) - K[inner]
+    valid = ok[inner] & (k > 0.5)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(valid, (C[inner] * sc + S[inner] * ss) / k, np.nan)
+
+
 def order_parameter(
     theta: np.ndarray, neighbourhood_radius: int, return_map: bool = False
 ):
@@ -326,23 +382,9 @@ def order_parameter(
         return (
             (np.nan, np.nan, 0, local) if return_map else (np.nan, np.nan, 0)
         )
-    c = theta[n : nr - n, n : nc - n]
-    s = np.zeros_like(c)
-    k = np.zeros_like(c)
-    for dr in range(-n, n + 1):
-        for dc in range(-n, n + 1):
-            if dr == 0 and dc == 0:
-                continue
-            nb = theta[n + dr : nr - n + dr, n + dc : nc - n + dc]
-            v = np.cos(nb - c) ** 2 - 0.5
-            ok = np.isfinite(v)
-            s[ok] += v[ok]
-            k[ok] += 1
-    valid = np.isfinite(c) & (k > 0)
-    vals = 2 * s[valid] / k[valid]
-    inner = np.full(c.shape, np.nan)
-    inner[valid] = vals
+    inner = _local_order(theta, n)
     local[n : nr - n, n : nc - n] = inner
+    vals = inner[np.isfinite(inner)]
     med = float(np.median(vals)) if vals.size else np.nan
     mean = float(np.mean(vals)) if vals.size else np.nan
     return (
@@ -350,6 +392,9 @@ def order_parameter(
         if return_map
         else (med, mean, int(vals.size))
     )
+
+
+NULL_CHUNK = 2_000_000  # grid positions per vectorised batch of permutations
 
 
 def order_null(
@@ -361,16 +406,25 @@ def order_null(
     """Permutation null (not in reference AFT): median over ``n_null`` repeats of the order
     parameter after permuting the finite angles over the finite windows of ``theta``. Keeps the
     window layout and the angle distribution, destroys the spatial arrangement. NaN if fewer
-    than two valid windows or no repeat yields a value."""
+    than two valid windows or no repeat yields a value. The repeats are computed in batches
+    (``NULL_CHUNK`` grid positions each)."""
     rng = rng if rng is not None else np.random.default_rng(0)
     vi = np.nonzero(np.isfinite(theta))
     if n_null <= 0 or vi[0].size <= 1:
         return np.nan
+    n = int(neighbourhood_radius)
+    nr, nc = theta.shape
+    if nr <= 2 * n or nc <= 2 * n:
+        return np.nan
+    chunk = max(1, NULL_CHUNK // theta.size)
     nulls = []
-    for _ in range(n_null):
-        ts = theta.copy()
-        ts[vi] = rng.permutation(theta[vi])
-        nulls.append(order_parameter(ts, neighbourhood_radius)[0])
+    for k0 in range(0, n_null, chunk):
+        ts = np.repeat(theta[None], min(chunk, n_null - k0), axis=0)
+        for t in ts:
+            t[vi] = rng.permutation(theta[vi])
+        for loc in _local_order(ts, n):
+            v = loc[np.isfinite(loc)]
+            nulls.append(float(np.median(v)) if v.size else np.nan)
     return nan_median(nulls)
 
 

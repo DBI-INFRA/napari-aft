@@ -16,7 +16,10 @@ from napari_aft.core.cells import per_cell_aft
 
 FIX = Path(__file__).parent / "fixtures"
 CASES = ["grating30", "lines_ws35", "noise_ws34", "mask_ws41"]
-TOL_DEG, TOL_ECC, TOL_OP = 1e-8, 1e-10, 1e-9
+# Round-off level: with the DC term kept the moments are ill-conditioned, and changing the
+# float32 fixtures by one ulp moves the reference's own theta by 2e-6 to 1e-5 deg and its
+# eccentricity by ~3e-8. The bounds sit below that.
+TOL_DEG, TOL_ECC, TOL_OP = 2e-6, 1e-8, 1e-9
 
 
 def _load(name):

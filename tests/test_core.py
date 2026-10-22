@@ -5,6 +5,7 @@ from scipy.ndimage import distance_transform_edt
 from napari_aft._sample_data import QUADRANT_ANGLES, grating, make_sample
 from napari_aft.core import (
     AFTParams,
+    aft,
     erode_labels,
     field_aft,
     local_order_grid,
@@ -88,6 +89,47 @@ def test_order_parameter_grid_edge_nan():
     assert order_parameter(th, 1)[2] == 0
     th[2, 3] = 0.3
     assert order_parameter(th, 1)[2] == 2
+
+
+def _pairwise_local_order(theta, n):
+    """The reference's definition, neighbour by neighbour (the block sums must equal it)."""
+    nr, nc = theta.shape
+    out = np.full(theta.shape, np.nan)
+    for r in range(n, nr - n):
+        for c in range(n, nc - n):
+            nb = theta[r - n : r + n + 1, c - n : c + n + 1].copy()
+            nb[n, n] = np.nan
+            v = np.cos(nb - theta[r, c]) ** 2 - 0.5
+            if np.isfinite(theta[r, c]) and np.isfinite(v).any():
+                out[r, c] = 2 * np.nanmean(v)
+    return out
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_order_parameter_and_null_match_pairwise(n, monkeypatch):
+    rng = np.random.default_rng(n)
+    th = rng.uniform(-np.pi / 2, np.pi / 2, (23, 17))
+    th[rng.random(th.shape) < 0.4] = np.nan
+    th[:9, :9] = 0.2 + rng.normal(0, 0.1, (9, 9))  # an aligned patch
+    want = _pairwise_local_order(th, n)
+    med, mean, nc, loc = order_parameter(th, n, return_map=True)
+    np.testing.assert_array_equal(np.isnan(loc), np.isnan(want))
+    np.testing.assert_allclose(loc, want, rtol=0, atol=1e-12)
+    v = want[np.isfinite(want)]
+    assert nc == v.size
+    assert med == pytest.approx(np.median(v), abs=1e-12)
+    assert mean == pytest.approx(np.mean(v), abs=1e-12)
+    # the null permutes as before (same generator calls), whatever the batching
+    nulls, g = [], np.random.default_rng(7)
+    vi = np.nonzero(np.isfinite(th))
+    for _ in range(9):
+        ts = th.copy()
+        ts[vi] = g.permutation(th[vi])
+        nulls.append(np.nanmedian(_pairwise_local_order(ts, n)))
+    for chunk in (th.size, 4 * th.size, 100 * th.size):
+        monkeypatch.setattr(aft, "NULL_CHUNK", chunk)
+        got = order_null(th, n, 9, np.random.default_rng(7))
+        assert got == pytest.approx(np.median(nulls), abs=1e-12)
 
 
 def test_cell_at_grid_edge_is_nan():
