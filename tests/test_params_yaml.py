@@ -10,7 +10,7 @@ FIB = py.ParamSet(
     n_null=7,
     exclude_border=True,
 )
-# structure of a version-1 preset (lengths as {px, um} + pixel_size_um), e.g. the project's provisional one
+# structure of a version-1 preset (lengths as {px, um} + pixel_size_um)
 V1 = {
     "napari_aft_params": 1,
     "name": "Fibroblast actin, 6 µm window (provisional)",
@@ -83,18 +83,21 @@ def test_import_ignores_provenance(tmp_path):
     assert py.load(f).params == FIB.params
 
 
-def test_reference_and_invalid(tmp_path):
-    assert py.from_dict(py.REFERENCE_DICT).params == AFTParams()
+def test_default_and_invalid(tmp_path):
+    assert py.from_dict(py.DEFAULT_PRESET_DICT).params == AFTParams()
     (tmp_path / "bad.yaml").write_text("foo: 1\n")
     with pytest.raises(ValueError):
         py.load(tmp_path / "bad.yaml")
     with pytest.raises(ValueError):
         py.from_dict(
-            {**py.REFERENCE_DICT, "napari_aft_params": py.SCHEMA_VERSION + 1}
+            {
+                **py.DEFAULT_PRESET_DICT,
+                "napari_aft_params": py.SCHEMA_VERSION + 1,
+            }
         )
 
 
-# -- presets in µm (schema version 3; not in reference AFT) ---------------------------------
+# -- presets in µm (schema version 3; not in standard AFT) ----------------------------------
 UM = py.ParamSet(
     "Fibroblast µm",
     AFTParams(overlap=0.5, neighbourhood_radius=2, eccentricity_thresh=0.1),
@@ -116,7 +119,7 @@ def test_um_preset_roundtrip_and_per_image_px(tmp_path):
     back = py.load(f)
     assert back.is_um and back.lengths_um == UM.lengths_um
     assert back.n_null == 7 and back.params.eccentricity_thresh == 0.1
-    # the same µm preset at the project's two pixel sizes
+    # the same µm preset at two pixel sizes
     hi, lo = back.to_px(0.124), back.to_px(0.624)
     assert (
         hi.params.window_size,

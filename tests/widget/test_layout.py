@@ -67,7 +67,6 @@ def test_layout_aligned_grid_and_scroll(
         "Eccentricity threshold",
         "Null permutations",
         "Vector colour",
-        "",  # Live preview
     ]
     assert [r[0].text() for r in w.rows["Input"]] == [
         "Image",

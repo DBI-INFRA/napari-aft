@@ -4,11 +4,11 @@
 per-label erosion) feeds ``aft_local_order`` with the union of the eroded labels as its mask;
 ``cell_table`` then assigns a window to cell L iff its centre lies in eroded label L and
 computes the cell's order parameter on the image grid with every other window NaN (identical
-to calling the reference with ``im_mask = eroded_labels == L``). ``per_cell_aft`` is the two
+to a whole-field run masked to ``eroded_labels == L``). ``per_cell_aft`` is the two
 steps in one call, ``field_table`` the one-row table of a whole-field run, ``windows_table``
 one row per window and ``local_order_grid`` the per-window local order.
 
-Not in reference AFT: per-label erosion, the border flag, the per-cell director / coherence /
+Not in standard AFT: per-label erosion, the border flag, the per-cell director / coherence /
 spread, the cell long axis and the alignment to it, and the permutation null columns.
 """
 
@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .aft import (
-    REFERENCE_PARAMS,
+    DEFAULT_PARAMS,
     AFTParams,
     AFTResult,
     aft_local_order,
@@ -33,8 +33,8 @@ from .progress import Progress
 
 def erode_labels(labels: np.ndarray, radius_px: float) -> np.ndarray:
     """Per-label erosion: a pixel of label L stays iff no background or other-label pixel lies
-    within ``radius_px`` (EDT(labels == L) > r); the image edge does not erode. Identical to
-    AFT_Fiji.groovy ``labelErosionPx`` (computed per bounding box + margin for speed)."""
+    within ``radius_px`` (EDT(labels == L) > r); the image edge does not erode. Computed per
+    bounding box plus a margin."""
     from scipy.ndimage import distance_transform_edt, find_objects
 
     if radius_px <= 0:
@@ -121,7 +121,7 @@ def prepare_labels(
 
 def _cell_crop(inc_full: np.ndarray, n: int):
     """Grid crop around a cell's windows with margin n, clipped only at the true grid edge:
-    centres within n of the grid edge stay excluded (reference), margin rows/cols elsewhere are
+    centres within n of the grid edge stay excluded, margin rows/cols elsewhere are
     NaN anyway."""
     rr, cc = np.nonzero(inc_full)
     return (
@@ -166,7 +166,7 @@ def cell_table(
     seed: int = 0,
 ) -> pd.DataFrame:
     """Per-cell table from an AFT run on the union of the eroded labels (second half of
-    ``per_cell_aft``; columns as AFT_Fiji.groovy *_AFT_cells.csv plus null and parameters)."""
+    ``per_cell_aft``)."""
     p = res.params
     wlab = eroded[np.ix_(res.rpos, res.cpos)]
     eroded_area = np.bincount(eroded.ravel(), minlength=int(labels.max()) + 1)
@@ -241,7 +241,7 @@ def cell_table(
 def per_cell_aft(
     image: np.ndarray,
     labels: np.ndarray,
-    params: AFTParams = REFERENCE_PARAMS,
+    params: AFTParams = DEFAULT_PARAMS,
     n_null: int = 0,
     exclude_border: bool = False,
     seed: int = 0,
@@ -253,14 +253,14 @@ def per_cell_aft(
 
     Labels are eroded by params.erosion_px; AFT runs once on the union of the eroded labels;
     a window belongs to cell L iff its centre lies in eroded label L; the per-cell order
-    parameter uses the image grid with all other windows NaN (identical to calling the
-    reference with im_mask = eroded_labels == L).
+    parameter uses the image grid with all other windows NaN (identical to a whole-field run
+    masked to eroded_labels == L).
 
     ``n_null`` > 0 adds ``order_null`` (median over n_null repeats of the OP after permuting
     the cell's valid angles over its valid windows) and ``order_excess`` = OP - null.
 
-    Returns a DataFrame (one row per cell; columns as AFT_Fiji.groovy *_AFT_cells.csv, plus the
-    null columns and the parameters); with ``return_result`` also (AFTResult, eroded_labels).
+    Returns a DataFrame (one row per cell, plus the null columns and the parameters); with
+    ``return_result`` also (AFTResult, eroded_labels).
     """
     if np.shape(labels) != np.shape(image):
         raise ValueError(
@@ -277,8 +277,8 @@ def per_cell_aft(
 def field_table(
     res: AFTResult, n_null: int = 0, seed: int = 0
 ) -> pd.DataFrame:
-    """One-row table for a whole-field run (label 0 = the whole image, as the Fiji port's
-    *_AFT_field.csv): same columns as ``cell_table``; the shape columns are NaN."""
+    """One-row table for a whole-field run (label 0 = the whole image): same columns as
+    ``cell_table``; the shape columns are NaN."""
     ones = np.ones(
         (int(res.rpos.max(initial=0)) + 1, int(res.cpos.max(initial=0)) + 1),
         np.int32,
@@ -306,7 +306,7 @@ def windows_table(
     res: AFTResult, labels: np.ndarray | None = None, only_in_mask: bool = True
 ) -> pd.DataFrame:
     """One row per window: label, row, col, x, y, theta_rad, theta_deg, eccentricity,
-    window_mean (layout of AFT_Fiji.groovy *_AFT_windows.csv, plus window_mean)."""
+    window_mean."""
     I, J = np.meshgrid(
         np.arange(len(res.rpos)), np.arange(len(res.cpos)), indexing="ij"
     )
@@ -338,7 +338,7 @@ def local_order_grid(
 ) -> np.ndarray:
     """Per-window local order parameter (the values whose median is the cell's OP), computed per
     cell exactly as in per_cell_aft (only same-cell neighbours count). NaN where undefined.
-    ``eroded_labels`` None = whole field (reference ``calculate_order_parameter`` map)."""
+    ``eroded_labels`` None = whole field (the ``order_parameter`` map)."""
     n = int(neighbourhood_radius)
     if eroded_labels is None:
         return order_parameter(res.theta, n, return_map=True)[3]

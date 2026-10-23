@@ -15,6 +15,7 @@ Signals (all emitted on the GUI thread, so a connected slot runs at once):
 * ``selection_changed``: the image, its channel or the labels changed (live preview, the
   label-only preprocessing rows);
 * ``pixel_size_changed``: the image's pixel size may have changed (µm presets, readouts);
+* ``run_done``: *Run AFT*'s results came in (the previews are switched off);
 * ``status(str)``: a message for the widget's status line (under *Run AFT*).
 
 ``vector_colour`` is the *Vector colour* mode of runs and the live preview.
@@ -31,6 +32,7 @@ class Shared(QObject):
     params_changed = Signal(object)
     selection_changed = Signal()
     pixel_size_changed = Signal()
+    run_done = Signal()
     status = Signal(str)
 
     def __init__(self, viewer, form, parent=None):

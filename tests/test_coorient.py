@@ -1,6 +1,6 @@
-"""Co-orientation of two channels (not in reference AFT): agreement on known inputs, NaN
-handling, the permutation null, parity with a transliteration of the project's
-``cross_channel_agreement.py``, and single-channel outputs unchanged. Synthetic data only."""
+"""Co-orientation of two channels (not in standard AFT): agreement on known inputs, NaN
+handling, the permutation null, parity with a plain per-label loop, and single-channel outputs
+unchanged. Synthetic data only."""
 
 import numpy as np
 import pandas as pd
@@ -128,9 +128,8 @@ def test_nan_windows_and_empty_cells(two_channels):
     assert w.cos2_angle_diff[nan_b].isna().all()
 
 
-def _script_rows(rpos, cpos, th, thB, labE, ws, b):
-    """Transliteration of ``cross_channel_agreement.py`` (its loop over one grid of
-    ``_grids.npy``; the CSV written there is this list of rows)."""
+def _per_label_rows(rpos, cpos, th, thB, labE, ws, b):
+    """The per-cell co-orientation values, label by label, from the two θ grids."""
     rows = []
     wl = labE[np.ix_(rpos, cpos)]
     for L in np.unique(wl):
@@ -163,14 +162,14 @@ def _script_rows(rpos, cpos, th, thB, labE, ws, b):
         AFTParams(25, blur_sigma=1.0, erosion_px=6, eccentricity_thresh=0.05),
     ],
 )
-def test_parity_with_project_script(two_channels, params):
-    """The project script on the θ grids of both channels (AFT on the union of the eroded
-    labels, as aft_param_scan.py) gives exactly the per-cell values of a two-channel run."""
+def test_parity_with_per_label_loop(two_channels, params):
+    """A plain per-label loop on the θ grids of both channels (AFT on the union of the eroded
+    labels) gives exactly the per-cell values of a two-channel run."""
     im, b, lab = two_channels
     _, _, labE = prepare_labels(lab, params)
     ra = aft_local_order(im, params, mask=labE > 0)
     rb = aft_local_order(b, params, mask=labE > 0)
-    ref = _script_rows(
+    ref = _per_label_rows(
         ra.rpos,
         ra.cpos,
         ra.theta,
@@ -189,7 +188,7 @@ def test_parity_with_project_script(two_channels, params):
         np.testing.assert_array_equal(got.loc[ref.index, k], ref[k])
     co = coorientation_table(ra, rb, labE, ref.index.to_numpy())
     np.testing.assert_array_equal(co.agreement_cos2d, ref.agreement_cos2d)
-    # per window: |angle_diff_deg| is the script's ad
+    # per window: |angle_diff_deg| is the axial angle difference
     w = run(im, lab, params, image_b=b).windows
     th, thb = w.theta_rad.to_numpy(), w.theta_b_rad.to_numpy()
     ad = np.degrees(np.abs(np.angle(np.exp(2j * (th - thb)))) / 2)

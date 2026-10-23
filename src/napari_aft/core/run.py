@@ -3,7 +3,7 @@
 ``iter_run`` is what the widget's thread worker drives; ``run`` drains it. The returned
 ``AFTRun`` holds everything the layers and the exports need.
 
-With a second channel (``image_b``, co-orientation; not in reference AFT) AFT also runs on
+With a second channel (``image_b``, co-orientation; not in standard AFT) AFT also runs on
 that channel with identical parameters and mask, and the per-cell co-orientation columns
 (``core.coorient``) are appended to the cells and windows tables.
 
@@ -40,7 +40,10 @@ from .pixel_size import PixelSize
 from .pixel_size import lengths_um as um_lengths
 from .progress import drain
 
-PREVIEW_MAX_PX = 512  # live preview crop side (px): ~20-50 ms per AFT run
+# live preview crop side: up to PREVIEW_MAX_PX px and PREVIEW_MAX_WINDOWS windows (dense grids
+# get a smaller crop)
+PREVIEW_MAX_PX = 1024
+PREVIEW_MAX_WINDOWS = 128
 
 
 @dataclass
@@ -59,7 +62,7 @@ class AFTRun:
     )
     eroded: np.ndarray | None = None
     info: dict = field(default_factory=dict)
-    # second channel on the same grid (co-orientation; not in reference AFT), else None
+    # second channel on the same grid (co-orientation; not in standard AFT), else None
     result_b: AFTResult | None = None
 
     @property
@@ -114,7 +117,7 @@ def run_record(
     """Provenance of one run, as the layer metadata and the params YAML's ``provenance``
     hold it (widget and batch alike): ``params_record`` with the plugin version, the input
     names (image, 1-based channel, labels), the run options and whether the parameters are
-    exactly reference AFT; then ``coorientation`` ({image, channel} of a second channel)
+    standard AFT (no additions); then ``coorientation`` ({image, channel} of a second channel)
     if given, then ``extra`` (e.g. the batch's file names)."""
     from .. import __version__
 
@@ -129,7 +132,7 @@ def run_record(
         labels=labels,
         exclude_border=bool(exclude_border),
         n_null=int(n_null),
-        reference_exact=p.is_reference,
+        standard_aft=p.is_standard,
         **co,
         **extra,
     )
@@ -158,9 +161,9 @@ def iter_run(
     """Yields (done, total) window batches; returns an ``AFTRun``.
 
     With labels: identical to ``per_cell_aft`` (erode, AFT on the union of eroded labels, per-cell
-    table). Without: whole-field AFT (reference usage) and a one-row table with label 0.
+    table). Without: whole-field AFT and a one-row table with label 0.
 
-    ``image_b`` (co-orientation, not in reference AFT): a second channel of the same shape,
+    ``image_b`` (co-orientation, not in standard AFT): a second channel of the same shape,
     analysed with the same parameters and mask; ``coorient.CELL_COLS`` (and, with ``n_null``,
     ``NULL_COLS``) are appended to the cells table and ``coorient.WINDOW_COLS`` to the windows
     table. Without it the tables are exactly those of a single-channel run.
@@ -232,15 +235,25 @@ class CropPreview:
         return float(np.median(v)) if v.size else np.nan
 
 
+def preview_side(params: AFTParams) -> int:
+    """Largest live-preview crop side (px): ``PREVIEW_MAX_PX``, or less for a grid denser
+    than ``PREVIEW_MAX_WINDOWS`` windows per side."""
+    return min(
+        PREVIEW_MAX_PX,
+        PREVIEW_MAX_WINDOWS * max(params.step, 1) + params.window_size,
+    )
+
+
 def snap_box(
     shape: tuple[int, int],
     box: tuple[float, float, float, float],
     params: AFTParams,
-    max_px: int = PREVIEW_MAX_PX,
+    max_px: int | None = None,
 ) -> tuple[int, int, int, int]:
     """Clip a (row0, row1, col0, col1) region to the image, cut it to its central ``max_px``
-    per side, and move its origin down to a multiple of the grid step, so its windows sit on
-    the full image's grid."""
+    per side (default ``preview_side``), and move its origin down to a multiple of the grid
+    step, so its windows sit on the full image's grid."""
+    max_px = max_px or preview_side(params)
     out = []
     for n, lo, hi in zip(shape, box[0::2], box[1::2], strict=True):
         lo, hi = sorted((float(lo), float(hi)))
@@ -270,7 +283,7 @@ def run_crop(
     params: AFTParams,
     box: tuple[float, float, float, float],
     exclude_border: bool = False,
-    max_px: int = PREVIEW_MAX_PX,
+    max_px: int | None = None,
 ) -> CropPreview:
     """AFT on a crop (live preview). ``box`` = (row0, row1, col0, col1) in image px, snapped
     with ``snap_box``. θ, eccentricity and the window-to-mask assignment equal those of

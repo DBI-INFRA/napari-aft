@@ -1,4 +1,4 @@
-"""Batch over a folder of image / mask pairs (reference ``AFT_batch.m``); napari-free.
+"""Batch over a folder of image / mask pairs; napari-free.
 
 The pairs come from ``core.pairing`` (``pair_folder``) and the files are read with
 ``core.reading`` (bioio). Every image is analysed as one 2D plane by the widget's code path:
@@ -9,16 +9,16 @@ widget, running it with the same parameters and exporting: the same ``*_AFT_cell
 ``*_AFT_windows.csv`` and ``*_AFT_params.yaml`` (whose provenance adds the batch's file names
 under ``batch``).
 
-Outputs go to a separate folder (default ``<image folder>/output``, as ``AFT_batch.m``),
+Outputs go to a separate folder (default ``<image folder>/output``),
 never into the image or mask folder. ``AFT_batch_summary.csv`` has one row per image
 (``SUMMARY_COLS``; rewritten after every image, so a cancelled batch keeps what is done) plus
-one row per unused mask. Its ``median_order_parameter`` is the value of the reference's
-``median_order_parameter.csv``: the order parameter of the image's window grid, every window
+one row per unused mask. Its ``median_order_parameter`` is the order parameter of the
+image's window grid, every window
 whose centre lies in the mask (with labels: in any cell) analysed, neighbours across cells
-included. ``median_cell_order_parameter`` (not in reference AFT) is the median of the cells'
+included. ``median_cell_order_parameter`` (not in standard AFT) is the median of the cells'
 order parameters (NaN cells ignored).
 
-Co-orientation (``core.coorient``, not in reference AFT): with a second channel index
+Co-orientation (``core.coorient``, not in standard AFT): with a second channel index
 (``channel_b``, 0-based along C or S like ``channel``) every image is also analysed on that
 channel with the same parameters and mask, and the per-cell co-orientation columns are
 appended to its cells and windows CSVs; the summary then adds ``SUMMARY_COLS_COORIENT``
@@ -57,7 +57,7 @@ from .reading import (
 )
 from .run import AFTRun, iter_run, run_record
 
-OUTPUT_DIR = "output"  # as AFT_batch.m
+OUTPUT_DIR = "output"
 SUMMARY_NAME = "AFT_batch_summary.csv"
 OK, SKIPPED, ERROR, UNUSED = "ok", "skipped", "error", "unused mask"
 SUMMARY_COLS = [
@@ -76,7 +76,7 @@ SUMMARY_COLS = [
     "pixel_size_um",
     "pixel_size_source",
 ]
-# appended to the summary with a co-orientation channel (not in reference AFT)
+# appended to the summary with a co-orientation channel (not in standard AFT)
 SUMMARY_COLS_COORIENT = ["channel_b", "median_cell_agreement_cos2d"]
 
 

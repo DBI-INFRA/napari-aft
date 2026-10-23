@@ -1,5 +1,5 @@
 """Batch tab: the current parameters over a folder of images, with their masks where found
-(``core.batch``, reference ``AFT_batch.m``).
+(``core.batch``).
 
 The folders are paired by name as soon as they change (``core.pairing``) and the table lists
 every image with its mask (an image without one is analysed as a whole field) or the reason
@@ -33,7 +33,7 @@ from ..core.pairing import (
     RULE_AUTO,
     RULE_CELLPOSE,
     RULE_NONE,
-    RULE_REFERENCE,
+    RULE_PREFIX,
     RULE_SAME,
     Pairing,
     pair_folder,
@@ -57,7 +57,7 @@ from .tasks import BackgroundTask
 # pairing rule choices (label, value)
 BATCH_RULES = [
     ("auto", RULE_AUTO),
-    ("mask_<name> (reference)", RULE_REFERENCE),
+    ("mask_<name>", RULE_PREFIX),
     ("<name>_cp_masks (Cellpose)", RULE_CELLPOSE),
     ("same name (mask folder)", RULE_SAME),
     ("none: whole field", RULE_NONE),
@@ -122,7 +122,7 @@ class BatchSection:
             "(stacks, time series) are reported, not analysed.",
         )
         self.batch_out = LineEdit(
-            tooltip="Output folder; empty = <image folder>/output (as AFT_batch.m). "
+            tooltip="Output folder; empty = <image folder>/output. "
             "Must not be the image or mask folder; earlier results of the same "
             "names are replaced."
         )

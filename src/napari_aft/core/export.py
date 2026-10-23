@@ -3,9 +3,8 @@
 The params YAML uses the preset schema (``core.params_yaml``), so a run's parameters can be
 re-imported as a preset; the run metadata goes under ``provenance`` (ignored on import).
 
-The cells CSV keeps the column names of the project's Python/Fiji per-cell tables
-(``per_cell_aft``), with ``file`` and ``channel`` in front. All lengths and areas are in px.
-A run with a second channel (co-orientation, not in reference AFT) has its columns
+The cells CSV has the columns of ``per_cell_aft``, with ``file`` and ``channel`` in front. All lengths and areas are in px.
+A run with a second channel (co-orientation, not in standard AFT) has its columns
 (``core.coorient``) appended to the cells and windows tables after these; without one the
 files are exactly those of a single-channel run.
 With a pixel size (``um_per_px``), µm columns are appended after all of these (``UM_CELL_COLS``,

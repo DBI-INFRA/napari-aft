@@ -22,7 +22,7 @@ SOFTWARE.
 
 -------------------------------------------------------------------------------
 
-napari-aft re-implements the AFT maths of the reference implementation
+napari-aft re-implements the AFT maths of the AFT authors' published code
 https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform
 (Python_implementation/AFT_tools.py), which is distributed under the following
 licence:

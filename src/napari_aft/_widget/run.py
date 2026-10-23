@@ -158,6 +158,7 @@ class RunSection:
 
     def _on_done(self, run: AFTRun):
         ctx = self._run_ctx
+        self.shared.run_done.emit()
         run.info.update(ctx["metadata"])
         self.last_run = run
         lyr = ctx["image_layer"]

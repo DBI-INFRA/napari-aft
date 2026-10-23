@@ -1,13 +1,13 @@
 #!/usr/bin/env python
-"""Generate the reference fixtures (``*.npz``) from the UNMODIFIED reference ``AFT_tools.py``.
+"""Generate the regression fixtures (``*.npz``) from the AFT authors' published Python code,
+``AFT_tools.py`` of https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform (MIT).
 
-Run once, in an environment with the reference's dependencies (cv2, scikit-image, scipy,
-matplotlib, pandas)::
+Run once, in an environment with its dependencies (cv2, scikit-image, scipy, matplotlib,
+pandas)::
 
     python tests/fixtures/make_fixtures.py /path/to/AFT-Alignment_by_Fourier_Transform/Python_implementation
 
-The reference is https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform (MIT). The
-tests only read the ``.npz`` files, so cv2 is not needed at test time.
+The tests only read the ``.npz`` files.
 
 Cases (small synthetic crops, generated here from fixed seeds):
 
@@ -16,10 +16,10 @@ Cases (small synthetic crops, generated here from fixed seeds):
                        half-pixel offset), overlap 0.75, intensity thresh 75, ecc thresh 0.8.
 * ``noise_ws34``     : smoothed isotropic noise, EVEN ws 34 (made odd -> 35), nrad 1.
 * ``mask_ws41``      : half 0° / half 60° grating, a 3-label image; whole-image run with the
-                       union mask and one reference run per label (im_mask = labels == L),
+                       union mask and one masked run per label (im_mask = labels == L),
                        ws 41, nrad 2, intensity thresh 90 (a dim corner
                        fails it).
-* ``disk_masks``     : the reference's cv2-filtered window mask for window sizes 5..69.
+* ``disk_masks``     : the spectrum mask for window sizes 5..69.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else ".")
-import AFT_tools as ref  # the unmodified reference
+import AFT_tools
 import cv2
 from scipy.ndimage import gaussian_filter
 from skimage.morphology import disk
@@ -63,7 +63,7 @@ def lines(shape, a_deg, n=120, length=40, sigma=1.2, noise=5.0):
 def run(
     name, im, ws, overlap, nrad, ithr=0.0, ethr=0.0, mask=None, labels=None
 ):
-    x, y, _, _, theta, ecc = ref.image_local_order(
+    x, y, _, _, theta, ecc = AFT_tools.image_local_order(
         im,
         window_size=ws,
         overlap=overlap,
@@ -71,7 +71,7 @@ def run(
         intensity_thresh=ithr,
         eccentricity_thresh=ethr,
     )
-    op = ref.calculate_order_parameter(theta, nrad)
+    op = AFT_tools.calculate_order_parameter(theta, nrad)
     out = {
         "image": im,
         "window_size": ws,
@@ -93,8 +93,8 @@ def run(
         out["label_ids"] = ids
         out["label_order_parameter"] = np.array(
             [
-                ref.calculate_order_parameter(
-                    ref.image_local_order(
+                AFT_tools.calculate_order_parameter(
+                    AFT_tools.image_local_order(
                         im,
                         window_size=ws,
                         overlap=overlap,

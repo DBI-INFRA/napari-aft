@@ -62,7 +62,7 @@ class ScanSection:
             text="Scan",
             tooltip="Order parameter vs window size, one line per radius, on the "
             "analysed plane (per cell with labels). With null permutations > 0, "
-            "the permutation null (dashed) is added (not in reference AFT).",
+            "the permutation null (dashed) is added (not in standard AFT).",
         )
         self.scan_cancel_button = PushButton(text="Cancel", enabled=False)
         self.scan_status = info_label()

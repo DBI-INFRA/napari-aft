@@ -9,10 +9,10 @@ Every image is analysed as one 2D plane in bioio's standard dimensions (T, C, Z,
 S for RGB samples; ``plane_selection`` / ``image_plane``): the channel is taken along C, or
 along S for RGB(A); a T or Z axis longer than 1 (stack or time series), several scenes, any
 other axis longer than 1 or both C and S are an error. ``coorientation_plane`` reads a
-second channel of the same file (co-orientation, not in reference AFT) and ``viewer_data``
+second channel of the same file (co-orientation, not in standard AFT) and ``viewer_data``
 the channel stack or RGB image to show in napari. Masks (``read_mask`` / ``mask_labels``)
 must be one 2D plane; they are labels (one region per value) or binary (every non-zero
-pixel one region, label 1, as the reference's logical masks). ``pixel_size_of`` is the pixel
+pixel one region, label 1). ``pixel_size_of`` is the pixel
 size of an image: a manual value (from Python), else the file's metadata (``core.pixel_size``).
 """
 
@@ -165,8 +165,7 @@ def mask_labels(
     m: np.ndarray, shape: tuple, mask_type: str = MASK_AUTO
 ) -> tuple[np.ndarray, str]:
     """(int32 labels, ``labels`` / ``binary``) of mask pixel data for an image plane of
-    ``shape``. ``binary``: every non-zero pixel is one region, label 1 (reference logical
-    mask); ``labels``: the values are the cells; ``auto``: binary iff the mask has one
+    ``shape``. ``binary``: every non-zero pixel is one region, label 1; ``labels``: the values are the cells; ``auto``: binary iff the mask has one
     non-zero value. ValueError for a mask of another shape, empty, negative or not
     integer-valued."""
     if mask_type not in MASK_TYPES:

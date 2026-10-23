@@ -38,8 +38,10 @@ from qtpy.QtWidgets import (
 HSPACE = 6
 FIELD_MIN_W = 70
 POPUP_MAX_W = 600  # combo popups widen to their longest item, up to this
-NOT_REF = "Not in reference AFT."
-NOT_REF_UM = "µm values: not in reference AFT; the analysis itself runs in px."
+NOT_STANDARD = "Not in standard AFT."
+NOT_STANDARD_UM = (
+    "µm values: not in standard AFT; the analysis itself runs in px."
+)
 
 
 class Form(QObject):
@@ -187,7 +189,7 @@ class Form(QObject):
 
     def _fit_combo(self, cb: QComboBox):
         base = self._combos[id(cb)][1]
-        text = cb.currentText()
+        text = cb.currentText() if base is not None else ""
         cb.setToolTip("\n\n".join(t for t in (text, base) if t))
         # popup items use either, style-dependent
         fms = (cb.fontMetrics(), cb.view().fontMetrics())
@@ -205,8 +207,9 @@ class Form(QObject):
         )
         cb.view().setMinimumWidth(min(w + pad, POPUP_MAX_W))
 
-    def combo_tip(self, widget, base: str):
-        """Set the explanation part of a combo tooltip (the full current text is prepended)."""
+    def combo_tip(self, widget, base: str | None):
+        """Set the explanation part of a combo tooltip (the full current text is prepended);
+        None: no tooltip (short items)."""
         cb = widget.native
         self._combos[id(cb)] = (cb, base)
         self._fit_combo(cb)
@@ -323,7 +326,7 @@ def pair(*ws, spacing: int = 2) -> QWidget:
 def readout() -> QLabel:
     """Trailing µm readout of a length field; hidden without a pixel size."""
     lab = QLabel("")
-    lab.setToolTip(NOT_REF_UM)
+    lab.setToolTip(NOT_STANDARD_UM)
     lab.setVisible(False)
     return lab
 
