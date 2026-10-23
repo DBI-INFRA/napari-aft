@@ -24,6 +24,7 @@ import pandas as pd
 from ._viewport import yx_transform
 from .core.aft import window_grid
 from .core.run import AFTRun, CropPreview
+from .core.vectors import vectors_data  # re-exported: layer data
 
 OURS = "napari_aft"  # metadata key of every output layer
 # cyclic: -90° and +90° (the same axis) get the same colour
@@ -118,30 +119,6 @@ def _cell_features(cells: pd.DataFrame) -> pd.DataFrame:
 
 
 # -- layer data -------------------------------------------------------------------------------
-def vectors_data(run: AFTRun | CropPreview, line_frac: float = 0.9):
-    """(data (N, 2, 2), features) for a napari Vectors layer: one centred segment of length
-    line_frac*step per valid window. theta is CCW from +x with y UP, so in (row, col) the
-    direction is (-sin θ, cos θ)."""
-    res = run.result
-    ok = np.isfinite(res.theta)
-    ii, jj = np.nonzero(ok)
-    th = res.theta[ok]
-    L = line_frac * max(res.params.step, 1)
-    d = np.stack([-np.sin(th), np.cos(th)], axis=1) * L
-    centre = np.stack([res.rpos[ii], res.cpos[jj]], axis=1).astype(float)
-    data = np.stack([centre - d / 2, d], axis=1)
-    feats = pd.DataFrame(
-        {
-            "theta_deg": np.degrees(th),
-            "eccentricity": res.eccentricity[ok],
-            "local_order": run.local_order[ok],
-            "row": ii,
-            "col": jj,
-        }
-    )
-    return data, feats
-
-
 def op_colormap(
     cells: pd.DataFrame,
     cmap: str = OP_CMAP,

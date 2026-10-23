@@ -1,4 +1,8 @@
+import subprocess
+import sys
+
 import numpy as np
+import pandas as pd
 import pytest
 from scipy.ndimage import distance_transform_edt
 
@@ -20,8 +24,10 @@ from napari_aft.core.run import (
     params_record,
     preview_side,
     run,
+    run_crop,
     snap_box,
 )
+from napari_aft.core.vectors import vectors_data
 
 
 def _axial_diff(a, b):
@@ -303,3 +309,98 @@ def test_preprocess_sigma0_is_identity():
     from napari_aft.core import preprocess
 
     assert preprocess(im, 0) is im
+
+
+def test_workers_reach_fft_and_keep_results(monkeypatch):
+    """``workers`` goes from every entry point down to the FFTs; 1 thread and all cores give
+    the same results (to rounding: threaded FFTs need not be bit-identical)."""
+    im, lab = make_sample(128)
+    p = AFTParams(21, erosion_px=2.0)
+    seen = []
+    batch_orientation = aft._batch_orientation
+
+    def spy(win, workers):
+        seen.append(workers)
+        return batch_orientation(win, workers)
+
+    monkeypatch.setattr(aft, "_batch_orientation", spy)
+
+    def same(x, y):
+        np.testing.assert_allclose(x, y, rtol=1e-9, atol=1e-12)
+
+    def same_frame(x, y):
+        pd.testing.assert_frame_equal(x, y, rtol=1e-9, atol=1e-12)
+
+    calls = {
+        "run": lambda w: run(im, lab, p, n_null=3, image_b=im.T, workers=w),
+        "per_cell_aft": lambda w: per_cell_aft(im, lab, p, workers=w),
+        "field_aft": lambda w: field_aft(im, p, workers=w),
+        "run_crop": lambda w: run_crop(im, lab, p, (0, 64, 0, 64), workers=w),
+    }
+    for name, call in calls.items():
+        out = {}
+        for w in (1, -1):
+            seen.clear()
+            out[w] = call(w)
+            assert seen and set(seen) == {w}, name
+        a, b = out[1], out[-1]
+        if name == "run":
+            same_frame(a.cells, b.cells)
+            same_frame(a.windows, b.windows)
+            same(a.result_b.theta, b.result_b.theta)
+        elif name == "per_cell_aft":
+            same_frame(a, b)
+        elif name == "field_aft":
+            same(a[0], b[0])
+            same(a[1].theta, b[1].theta)
+        else:
+            same(a.result.theta, b.result.theta)
+
+
+def test_vectors_data():
+    """Centred segments of line_frac * step along θ (napari Vectors: start, projection);
+    the GUI module re-exports the core function."""
+    from napari_aft import _layers
+
+    assert _layers.vectors_data is vectors_data
+    p = AFTParams(21)
+    r = run(grating((120, 120), 30), None, p)
+    data, feats = vectors_data(r, line_frac=0.5)
+    ok = np.isfinite(r.result.theta)
+    assert data.shape == (ok.sum(), 2, 2) and len(feats) == ok.sum()
+    assert list(feats.columns) == [
+        "theta_deg",
+        "eccentricity",
+        "local_order",
+        "row",
+        "col",
+    ]
+    assert np.allclose(np.linalg.norm(data[:, 1], axis=1), 0.5 * p.step)
+    centre = data[:, 0] + data[:, 1] / 2
+    rows, cols = feats["row"].to_numpy(), feats["col"].to_numpy()
+    assert np.allclose(centre[:, 0], r.result.rpos[rows])
+    assert np.allclose(centre[:, 1], r.result.cpos[cols])
+    th = np.radians(feats["theta_deg"].to_numpy())
+    assert np.allclose(data[:, 1, 0], -np.sin(th) * 0.5 * p.step)
+    assert np.allclose(data[:, 1, 1], np.cos(th) * 0.5 * p.step)
+
+
+def test_core_imports_no_gui():
+    """``napari_aft.core`` (with run, batch, export, vectors) never imports napari / Qt /
+    magicgui (fresh interpreter: the test session has them loaded)."""
+    code = (
+        "import sys\n"
+        "import napari_aft.core\n"
+        "import napari_aft.core.batch, napari_aft.core.export\n"
+        "import napari_aft.core.run, napari_aft.core.scan\n"
+        "import napari_aft.core.vectors\n"
+        "gui = ('napari', 'qtpy', 'magicgui', 'PyQt5', 'PyQt6', 'PySide2', 'PySide6')\n"
+        "print(sorted(m for m in sys.modules if m.split('.')[0] in gui))\n"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert out.stdout.strip() == "[]", out.stdout

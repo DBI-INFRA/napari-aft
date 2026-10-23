@@ -753,3 +753,28 @@ def test_batch_coorientation(tmp_path, sample):
         (tmp_path / "off" / "two_C2_AFT_params.yaml").read_text()
     )
     assert "coorientation" not in y["provenance"]
+
+
+def test_batch_passes_workers(tmp_path, sample, monkeypatch):
+    """``workers`` reaches the FFTs of every image (default -1 = all cores)."""
+    from napari_aft.core import aft
+
+    im, lab = sample
+    d = tmp_path / "in"
+    d.mkdir()
+    tifffile.imwrite(d / "a.tif", im)
+    tifffile.imwrite(d / "mask_a.tif", lab.astype(np.uint16))
+    seen = []
+    batch_orientation = aft._batch_orientation
+
+    def spy(win, workers):
+        seen.append(workers)
+        return batch_orientation(win, workers)
+
+    monkeypatch.setattr(aft, "_batch_orientation", spy)
+    for w, out in [(1, "one"), (None, "default")]:
+        seen.clear()
+        kw = {} if w is None else {"workers": w}
+        s = batch(pair_folder(d), tmp_path / out, PS, **kw)
+        assert list(s.status) == [OK]
+        assert seen and set(seen) == {-1 if w is None else w}

@@ -315,8 +315,9 @@ def aft_local_order(
     ``mask`` (bool or label image): only windows whose centre pixel is in the mask are
     analysed. The pre-blur (params.blur_sigma) is applied to the whole image
     first. Erosion is NOT applied here -- pass an eroded mask (``per_cell_aft`` does this).
-    ``batch`` = windows per FFT batch (default: ~5e6 pixels per batch). ``progress(done, total)``
-    is called after every batch (raise ``AFTCancelled`` in it to abort).
+    ``batch`` = windows per FFT batch (default: ~5e6 pixels per batch); ``workers`` = threads
+    per FFT (``scipy.fft``; -1 = all cores). ``progress(done, total)`` is called after every
+    batch (raise ``AFTCancelled`` in it to abort).
     """
     return drain(
         iter_aft_local_order(image, params, mask, batch, workers), progress
@@ -443,8 +444,9 @@ def field_aft(
     image: np.ndarray,
     params: AFTParams = DEFAULT_PARAMS,
     mask: np.ndarray | None = None,
+    workers: int = -1,
 ):
     """Whole-field AFT (no labels; optional binary mask, no erosion).
-    Returns (order_parameter, AFTResult)."""
-    res = aft_local_order(image, params, mask=mask)
+    Returns (order_parameter, AFTResult). ``workers``: threads per FFT (-1 = all cores)."""
+    res = aft_local_order(image, params, mask=mask, workers=workers)
     return order_parameter(res.theta, params.neighbourhood_radius)[0], res
