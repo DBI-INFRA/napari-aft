@@ -154,7 +154,7 @@ def test_manual_precedence(tmp_path):
 
 # -- µm -> px ---------------------------------------------------------------------------------
 def test_um_to_px_rules():
-    # the same µm window gives different px at the project's two pixel sizes
+    # the same µm window gives different px at two pixel sizes
     assert px.window_px(6.05, 0.124) == 49  # 48.8 -> nearest odd
     assert px.window_px(6.05, 0.624) == 9  # 9.7 -> nearest odd
     assert [px.window_px(x, 1.0) for x in (47.0, 48.0, 48.99, 50.0)] == [
@@ -182,20 +182,4 @@ def test_um_to_px_rules():
         "6.08 µm",
         "17.9 µm",
         "152 µm",
-    ]
-
-
-def test_preview_scale_labels_in_um():
-    from napari_aft._layers import scale_shapes
-    from napari_aft._sample_data import make_sample
-    from napari_aft.core.run import run_crop
-
-    prev = run_crop(make_sample(192)[0], None, AFTParams(33), (0, 128, 0, 128))
-    assert scale_shapes(prev)[1] == [
-        "window 33 px",
-        "neighbourhood 5×5 windows (97 px)",
-    ]
-    assert scale_shapes(prev, 0.124)[1] == [
-        "window 33 px = 4.09 µm",
-        "neighbourhood 5×5 windows (97 px = 12 µm)",
     ]

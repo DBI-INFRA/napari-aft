@@ -1,4 +1,4 @@
-"""Regression against fixtures produced by the UNMODIFIED reference AFT_tools.py
+"""Regression against fixtures produced by the AFT authors' published Python code
 (``fixtures/make_fixtures.py``). Angles are compared axially (mod 180°)."""
 
 from pathlib import Path
@@ -17,7 +17,7 @@ from napari_aft.core.cells import per_cell_aft
 FIX = Path(__file__).parent / "fixtures"
 CASES = ["grating30", "lines_ws35", "noise_ws34", "mask_ws41"]
 # Round-off level: with the DC term kept the moments are ill-conditioned, and changing the
-# float32 fixtures by one ulp moves the reference's own theta by 2e-6 to 1e-5 deg and its
+# float32 fixtures by one ulp moves the published code's own theta by 2e-6 to 1e-5 deg and its
 # eccentricity by ~3e-8. The bounds sit below that.
 TOL_DEG, TOL_ECC, TOL_OP = 2e-6, 1e-8, 1e-9
 
@@ -59,8 +59,8 @@ def test_windows_and_order_parameter(name):
     assert abs(op - float(d["order_parameter"])) < TOL_OP
 
 
-def test_per_cell_matches_reference_per_label_masks():
-    """per_cell_aft (one run on the union, erosion 0) == reference with im_mask = labels == L,
+def test_per_cell_matches_per_label_masks():
+    """per_cell_aft (one run on the union, erosion 0) == one masked run per label (labels == L),
     including NaN for cells whose windows are all within n of the grid edge."""
     d = _load("mask_ws41")
     df = per_cell_aft(d["image"], d["labels"], _params(d))

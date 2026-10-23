@@ -15,7 +15,13 @@ from napari_aft.core import (
 )
 from napari_aft.core.aft import AFTCancelled, aft_local_order, order_null
 from napari_aft.core.cells import label_shape
-from napari_aft.core.run import params_record, run
+from napari_aft.core.run import (
+    PREVIEW_MAX_PX,
+    params_record,
+    preview_side,
+    run,
+    snap_box,
+)
 
 
 def _axial_diff(a, b):
@@ -73,7 +79,7 @@ def test_erosion_image_edge_does_not_erode():
 
 
 def test_order_parameter_grid_edge_nan():
-    """Centres within n of the GRID edge never contribute (reference); a grid with <= 2n rows
+    """Centres within n of the GRID edge never contribute; a grid with <= 2n rows
     has no centres; windows at the edge still count as neighbours."""
     th = np.zeros((7, 9))
     med, _, nc, loc = order_parameter(th, 2, return_map=True)
@@ -92,7 +98,8 @@ def test_order_parameter_grid_edge_nan():
 
 
 def _pairwise_local_order(theta, n):
-    """The reference's definition, neighbour by neighbour (the block sums must equal it)."""
+    """The local order by its definition, neighbour by neighbour (the block sums must equal
+    it)."""
     nr, nc = theta.shape
     out = np.full(theta.shape, np.nan)
     for r in range(n, nr - n):
@@ -119,7 +126,7 @@ def test_order_parameter_and_null_match_pairwise(n, monkeypatch):
     assert nc == v.size
     assert med == pytest.approx(np.median(v), abs=1e-12)
     assert mean == pytest.approx(np.mean(v), abs=1e-12)
-    # the null permutes as before (same generator calls), whatever the batching
+    # the null is one permutation per repeat (same generator calls), whatever the batching
     nulls, g = [], np.random.default_rng(7)
     vi = np.nonzero(np.isfinite(th))
     for _ in range(9):
@@ -274,6 +281,21 @@ def test_run_field_and_cells():
         and rec["params_px"]["neighbourhood_extent_px"] == 80
     )
     assert rec["image"] == "test" and set(rec) == {"params_px", "image"}
+
+
+def test_preview_crop_side():
+    """The preview crop: PREVIEW_MAX_PX per side, less for a dense grid; on the image's
+    grid (origin a multiple of the step)."""
+    p = AFTParams(33)
+    assert preview_side(p) == PREVIEW_MAX_PX == 1024
+    dense = AFTParams(17, 0.25)
+    assert preview_side(dense) == 128 * 4 + 17
+    r0, r1, c0, c1 = snap_box((3000, 3000), (0, 3000, 100, 400), p)
+    assert r1 - r0 <= PREVIEW_MAX_PX + p.step and r0 % p.step == 0
+    assert (r0 + r1) / 2 == pytest.approx(1500, abs=p.step)
+    assert (c0, c1) == (96, 400)
+    r0, r1, _, _ = snap_box((3000, 3000), (0, 3000, 0, 3000), dense)
+    assert r1 - r0 <= preview_side(dense) + dense.step
 
 
 def test_preprocess_sigma0_is_identity():

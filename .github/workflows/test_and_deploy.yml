@@ -1,7 +1,6 @@
-# Runs the pre-commit hooks and the tests (via tox) on push/PR. On a "v*" tag, builds the
+# Runs the prek hooks and the tests (via tox) on push/PR. On a "v*" tag, builds the
 # package and publishes it to PyPI via trusted publishing:
 # https://docs.pypi.org/trusted-publishers/
-# Follows napari-plugin-template's test_and_deploy.yml.
 name: tests
 
 on:
@@ -21,13 +20,13 @@ concurrency:
 
 jobs:
   lint:
-    name: pre-commit
+    name: prek
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - name: Run pre-commit hooks (ruff check, ruff format, ...)
-        run: uvx pre-commit run --all-files --show-diff-on-failure
+      - name: Run prek hooks (ruff check, ruff format, ...)
+        run: uvx prek run --all-files --show-diff-on-failure
 
   test:
     name: ${{ matrix.platform }} py${{ matrix.python-version }}

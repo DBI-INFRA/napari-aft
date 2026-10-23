@@ -1,7 +1,7 @@
 """napari-free AFT core (numpy / scipy / scikit-image)."""
 
 from .aft import (
-    REFERENCE_PARAMS,
+    DEFAULT_PARAMS,
     AFTCancelled,
     AFTParams,
     AFTResult,
@@ -26,7 +26,7 @@ from .cells import (
 from .coorient import agreement, angle_difference, coorientation_table
 
 __all__ = [
-    "REFERENCE_PARAMS",
+    "DEFAULT_PARAMS",
     "AFTCancelled",
     "AFTParams",
     "AFTResult",

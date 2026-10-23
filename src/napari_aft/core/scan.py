@@ -5,15 +5,14 @@ napari.
 The θ grid of an AFT run depends on the window size and the pre-blur σ (and on the overlap,
 the thresholds and the mask, which are fixed for one scan), but not on the neighbourhood
 radius. ``ThetaCache`` therefore runs AFT once per (window, σ) and keeps the ``AFTResult``;
-the order parameter for every radius is then recomputed from the cached grid, which costs
-milliseconds. Every value is exactly what a full run with those parameters gives (same
+the order parameter for every radius is then recomputed from the cached grid, which is
+cheap. Every value is exactly what a full run with those parameters gives (same
 ``aft_local_order`` / ``order_parameter`` / per-cell crop as ``cell_table``).
 
 ``iter_scan`` is the single-sample scan (one image, per cell or whole field): a long table
 with one row per (window, radius, cell), plus the permutation null and ``order_excess`` (not
-in reference AFT) when ``n_null`` > 0. ``scan_summary`` reduces it to one cell or to the
-median over cells, ``scan_matrix`` pivots it to a (window × radius) array, the layout of the
-reference ``parameter_search`` heatmap.
+in standard AFT) when ``n_null`` > 0. ``scan_summary`` reduces it to one cell or to the
+median over cells, ``scan_matrix`` pivots it to a (window × radius) array for a heatmap.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ from .aft import (
 from .cells import _cell_crop, prepare_labels
 from .progress import UNITS, drain, scaled
 
-# the project's per-cell scan (analysis/01_aft_parameter_scan): 2-16 µm at 0.124 µm/px
+# window sizes (px) of the default scan
 DEFAULT_WINDOWS = (17, 25, 33, 49, 65, 97, 129)
 DEFAULT_RADII = (1, 2, 3)
 SCAN_COLS = [
@@ -60,7 +59,7 @@ METRICS = [
 
 
 def odd(window_size: int) -> int:
-    """Window size as AFT uses it (even sizes are made odd, as the reference)."""
+    """Window size as AFT uses it (even sizes are made odd)."""
     return AFTParams(window_size=window_size).window_size
 
 
@@ -68,7 +67,7 @@ class ThetaCache:
     """AFT θ grids of one image, keyed by (window size, pre-blur σ).
 
     ``params`` supplies the fixed overlap and thresholds (its window size, σ and radius are
-    ignored); ``mask`` restricts the analysed windows (reference: centre pixel in the mask).
+    ignored); ``mask`` restricts the analysed windows (centre pixel in the mask).
     The pre-blurred image is cached per σ too.
     """
 
@@ -308,8 +307,8 @@ def scan_summary(df: pd.DataFrame, label: int | None = None) -> pd.DataFrame:
 def scan_matrix(
     summary: pd.DataFrame, value: str = "order_parameter"
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(window sizes, radii, values[window, radius]) of a one-row-per-(window, radius) table,
-    as the reference ``parameter_search`` heatmap is laid out."""
+    """(window sizes, radii, values[window, radius]) of a one-row-per-(window, radius)
+    table."""
     m = summary.pivot(
         index="window_size", columns="neighbourhood_radius", values=value
     )

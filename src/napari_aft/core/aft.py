@@ -1,40 +1,31 @@
 """
-AFT (Alignment by Fourier Transform) core: local orientation on a window grid, the AFT order
-parameter and per-cell tables. Pure numpy/scipy/scikit-image; no napari, no cv2.
+AFT (Alignment by Fourier Transform; Marcotti et al. 2021, Front. Comput. Sci. 3:745831) core:
+local orientation on a window grid, the AFT order parameter and per-cell tables. Pure
+numpy/scipy/scikit-image; no napari.
 
-Reference behaviour
--------------------
-``aft_local_order`` + ``order_parameter`` reproduce the reference Python AFT
-(OakesLab, ``Python_implementation/AFT_tools.py``: ``image_local_order`` and
-``calculate_order_parameter``; Marcotti et al. 2021, Front. Comput. Sci. 3:745831):
-
+Method
+------
 * window grid  r, c = radius, radius+step, ... < N-radius,  step = int(ws*overlap)
-  (an even ws is made odd; larger ``overlap`` = larger step, the reference's naming);
+  (an even ws is made odd; a larger ``overlap`` means a larger step);
 * a window belongs to the mask iff its centre pixel is in the mask;
 * ``mean(window) > intensity_thresh`` on the (optionally pre-blurred) image;
-* periodic + smooth decomposition (Moisan 2011) incl. the reference's fx[0,0]=0 special case;
-* |fftshift(fft2(p))| (no log, DC kept) times the disk mask
-  ``rint(cv2.filter2D(delta, disk(radius*0.5))) == 1`` (rebuilt here without cv2,
-  including the half-pixel offset of even-sized disks);
+* periodic + smooth decomposition (Moisan 2011), with fx[0,0]=0 (no division by zero at DC);
+* |fftshift(fft2(p))| (no log, DC kept) times a disk mask of radius ws/4
+  (``_disk_window_mask``, including the half-pixel offset of even-sized disks);
 * least second moments -> theta (+pi/2, wrapped to (-pi/2, pi/2]) and eccentricity;
 * ``ecc < eccentricity_thresh`` -> NaN;
 * order parameter = median over grid-interior centres of 2*nanmean(cos^2(dtheta) - 1/2)
   over the (2n+1)^2 - 1 neighbours.
 
 Windows are processed in vectorised batches (scipy.fft, multithreaded). Results agree with the
-reference to floating-point round-off (summation order differs); ``tests/test_reference.py``
-checks this against fixtures produced by the unmodified ``AFT_tools.py``.
+AFT authors' published Python code to floating-point round-off (``tests/test_regression.py``).
 
-Additions that are NOT part of reference AFT (all neutral at their defaults): Gaussian
-pre-blur, a mean-based order parameter and a permutation null (``order_null``). Labels, the
-per-cell tables and their additions (erosion, border flag, director, long axis) are in
-``core.cells``.
+Additions to standard AFT (all neutral at their defaults): Gaussian pre-blur, a mean-based
+order parameter and a permutation null (``order_null``). Labels, the per-cell tables and their
+additions (erosion, border flag, director, long axis) are in ``core.cells``.
 
-Angle convention (as reference): degrees in (-90, 90], counter-clockwise from +x with y
-pointing UP on the displayed image (45 deg runs bottom-left -> top-right on screen).
-
-Ported from the EmmaMeibom project's validated ``aft_pipeline.py`` (section 3), which follows
-the MIT-licensed reference (https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform).
+Angle convention: degrees in (-90, 90], counter-clockwise from +x with y pointing UP on the
+displayed image (45 deg runs bottom-left -> top-right on screen).
 """
 
 from __future__ import annotations
@@ -51,15 +42,15 @@ from .progress import Progress, drain
 
 @dataclass
 class AFTParams:
-    """AFT parameters. Defaults = reference AFT defaults (no additions).
+    """AFT parameters. Defaults = standard AFT (no additions).
 
     window_size : px (made odd).
-    overlap     : step = int(window_size * overlap); reference naming (larger = less overlap).
+    overlap     : step = int(window_size * overlap) (larger = less overlap).
     neighbourhood_radius : order-parameter neighbourhood in windows ((2n+1)^2 block).
     intensity_thresh     : window analysed iff mean(window) > this (after pre-blur).
     eccentricity_thresh  : ecc < this -> NaN (0 = off; 0.4 inflates OP by selection).
-    blur_sigma  : Gaussian pre-blur, px (not in reference AFT; scipy, mode='nearest').
-    erosion_px  : per-label erosion before windows are assigned to cells (not in reference).
+    blur_sigma  : Gaussian pre-blur, px (not in standard AFT; scipy, mode='nearest').
+    erosion_px  : per-label erosion before windows are assigned to cells (not in standard AFT).
     """
 
     window_size: int = 33
@@ -85,8 +76,8 @@ class AFTParams:
         return int(self.window_size * self.overlap)
 
     @property
-    def is_reference(self) -> bool:
-        """True if none of the non-reference additions is active."""
+    def is_standard(self) -> bool:
+        """True if none of the additions to standard AFT is active."""
         return self.blur_sigma == 0 and self.erosion_px == 0
 
     @property
@@ -95,7 +86,7 @@ class AFTParams:
         return (2 * self.neighbourhood_radius + 1) * self.step
 
 
-REFERENCE_PARAMS = AFTParams()
+DEFAULT_PARAMS = AFTParams()
 
 
 @dataclass
@@ -126,9 +117,8 @@ class AFTCancelled(Exception):
 # windows
 # ---------------------------------------------------------------------------------------------
 def _disk_window_mask(window_size: int) -> np.ndarray:
-    """Replicates ``np.rint(cv2.filter2D(delta, -1, skimage.morphology.disk(radius*0.5))) == 1``
-    of AFT_tools.image_local_order without cv2: correlation with the kernel anchored at
-    (kh//2, kw//2), so an even-sized disk is off-centre by half a pixel, as in cv2."""
+    """The spectrum mask: a centred delta correlated with ``disk(radius*0.5)`` and rounded. The
+    kernel is anchored at (kh//2, kw//2), so an even-sized disk is off-centre by half a pixel."""
     from skimage.morphology import disk
 
     radius = window_size // 2
@@ -143,7 +133,8 @@ def _disk_window_mask(window_size: int) -> np.ndarray:
     return np.rint(out) == 1
 
 
-def _grid(shape: tuple[int, int], p: AFTParams):
+def window_grid(shape: tuple[int, int], p: AFTParams):
+    """Window-centre rows and columns (px) of the grid on an image of ``shape``."""
     H, W = shape
     r = p.radius
     if p.step < 1:
@@ -184,7 +175,7 @@ def _window_kernel(n: int) -> _WindowKernel:
     folded[:, kx] += w[(-np.arange(n)) % n][:, n - kx]
     fx = np.tile(np.cos(2 * np.pi * np.arange(n) / n), (n, 1))
     fy = fx.T.copy()
-    fx[0, 0] = 0  # the reference's special case (no division by zero at DC)
+    fx[0, 0] = 0  # no division by zero at DC
     denom = (0.5 / (2 - fx - fy))[:, :h]
     shift = 1 - np.exp(2j * np.pi * np.arange(n) / n)
     return _WindowKernel(
@@ -196,11 +187,11 @@ def _window_kernel(n: int) -> _WindowKernel:
 
 
 def _batch_orientation(win: np.ndarray, workers: int):
-    """theta, ecc for a batch of float32 windows (B, ws, ws); same maths as the reference
-    periodic_decomposition + fft + image_norm + least_moment, rearranged:
+    """theta, ecc for a batch of float32 windows (B, ws, ws): periodic decomposition, FFT,
+    normalisation and least second moments, rearranged:
 
     * p = win - s with s = ifft2(fft2(v) * denom), so fft2(p) = fft2(win) - fft2(v) * denom
-      (no inverse FFT; the form the reference gives in a comment);
+      (no inverse FFT);
     * v is zero except on the window's edge rows / columns, so fft2(v) is two 1D FFTs of the
       edge differences;
     * windows are real, so only the rfft half-plane is computed and the moment weights are
@@ -211,7 +202,7 @@ def _batch_orientation(win: np.ndarray, workers: int):
     B, n, _ = win.shape
     k = _window_kernel(n)
     # v = d_r on row 0, -d_r on row n-1, plus d_c on column 0, -d_c on column n-1; the
-    # differences in the window's dtype, as the reference
+    # differences in the window's dtype
     d_r = (win[:, 0, :] - win[:, -1, :]).astype(np.float64)
     d_c = (win[:, :, 0] - win[:, :, -1]).astype(np.float64)
     d_r = rfft(d_r, axis=-1, workers=workers)
@@ -237,7 +228,7 @@ def _batch_orientation(win: np.ndarray, workers: int):
 
 def preprocess(image: np.ndarray, blur_sigma: float = 0.0) -> np.ndarray:
     """Optional Gaussian pre-blur (scipy, mode='nearest', truncate 4). sigma 0 returns the
-    input unchanged (original dtype), which reproduces reference AFT exactly."""
+    input unchanged (original dtype), i.e. standard AFT."""
     if blur_sigma and blur_sigma > 0:
         from scipy.ndimage import gaussian_filter
 
@@ -249,7 +240,7 @@ def preprocess(image: np.ndarray, blur_sigma: float = 0.0) -> np.ndarray:
 
 def iter_aft_local_order(
     image: np.ndarray,
-    params: AFTParams = REFERENCE_PARAMS,
+    params: AFTParams = DEFAULT_PARAMS,
     mask: np.ndarray | None = None,
     batch: int | None = None,
     workers: int = -1,
@@ -266,7 +257,7 @@ def iter_aft_local_order(
     p = params
     im = preprocess(image, p.blur_sigma)
     ws, rad = p.window_size, p.radius
-    rpos, cpos = _grid(im.shape, p)
+    rpos, cpos = window_grid(im.shape, p)
     nr, nc = len(rpos), len(cpos)
     theta = np.full((nr, nc), np.nan)
     ecc = np.full((nr, nc), np.nan)
@@ -295,7 +286,7 @@ def iter_aft_local_order(
         raw = views[
             rpos[bi] - rad, cpos[bj] - rad
         ]  # (B, ws, ws) copy, original dtype
-        m = raw.mean(axis=(1, 2))  # np.mean dtype rules, as the reference
+        m = raw.mean(axis=(1, 2))  # np.mean dtype rules
         wmean[bi, bj] = m
         keep = m > p.intensity_thresh
         if keep.any():
@@ -313,7 +304,7 @@ def iter_aft_local_order(
 
 def aft_local_order(
     image: np.ndarray,
-    params: AFTParams = REFERENCE_PARAMS,
+    params: AFTParams = DEFAULT_PARAMS,
     mask: np.ndarray | None = None,
     batch: int | None = None,
     workers: int = -1,
@@ -321,8 +312,8 @@ def aft_local_order(
 ) -> AFTResult:
     """Local orientation (theta, eccentricity) on the AFT window grid of a 2D image.
 
-    ``mask`` (bool or label image): only windows whose centre pixel is in the mask are analysed
-    (reference behaviour). The pre-blur (params.blur_sigma) is applied to the whole image
+    ``mask`` (bool or label image): only windows whose centre pixel is in the mask are
+    analysed. The pre-blur (params.blur_sigma) is applied to the whole image
     first. Erosion is NOT applied here -- pass an eroded mask (``per_cell_aft`` does this).
     ``batch`` = windows per FFT batch (default: ~5e6 pixels per batch). ``progress(done, total)``
     is called after every batch (raise ``AFTCancelled`` in it to abort).
@@ -369,7 +360,7 @@ def _local_order(theta: np.ndarray, n: int) -> np.ndarray:
 def order_parameter(
     theta: np.ndarray, neighbourhood_radius: int, return_map: bool = False
 ):
-    """AFT order parameter of a theta grid (reference ``calculate_order_parameter``, vectorised).
+    """AFT order parameter of a theta grid.
 
     For every grid position at least n windows from the GRID edge whose own theta is finite:
     2*nanmean(cos^2(theta_nb - theta_c) - 1/2) over the other windows of the (2n+1)^2 block
@@ -403,7 +394,7 @@ def order_null(
     n_null: int,
     rng: np.random.Generator | None = None,
 ) -> float:
-    """Permutation null (not in reference AFT): median over ``n_null`` repeats of the order
+    """Permutation null (not in standard AFT): median over ``n_null`` repeats of the order
     parameter after permuting the finite angles over the finite windows of ``theta``. Keeps the
     window layout and the angle distribution, destroys the spatial arrangement. NaN if fewer
     than two valid windows or no repeat yields a value. The repeats are computed in batches
@@ -450,10 +441,10 @@ def axial_stats(theta: np.ndarray):
 
 def field_aft(
     image: np.ndarray,
-    params: AFTParams = REFERENCE_PARAMS,
+    params: AFTParams = DEFAULT_PARAMS,
     mask: np.ndarray | None = None,
 ):
-    """Whole-field AFT (reference usage without labels; optional binary mask, no erosion).
+    """Whole-field AFT (no labels; optional binary mask, no erosion).
     Returns (order_parameter, AFTResult)."""
     res = aft_local_order(image, params, mask=mask)
     return order_parameter(res.theta, params.neighbourhood_radius)[0], res

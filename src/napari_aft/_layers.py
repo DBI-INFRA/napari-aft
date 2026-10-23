@@ -1,8 +1,8 @@
 """AFTRun -> napari layers (Vectors, local-order and eccentricity Images on the window grid, eroded
 labels, labels coloured by cell OP; with a second channel the co-orientation cos 2(θA − θB) on
 the window grid);
-live preview -> a Vectors layer on the crop plus a Shapes layer with one window and one
-neighbourhood block to scale.
+live preview -> a Vectors layer on the crop and/or (parameter preview) a Shapes layer with one
+window and one neighbourhood block to scale.
 
 All output layers are 2D and take the image layer's y/x ``scale``, ``translate`` (and ``units``),
 so they overlay the analysed plane however it is displayed; the analysis itself is in px. Every
@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from ._viewport import yx_transform
-from .core.pixel_size import fmt_um
+from .core.aft import window_grid
 from .core.run import AFTRun, CropPreview
 
 OURS = "napari_aft"  # metadata key of every output layer
@@ -33,7 +33,7 @@ ECC_CMAP = "magma"
 COORIENT_CMAP = "PiYG"  # diverging: −1 orthogonal (pink), 0 unrelated, +1 same angle (green)
 COORIENT_NOTE = (
     "cos 2(θA − θB) per window (1 = same angle, 0 = unrelated, −1 = orthogonal); "
-    "not in reference AFT"
+    "not in standard AFT"
 )
 NAN_RGBA = (0.5, 0.5, 0.5, 1.0)
 # preview overlay: window and neighbourhood block (categorical slots 4 and 1, dark steps)
@@ -331,45 +331,45 @@ def preview_names(stem: str) -> dict[str, str]:
     }
 
 
-def scale_shapes(prev: CropPreview, um_per_px: float | None = None):
+def scale_shapes(box: tuple[int, int, int, int], p):
     """(rectangles in image px, labels): one window and the (2n+1)² neighbourhood block (the
-    px covered by its windows) around the grid window nearest the crop centre. With
-    ``um_per_px`` the labels add the sizes in µm."""
-    res, p = prev.result, prev.result.params
-    n = p.neighbourhood_radius
-    if len(res.rpos) == 0 or len(res.cpos) == 0:
+    px covered by its windows) around the grid window nearest the centre of the crop ``box``
+    = (row0, row1, col0, col1)."""
+    rpos, cpos = window_grid((box[1] - box[0], box[3] - box[2]), p)
+    if len(rpos) == 0 or len(cpos) == 0:
         return [], []
-    c = prev.offset + np.array(
-        [res.rpos[len(res.rpos) // 2], res.cpos[len(res.cpos) // 2]], float
+    c = np.array(
+        [box[0] + rpos[len(rpos) // 2], box[2] + cpos[len(cpos) // 2]], float
     )
 
     def rect(half):
         lo, hi = c - half - 0.5, c + half + 0.5  # pixel edges
         return np.array([lo, [lo[0], hi[1]], hi, [hi[0], lo[1]]])
 
-    side = 2 * n * p.step + p.window_size
-
-    def um(v):
-        return f" = {fmt_um(v * um_per_px)}" if um_per_px else ""
-
+    n = p.neighbourhood_radius
     return [rect(p.radius), rect(n * p.step + p.radius)], [
-        f"window {p.window_size} px{um(p.window_size)}",
-        f"neighbourhood {2 * n + 1}×{2 * n + 1} windows ({side} px{um(side)})",
+        "window",
+        "neighbourhood",
     ]
 
 
 def update_preview_layers(
     viewer,
-    prev: CropPreview,
     image_layer,
     metadata: dict,
+    box: tuple[int, int, int, int],
+    params,
+    prev: CropPreview | None = None,
+    scale: bool = True,
     stem: str | None = None,
     vector_colour: str = "orientation",
     layers: dict | None = None,
 ) -> dict:
-    """Add the preview Vectors + scale Shapes layers, or update ``layers`` (the dict this
-    returned before) in place. The user's active layer stays active, so drawing a rectangle
-    in a Shapes layer is not interrupted.
+    """Show the preview Vectors of ``prev`` (if given) and, if ``scale``, the Shapes with one
+    window and one neighbourhood block of ``params`` on the crop ``box``; add the layers or
+    update ``layers`` (the dict this returned before) in place, and remove the one not
+    shown. The user's active layer stays active, so drawing a rectangle in a Shapes layer is
+    not interrupted.
 
     Every property set refreshes a layer (napari redraws its thumbnail), so an update sets
     only what changed: the vectors are in image px (the crop offset is in the data, the
@@ -378,16 +378,14 @@ def update_preview_layers(
     names = preview_names(stem)
     on_image = _on_image(image_layer)
     translate = on_image["translate"]
-    p = prev.result.params
-    md = {OURS: {**metadata, "preview_box_px": list(prev.box)}}
-    data, feats = vectors_data(prev)
-    data[:, 0] += prev.offset
-    um_per_px = (metadata.get("pixel_size") or {}).get("um_per_px")
-    rects, what = scale_shapes(prev, um_per_px)
-    width = max(1.0, p.step / 8)
+    md = {OURS: {**metadata, "preview_box_px": list(box)}}
+    width = max(1.0, params.step / 8)
     layers = {k: v for k, v in (layers or {}).items() if v in viewer.layers}
     active = viewer.layers.selection.active
-    if "preview" in layers:
+    if prev is None:
+        remove_layers(viewer, {"preview": layers.pop("preview", None)})
+    elif "preview" in layers:
+        data, feats = _preview_vectors(prev)
         vec = layers["preview"]
         vec.data = data
         vec.features = feats
@@ -398,6 +396,7 @@ def update_preview_layers(
         vec.metadata = {**vec.metadata, **md}
         set_vector_colour(vec, vector_colour)
     else:
+        data, feats = _preview_vectors(prev)
         layers["preview"] = replace_ours(
             viewer,
             names["preview"],
@@ -413,48 +412,63 @@ def update_preview_layers(
                 **on_image,
             ),
         )
-    edge = list(SCALE_COLOURS.values())[: len(rects)]
-    if "scale" in layers:
-        shp = layers["scale"]
-        moved = len(shp.data) != len(rects) or any(
-            not np.array_equal(a, b)
-            for a, b in zip(shp.data, rects, strict=True)
-        )
-        if moved:
-            shp.data = []  # replace all shapes (their count can change)
-            if rects:
-                shp.add_rectangles(
-                    rects, edge_color=edge, face_color="transparent"
-                )
-        if list(shp.features.get("what", [])) != what:
-            shp.features = {"what": what}
-        if moved or np.any(shp.edge_width != width):
-            shp.edge_width = width
-        shp.metadata = {**shp.metadata, **md}
+    if not scale:
+        remove_layers(viewer, {"scale": layers.pop("scale", None)})
     else:
-        layers["scale"] = replace_ours(
-            viewer,
-            names["scale"],
-            lambda: viewer.add_shapes(
-                rects,
-                shape_type="rectangle",
-                features={"what": what},
-                text={"string": "{what}", "anchor": "upper_left", "size": 8},
-                edge_color=edge or "white",
-                face_color="transparent",
-                edge_width=width,
-                name=names["scale"],
-                metadata=md,
-                **on_image,
-            ),
-        )
+        rects, what = scale_shapes(box, params)
+        edge = list(SCALE_COLOURS.values())[: len(rects)]
+        if "scale" in layers:
+            shp = layers["scale"]
+            moved = len(shp.data) != len(rects) or any(
+                not np.array_equal(a, b)
+                for a, b in zip(shp.data, rects, strict=True)
+            )
+            if moved:
+                shp.data = []  # replace all shapes (their count can change)
+                if rects:
+                    shp.add_rectangles(
+                        rects, edge_color=edge, face_color="transparent"
+                    )
+            if list(shp.features.get("what", [])) != what:
+                shp.features = {"what": what}
+            if moved or np.any(shp.edge_width != width):
+                shp.edge_width = width
+            shp.metadata = {**shp.metadata, **md}
+        else:
+            layers["scale"] = replace_ours(
+                viewer,
+                names["scale"],
+                lambda: viewer.add_shapes(
+                    rects,
+                    shape_type="rectangle",
+                    features={"what": what},
+                    text={
+                        "string": "{what}",
+                        "anchor": "upper_left",
+                        "size": 8,
+                    },
+                    edge_color=edge or "white",
+                    face_color="transparent",
+                    edge_width=width,
+                    name=names["scale"],
+                    metadata=md,
+                    **on_image,
+                ),
+            )
     if active is not None and active in viewer.layers:
         viewer.layers.selection.active = active
     return layers
 
 
+def _preview_vectors(prev: CropPreview):
+    """``vectors_data`` of the preview in image px (the crop offset added)."""
+    data, feats = vectors_data(prev)
+    data[:, 0] += prev.offset
+    return data, feats
+
+
 def remove_layers(viewer, layers: dict):
     """Remove the layers of ``layers`` (outputs this plugin made) still in the viewer."""
     for lyr in layers.values():
-        if lyr in viewer.layers:
+        if lyr is not None and lyr in viewer.layers:
             viewer.layers.remove(lyr)

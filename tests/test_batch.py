@@ -71,7 +71,7 @@ def _ome(path: Path, data, axes: str, um: float | None = None, unit="µm"):
 
 
 def _imagej(path: Path, data, axes: str = "YX", um=None, unit="um"):
-    """An ImageJ TIFF (as Fiji saves it), calibrated if ``um`` is given."""
+    """An ImageJ TIFF, calibrated if ``um`` is given."""
     kw = {}
     md = {"axes": axes}
     if um is not None:
@@ -95,16 +95,16 @@ def sample():
 
 
 # -- pairing --------------------------------------------------------------------------------
-def test_pair_reference_same_folder(tmp_path):
+def test_pair_prefix_same_folder(tmp_path):
     d = _touch(tmp_path, "a.tif", "mask_a.tif", "b.tif", "mask_c.tif")
     (d / "notes.txt").write_text("x")
     (d / ".hidden.tif").write_bytes(b"")
-    p = pair_folder(d, rule="reference")
+    p = pair_folder(d, rule="prefix")
     assert _names(p) == [
         ("a.tif", "mask_a.tif", ""),
         ("b.tif", None, ""),  # no mask: whole field
     ]
-    assert [it.rule for it in p.items] == ["reference", ""]
+    assert [it.rule for it in p.items] == ["prefix", ""]
     assert [it.image.name for it in p.to_run] == ["a.tif", "b.tif"]
     assert [(m.name, why) for m, why in p.unused_masks] == [
         ("mask_c.tif", "no image of that name")
@@ -161,7 +161,7 @@ def test_pair_auto_precedence_and_ambiguity(tmp_path):
     )
     p = pair_folder(d)  # auto
     got = {it.image.name: (it.mask, it.rule, it.skip) for it in p.items}
-    assert got["y.tif"][:2] == (d / "mask_y.tif", "reference")
+    assert got["y.tif"][:2] == (d / "mask_y.tif", "prefix")
     assert got["v.tif"][:2] == (d / "v_cp_masks_001.tif", "cellpose")
     assert got["z.tif"][2] == "several masks: mask_z.png, mask_z.tif"
     assert (
@@ -367,7 +367,7 @@ def _same_files(a: dict, b: dict):
 def test_batch_equals_single_run_and_export(tmp_path, sample):
     """Every image's three files are those of a single run + export with the same
     parameters (only the provenance adds the batch's file names); the summary holds the
-    reference's image OP and the median cell OP."""
+    image OP and the median cell OP."""
     im, lab = sample
     d = tmp_path / "in"
     d.mkdir()
@@ -401,7 +401,7 @@ def test_batch_equals_single_run_and_export(tmp_path, sample):
             "image_file": name,
             "mask_file": f"mask_{name}",
             "mask_type": MASK_LABELS,
-            "pairing": "reference",
+            "pairing": "prefix",
         }
         row = summary.set_index("image").loc[name]
         assert row.output_stem == stem and row.mask_type == MASK_LABELS
@@ -423,7 +423,7 @@ def test_batch_equals_single_run_and_export(tmp_path, sample):
 
 def test_batch_whole_field_and_binary_mask(tmp_path, sample):
     """No masks: whole field, image OP = the field OP. A binary mask is one region, and the
-    image OP is the reference's with that logical mask (``field_aft(..., mask)``)."""
+    image OP is that of a whole-field run with the mask (``field_aft(..., mask)``)."""
     im, lab = sample
     d = tmp_path / "in"
     d.mkdir()
@@ -444,7 +444,7 @@ def test_batch_whole_field_and_binary_mask(tmp_path, sample):
     row = masked.iloc[0]
     op, res = field_aft(im, PS.params, mask=lab > 0)
     assert row.mask_type == MASK_BINARY and row.n_cells == 1
-    assert row.median_order_parameter == op  # reference with im_mask
+    assert row.median_order_parameter == op
     assert row.median_cell_order_parameter == op  # one region = the whole mask
     cells = pd.read_csv(tmp_path / "masked" / "a_AFT_cells.csv")
     assert list(cells.label) == [1]
@@ -475,7 +475,7 @@ def test_batch_errors_reported_per_image(tmp_path, sample):
     tifffile.imwrite(d / "e b.tif", im)  # same output stem as "e_b"
     tifffile.imwrite(d / "e_b.tif", im)
     tifffile.imwrite(d / "mask_orphan.tif", lab.astype(np.uint16))
-    s = batch(pair_folder(d, rule="reference"), tmp_path / "out", PS)
+    s = batch(pair_folder(d, rule="prefix"), tmp_path / "out", PS)
     by = s.set_index("image")
     assert by.loc["a.tif", "status"] == OK
     assert by.loc["c.tif", "status"] == ERROR

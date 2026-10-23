@@ -1,6 +1,6 @@
 """Pixel size (µm per px) of an analysed image, with its source, and the µm -> px rules for
 presets; napari-free. The analysis itself always runs in px; the pixel size only adds µm
-readouts and µm export columns, and converts presets defined in µm (not in reference AFT).
+readouts and µm export columns, and converts presets defined in µm (not in standard AFT).
 
 Sources, in order of precedence (the first that gives a value is used):
 

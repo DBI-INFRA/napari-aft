@@ -18,7 +18,7 @@ Schema version 2, lengths in px (written for every px preset; unchanged)::
     provenance: {...}               # optional (run metadata); ignored on import
 
 Schema version 3 (``UM_SCHEMA_VERSION``) is version 2 plus a required ``length_unit``
-(``px`` or ``um``). It is written for presets whose lengths are in µm (not in reference AFT),
+(``px`` or ``um``). It is written for presets whose lengths are in µm (not in standard AFT),
 so older plugin versions refuse them instead of reading µm as px::
 
     napari_aft_params: 3
@@ -56,7 +56,7 @@ class ParamSet:
     """Everything a preset sets: AFT + preprocessing parameters and the null repeats.
 
     ``lengths_um`` (``LENGTHS`` -> µm) is set for a preset defined in µm; ``params`` then
-    holds its lengths converted at ``um_per_px`` (``to_px``), or the reference lengths
+    holds its lengths converted at ``um_per_px`` (``to_px``), or the default lengths
     while it has not been converted (``um_per_px`` None)."""
 
     name: str
@@ -289,11 +289,11 @@ def _plain(v):
     return str(v)
 
 
-REFERENCE = ParamSet("Default", AFTParams(), n_null=20)  # reference AFT
-REFERENCE_DICT = to_dict(REFERENCE)
+DEFAULT_PRESET = ParamSet("Default", AFTParams(), n_null=20)  # standard AFT
+DEFAULT_PRESET_DICT = to_dict(DEFAULT_PRESET)
 __all__ = [
-    "REFERENCE",
-    "REFERENCE_DICT",
+    "DEFAULT_PRESET",
+    "DEFAULT_PRESET_DICT",
     "ParamSet",
     "conversion",
     "from_dict",

@@ -1,13 +1,12 @@
 """Co-orientation of two channels: window-by-window agreement of their AFT angles. Not in
-reference AFT; napari-free.
+standard AFT; napari-free.
 
-Ported from the EmmaMeibom project's validated ``cross_channel_agreement.py``. Both channels
-are analysed on the same window grid with identical parameters (same image shape, window,
+Both channels are analysed on the same window grid with identical parameters (same image shape, window,
 overlap, pre-blur, thresholds, mask); per cell, over the windows valid in BOTH channels:
 
 * ``agreement_cos2d`` = mean cos 2(θA − θB): 1 = identical, 0 = unrelated, −1 = orthogonal;
 * ``median_abs_diff_deg`` = median |axial angle difference| in degrees (0 … 90);
-* ``n_coorient_windows`` = the number of those windows (the script's ``n``).
+* ``n_coorient_windows`` = the number of those windows.
 
 Noise in the two channels is independent, so their agreement measures how much of each field
 is signal. A window belongs to a cell as in ``cell_table`` (centre pixel in the eroded label;
@@ -59,8 +58,7 @@ def check_same_grid(a: AFTResult, b: AFTResult):
 
 def angle_difference(theta_a: np.ndarray, theta_b: np.ndarray) -> np.ndarray:
     """Axial (period π) difference θA − θB in radians, wrapped to (−π/2, π/2]; NaN where
-    either angle is NaN. Its absolute value in degrees is the script's per-window
-    |axial angle difference|."""
+    either angle is NaN."""
     d = np.asarray(theta_a, float) - np.asarray(theta_b, float)
     return np.angle(np.exp(2j * d)) / 2
 

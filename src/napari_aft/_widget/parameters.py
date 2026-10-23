@@ -1,7 +1,7 @@
 """Preprocessing section and the AFT tab's parameters: the parameters of every analysis,
 presets, warnings and the µm readouts.
 
-Presets: *Default* (reference AFT) is built in; *Import…* / *Export…* read and write YAML
+Presets: *Default* (standard AFT) is built in; *Import…* / *Export…* read and write YAML
 (``core.params_yaml``). A preset in µm is converted to px for the image's pixel size, and
 again whenever it changes, while window / σ / erosion still equal the last conversion;
 editing one of them makes the parameters px (*Custom*). Without a pixel size a µm preset is
@@ -22,7 +22,7 @@ from qtpy.QtWidgets import QFileDialog, QStyle
 from ..core import params_yaml
 from ..core import pixel_size as pxs
 from ..core.aft import AFTParams
-from .form import NOT_REF, info_label, pair, readout, tool_button
+from .form import NOT_STANDARD, info_label, pair, readout, tool_button
 
 DEFAULT = "Default"
 CUSTOM = "Custom"
@@ -44,7 +44,9 @@ class ParametersSection:
 
     def __init__(self, shared):
         self.shared = shared
-        self.presets: dict[str, dict] = {DEFAULT: params_yaml.REFERENCE_DICT}
+        self.presets: dict[str, dict] = {
+            DEFAULT: params_yaml.DEFAULT_PRESET_DICT
+        }
         self.warnings: dict[str, bool] = {}
         self._tips: dict = {}
         self._applying = False
@@ -66,19 +68,19 @@ class ParametersSection:
             min=0.0,
             max=100.0,
             step=0.5,
-            tooltip=f"Gaussian pre-blur σ in px; 0 = reference. {NOT_REF}",
+            tooltip=f"Gaussian pre-blur σ in px; 0 = off. {NOT_STANDARD}",
         )
         self.erosion = SpinBox(
             value=0,
             min=0,
             max=500,
             tooltip="Per-label erosion (px) before windows are assigned to cells; "
-            f"0 = reference. {NOT_REF}",
+            f"0 = off. {NOT_STANDARD}",
         )
         self.exclude_border = CheckBox(
             text="Exclude border cells",
             value=False,
-            tooltip=f"Drop labels touching the image edge. {NOT_REF}",
+            tooltip=f"Drop labels touching the image edge. {NOT_STANDARD}",
         )
         self.shared.form.add_section(
             "Preprocessing",
@@ -113,15 +115,15 @@ class ParametersSection:
             min=pxs.MIN_WINDOW,
             max=2001,
             step=2,
-            tooltip="AFT window (px); an even value is made odd (reference)",
+            tooltip="AFT window (px); an even value is made odd",
         )
         self.overlap = FloatSpinBox(
             value=0.5,
             min=0.05,
             max=1.0,
             step=0.05,
-            tooltip="Grid step = int(window × overlap). Reference naming: a LARGER "
-            "value means a LARGER step (less overlap).",
+            tooltip="Grid step = int(window × overlap): a LARGER value means a "
+            "LARGER step (less overlap).",
         )
         self.nrad = SpinBox(
             value=2,
@@ -143,15 +145,7 @@ class ParametersSection:
             step=0.05,
             tooltip="Windows with eccentricity < this are discarded (0 = off)",
         )
-        self.n_null = SpinBox(
-            value=20,
-            min=0,
-            max=1000,
-            tooltip="Permutation null: the order parameter after shuffling the window "
-            "angles among a cell's windows (median of this many repeats), and the "
-            "excess over it; adds order_null / order_excess to the results and the "
-            f"dashed null to the scan; 0 = off. {NOT_REF}",
-        )
+        self.n_null = SpinBox(value=20, min=0, max=1000)
         self.preset_info = info_label()
         self.preset_info.setStyleSheet("color: #e6a000;")
         self.shared.form.add_page(
@@ -341,7 +335,7 @@ class ParametersSection:
         )
         self.shared.form.combo_tip(
             self.preset,
-            "Parameter preset (Default = reference AFT); Import… / Export… read and "
+            "Parameter preset (Default = standard AFT); Import… / Export… read and "
             "write YAML",
         )
         self.update_info()
@@ -415,7 +409,7 @@ class ParametersSection:
 
     # -- changes ------------------------------------------------------------------------------
     def _on_window(self, v):
-        if v % 2 == 0:  # reference: even sizes are made odd
+        if v % 2 == 0:  # even sizes are made odd
             self.window_size.value = v + 1
             return
         self._on_param()

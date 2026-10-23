@@ -1,13 +1,12 @@
 """Pairing the images of a folder with their masks, by file name; napari-free.
 
-``pair_folder`` (not by sorted order, as ``AFT_batch.m`` does; its README recommends these
-names). Rules for an image ``name.tif``:
+``pair_folder`` pairs by name, not by sorted order. Rules for an image ``name.tif``:
 
-* ``reference``: the mask is ``mask_name.*`` (the ``AFT_batch.m`` README).
+* ``prefix``: the mask is ``mask_name.*``.
 * ``cellpose``: ``name_cp_masks.*`` or ``name_cp_masks_NNN.*`` (Cellpose /
   napari-cellposesam); with several NNN the highest is used.
 * ``same``: ``name.*`` in a separate mask folder.
-* ``auto``: the first of reference, cellpose, same that finds a mask.
+* ``auto``: the first of prefix, cellpose, same that finds a mask.
 * ``none``: no masks; every image is analysed as a whole field.
 
 Masks are looked up in the mask folder (default: the image folder) and may have another
@@ -32,15 +31,15 @@ from pathlib import Path
 
 from .reading import image_extensions, is_image_name
 
-REF_PREFIX = "mask_"
+MASK_PREFIX = "mask_"
 CP_MASK = re.compile(r"^(?P<image>.+)_cp_masks(?:_(?P<n>\d+))?$")
 SIDE_OUTPUT = re.compile(
     r"_(?:cp_outlines(?:_\d+)?|cp_output|outlines|flows)$"
 )
 
-RULE_AUTO, RULE_REFERENCE, RULE_CELLPOSE, RULE_SAME, RULE_NONE = (
+RULE_AUTO, RULE_PREFIX, RULE_CELLPOSE, RULE_SAME, RULE_NONE = (
     "auto",
-    "reference",
+    "prefix",
     "cellpose",
     "same",
     "none",
@@ -49,12 +48,12 @@ RULE_AUTO, RULE_REFERENCE, RULE_CELLPOSE, RULE_SAME, RULE_NONE = (
 RULES = {
     RULE_AUTO: "mask_name.*, else name_cp_masks[_NNN].*, else name.* "
     "in a separate mask folder",
-    RULE_REFERENCE: "mask_name.* (reference AFT_batch)",
+    RULE_PREFIX: "mask_name.*",
     RULE_CELLPOSE: "name_cp_masks.* or name_cp_masks_NNN.* (Cellpose; highest NNN)",
     RULE_SAME: "name.* in a separate mask folder",
     RULE_NONE: "no masks: every image as a whole field",
 }
-AUTO_ORDER = (RULE_REFERENCE, RULE_CELLPOSE, RULE_SAME)
+AUTO_ORDER = (RULE_PREFIX, RULE_CELLPOSE, RULE_SAME)
 
 
 def natural_key(name: str) -> list:
@@ -88,14 +87,14 @@ def scan_folder(
 
 
 def mask_kind(stem: str) -> str | None:
-    """``reference`` / ``cellpose`` if ``stem`` is named like a mask, ``side`` for a Cellpose
+    """``prefix`` / ``cellpose`` if ``stem`` is named like a mask, ``side`` for a Cellpose
     side output, else None (an image)."""
     if SIDE_OUTPUT.search(stem):
         return "side"
     if CP_MASK.match(stem):
         return RULE_CELLPOSE
-    if stem.startswith(REF_PREFIX) and len(stem) > len(REF_PREFIX):
-        return RULE_REFERENCE
+    if stem.startswith(MASK_PREFIX) and len(stem) > len(MASK_PREFIX):
+        return RULE_PREFIX
     return None
 
 
@@ -188,8 +187,8 @@ def pair_folder(
     )
     for m in masks:
         kind = mask_kind(m.stem)
-        if kind == RULE_REFERENCE:
-            found[RULE_REFERENCE][m.stem[len(REF_PREFIX) :]].append(m)
+        if kind == RULE_PREFIX:
+            found[RULE_PREFIX][m.stem[len(MASK_PREFIX) :]].append(m)
         elif kind == RULE_CELLPOSE:
             found[RULE_CELLPOSE][CP_MASK.match(m.stem)["image"]].append(m)
         if separate:

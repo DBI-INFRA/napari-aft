@@ -16,7 +16,7 @@ from .helpers import _run
 
 
 def _batch_folder(folder: Path) -> Path:
-    """Two-channel image + labels mask (reference names), an image without a mask, an unused
+    """Two-channel image + labels mask (mask_<name>), an image without a mask, an unused
     mask, a Cellpose side output and an unreadable file."""
     from napari_aft._sample_data import make_sample
 

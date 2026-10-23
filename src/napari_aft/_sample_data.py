@@ -1,7 +1,7 @@
 """Synthetic sample: four quadrants with known fibre angles plus isotropic noise.
 
 Angles use the AFT convention (degrees counter-clockwise from +x, y UP on screen). Generated
-locally (no download), plain px (no scale or units). Expected AFT output with the reference
+locally (no download), plain px (no scale or units). Expected AFT output with the default
 parameters (33 px window): the 0° and -45° quadrants are exact, +30° reads about +28.5° (the
 estimator's known bias toward the image axes), the noise quadrant has an order parameter near 0.
 """

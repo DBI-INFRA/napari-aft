@@ -66,7 +66,7 @@ dev = [
     "tox-uv",
     "pytest",  # https://docs.pytest.org/en/latest/contents.html
     "pytest-cov",  # https://pytest-cov.readthedocs.io/en/latest/
-    "pre-commit",  # or prek, a drop-in replacement
+    "prek",  # runs the hooks of .pre-commit-config.yaml
     "pytest-qt",  # https://pytest-qt.readthedocs.io/en/latest/
     "napari[qt]",  # test with napari's default Qt bindings
     "tifffile",  # tests write synthetic TIFF / OME-TIFF files
@@ -80,7 +80,7 @@ napari-aft = "napari_aft:napari.yaml"
 "Documentation" = "https://github.com/DBI-INFRA/napari-aft#README.md"
 "Source Code" = "https://github.com/DBI-INFRA/napari-aft"
 "User Support" = "https://github.com/DBI-INFRA/napari-aft/issues"
-"Reference AFT" = "https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform"
+"AFT paper" = "https://doi.org/10.3389/fcomp.2021.745831"
 
 [build-system]
 requires = ["setuptools>=77.0.3", "setuptools_scm>=8"]
@@ -147,8 +147,8 @@ select = [
 ignore = [
     "E501", # line too long. handled by formatter
     "UP006", "UP007", # type annotation. magicgui needs runtime annotations
-    "E741", # l1/l2 eigenvalue names, as in the reference
-    "B008", # dataclass defaults in signatures, as in the source module
+    "E741", # l1/l2 eigenvalue names
+    "B008", # AFTParams() defaults in signatures
     "RUF001", "RUF002", "RUF003", # µ, σ, θ, × in strings/docstrings/comments
     "SIM108", # if/else blocks read better than ternaries for the maths
 ]
@@ -156,5 +156,5 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # GUI error boundaries: any failure is shown in the status line, never raised
 "src/napari_aft/_widget/*.py" = ["BLE001"]
-# imports after sys.path.insert pointing at the reference clone
+# imports after sys.path.insert pointing at the published AFT code
 "tests/fixtures/make_fixtures.py" = ["E402"]
