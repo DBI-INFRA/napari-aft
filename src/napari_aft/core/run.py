@@ -157,6 +157,7 @@ def iter_run(
     exclude_border: bool = False,
     seed: int = 0,
     image_b: np.ndarray | None = None,
+    workers: int = -1,
 ) -> Iterator[tuple[int, int]]:
     """Yields (done, total) window batches; returns an ``AFTRun``.
 
@@ -167,6 +168,8 @@ def iter_run(
     analysed with the same parameters and mask; ``coorient.CELL_COLS`` (and, with ``n_null``,
     ``NULL_COLS``) are appended to the cells table and ``coorient.WINDOW_COLS`` to the windows
     table. Without it the tables are exactly those of a single-channel run.
+
+    ``workers``: threads per FFT (``scipy.fft``; -1 = all cores), for both channels.
     """
     image = np.asarray(image)
     n = 1
@@ -185,7 +188,9 @@ def iter_run(
             )
         labels, shape, labE = prepare_labels(labels, params, exclude_border)
     mask = None if labE is None else labE > 0
-    res = yield from _part(iter_aft_local_order(image, params, mask), 0, n)
+    res = yield from _part(
+        iter_aft_local_order(image, params, mask, workers=workers), 0, n
+    )
     if labE is not None:
         cells = cell_table(res, labels, labE, shape, n_null, seed)
     else:
@@ -195,7 +200,9 @@ def iter_run(
     res_b = None
     if image_b is not None:
         res_b = yield from _part(
-            iter_aft_local_order(image_b, params, mask), 1, n
+            iter_aft_local_order(image_b, params, mask, workers=workers),
+            1,
+            n,
         )
         co = coorientation_table(
             res, res_b, labE, cells["label"].to_numpy(), n_null, seed
@@ -212,7 +219,7 @@ def iter_run(
 
 
 def run(image, labels=None, params: AFTParams | None = None, **kw) -> AFTRun:
-    """Blocking ``iter_run``."""
+    """Blocking ``iter_run`` (keywords as there, e.g. ``image_b``, ``workers``)."""
     return drain(iter_run(image, labels, params or AFTParams(), **kw))
 
 
@@ -284,6 +291,7 @@ def run_crop(
     box: tuple[float, float, float, float],
     exclude_border: bool = False,
     max_px: int | None = None,
+    workers: int = -1,
 ) -> CropPreview:
     """AFT on a crop (live preview). ``box`` = (row0, row1, col0, col1) in image px, snapped
     with ``snap_box``. θ, eccentricity and the window-to-mask assignment equal those of
@@ -317,6 +325,7 @@ def run_crop(
         crop,
         replace(p, blur_sigma=0.0),
         mask=None if eroded is None else eroded > 0,
+        workers=workers,
     )
     res.params = p
     local = local_order_grid(res, eroded, p.neighbourhood_radius)

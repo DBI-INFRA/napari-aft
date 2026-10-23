@@ -146,13 +146,15 @@ def iter_analyse(
     taken: dict[str, str] | None = None,
     um_per_px: float | None = None,
     channel_b: int | None = None,
+    workers: int = -1,
 ) -> Iterator[tuple[int, int]]:
     """One image: read its plane, pixel size and mask, ``iter_run``, ``export_run``. Yields the
     run's (done, total); returns (summary row, AFTRun, {kind: path}). ``taken`` maps the output
     stems already written in this batch to their image; a clash is an error (nothing is
     replaced) and the new stem is added. ``um_per_px``: manual pixel size for every image
     (None = each file's metadata); a µm preset is converted with the image's pixel size.
-    ``channel_b``: 0-based co-orientation channel (``coorientation_plane``), None = off."""
+    ``channel_b``: 0-based co-orientation channel (``coorientation_plane``), None = off.
+    ``workers``: threads per FFT (``scipy.fft``; -1 = all cores)."""
     image = open_image(item.image)
     plane, ch = image_plane(image, channel)
     plane_b, ch_b = None, None
@@ -185,6 +187,7 @@ def iter_analyse(
         n_null=int(paramset.n_null),
         exclude_border=bool(paramset.exclude_border),
         image_b=plane_b,
+        workers=workers,
     )
     prov = provenance(
         paramset,
@@ -242,6 +245,7 @@ def iter_batch(
     mask_type: str = MASK_AUTO,
     um_per_px: float | None = None,
     channel_b: int | None = None,
+    workers: int = -1,
 ) -> Iterator[tuple[int, int]]:
     """Analyse every image of ``pairing``. Yields (done, total) progress (``UNITS`` per
     image); returns the summary table (``SUMMARY_COLS``), which is also written to
@@ -249,7 +253,8 @@ def iter_batch(
     not one 2D plane, mask of another shape, µm preset without a pixel size, ...) is
     reported in its row and the batch goes on. ``um_per_px``: manual pixel size for every
     image (None = each file's metadata). ``channel_b``: 0-based co-orientation channel
-    (None = off); adds ``SUMMARY_COLS_COORIENT`` to the summary."""
+    (None = off); adds ``SUMMARY_COLS_COORIENT`` to the summary. ``workers``: threads per
+    FFT (``scipy.fft``; -1 = all cores)."""
     out = check_output(outdir, pairing)
     out.mkdir(parents=True, exist_ok=True)
     n = max(len(pairing.items), 1)
@@ -276,6 +281,7 @@ def iter_batch(
                     stems,
                     um_per_px,
                     channel_b,
+                    workers,
                 )
                 res, _run, _paths = yield from scaled(
                     gen, k * UNITS, UNITS - 1, n * UNITS

@@ -359,6 +359,16 @@ summary = batch(
     channel=1,
     channel_b=0,
 )
+
+# FFT threads: workers=1 when running several images in parallel (default -1 = all
+# cores); also on per_cell_aft, field_aft and batch
+r = run(channel_a, labels, AFTParams(erosion_px=8), workers=1)
+
+from napari_aft.core.vectors import vectors_data
+
+# the *_AFT_vectors segments without napari: data (N, 2, 2) = (start, projection) in
+# (row, col) px, length line_frac × step; features theta_deg, eccentricity, local_order, ...
+data, feats = vectors_data(r, line_frac=0.9)
 ```
 
 ## Development

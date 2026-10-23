@@ -248,6 +248,7 @@ def per_cell_aft(
     batch: int | None = None,
     return_result: bool = False,
     progress: Progress | None = None,
+    workers: int = -1,
 ):
     """Per-cell AFT on one channel.
 
@@ -260,7 +261,8 @@ def per_cell_aft(
     the cell's valid angles over its valid windows) and ``order_excess`` = OP - null.
 
     Returns a DataFrame (one row per cell, plus the null columns and the parameters); with
-    ``return_result`` also (AFTResult, eroded_labels).
+    ``return_result`` also (AFTResult, eroded_labels). ``workers``: threads per FFT
+    (``scipy.fft``; -1 = all cores).
     """
     if np.shape(labels) != np.shape(image):
         raise ValueError(
@@ -268,7 +270,12 @@ def per_cell_aft(
         )
     labels, shape, labE = prepare_labels(labels, params, exclude_border)
     res = aft_local_order(
-        image, params, mask=labE > 0, batch=batch, progress=progress
+        image,
+        params,
+        mask=labE > 0,
+        batch=batch,
+        workers=workers,
+        progress=progress,
     )
     df = cell_table(res, labels, labE, shape, n_null, seed)
     return (df, res, labE) if return_result else df
