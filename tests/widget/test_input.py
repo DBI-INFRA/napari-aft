@@ -9,7 +9,7 @@ from napari_aft._widget import AFTWidget
 from napari_aft._widget import input as input_section
 from napari_aft._widget.input import sort_labels_layers
 
-from .helpers import _add_sample, _edges, _shown, _x
+from .helpers import _add_sample, _aligned, _edges, _shown, _x
 
 
 def test_labels_combo_prefers_newest_cp_masks(
@@ -73,7 +73,7 @@ def test_cellpose_companion_detection(
     w.show()
     qtbot.waitExposed(w)
     lefts, rights = _edges(w)
-    assert len(lefts) == 1 and len(rights) == 1, (lefts, rights)
+    assert _aligned(lefts) and _aligned(rights), (lefts, rights)
     img, lab = w.image_combo.native, w.labels_combo.native
     assert _x(lab, w) + lab.width() == _x(img, w) + img.width()
     if installed:

@@ -149,7 +149,7 @@ def test_batch_run_load_and_equivalence(
     assert w.batch_progress.value() == 1
     assert (out / "AFT_batch_summary.csv").is_file()
     assert w.batch_open_button.enabled and w.open_batch_output()
-    assert opened == [str(out)]
+    assert [Path(p) for p in opened] == [out]  # Windows: '/' in URLs
     assert w.load_batch_item(0) is None  # unreadable
     assert w.batch_status.text().startswith("Error: ")
     image = w.load_batch_item(2)
