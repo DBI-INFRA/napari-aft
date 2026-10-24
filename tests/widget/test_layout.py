@@ -128,9 +128,13 @@ def test_layout_aligned_grid_and_scroll(
     )
     sa = w.findChild(QScrollArea)
     assert sa is w.scroll_area and sa.widgetResizable()
-    w.resize(380, 400)
-    qtbot.wait(10)
-    assert sa.verticalScrollBar().maximum() > 0  # 400 px tall: content scrolls
+    # the dock can be shorter than its content, which then scrolls (size hints, not resize():
+    # a tiling window manager, as on CI, keeps the window at screen size)
+    assert (
+        w.minimumSizeHint().height()
+        < 400
+        < sa.widget().minimumSizeHint().height()
+    )
     assert w.table.columnCount() == 4
     assert [w.table.horizontalHeaderItem(j).text() for j in range(4)] == [
         "Cell",
