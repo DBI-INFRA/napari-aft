@@ -55,7 +55,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           activate-environment: "true"
       - name: Setup headless display
-        uses: pyvista/setup-headless-display-action@v5.1
+        uses: pyvista/setup-headless-display-action@v5.2
         with:
           qt: true
           wm: herbstluftwm
@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # setuptools_scm needs the tag history for the version
-      - uses: hynek/build-and-inspect-python-package@v3.0.1
+      - uses: hynek/build-and-inspect-python-package@v3.0.2
 
   deploy:
     # runs when a commit is tagged "v*"; uses PyPI trusted publishing (no API token)
