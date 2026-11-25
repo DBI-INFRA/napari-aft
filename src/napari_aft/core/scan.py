@@ -125,12 +125,6 @@ class ThetaCache:
     def key(window_size: int, blur_sigma: float = 0.0) -> tuple[int, float]:
         return odd(window_size), float(blur_sigma)
 
-    def __contains__(self, key) -> bool:
-        return self.key(*key) in self._grids
-
-    def __len__(self) -> int:
-        return len(self._grids)
-
     def _preprocessed(self, blur_sigma: float) -> np.ndarray:
         if blur_sigma not in self._pre:
             self._pre = {blur_sigma: preprocess(self.image, blur_sigma)}

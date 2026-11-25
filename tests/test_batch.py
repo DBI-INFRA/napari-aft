@@ -38,11 +38,11 @@ from napari_aft.core.reading import (
     MASK_BINARY,
     MASK_LABELS,
     image_extensions,
+    image_plane,
     mask_labels,
     open_image,
     plane_selection,
     read_mask,
-    read_plane,
 )
 from napari_aft.core.run import run
 
@@ -280,7 +280,7 @@ def test_plane_selection_bioio_dims(tmp_path):
             plane_selection(open_image(f))
     f = _ome(tmp_path / "czyx.tif", np.zeros((2, 2, 16, 20), np.uint8), "CZYX")
     with pytest.raises(ValueError, match="Z=2"):
-        read_plane(f)
+        image_plane(open_image(f))
     f = _imagej(tmp_path / "cyx.tif", z, "CYX")
     sel, ch, ax = plane_selection(open_image(f), 2)
     assert (ch, ax, sel["C"], sel["T"], sel["Z"]) == (3, "C", 2, 0, 0)
@@ -297,28 +297,34 @@ def test_plane_selection_bioio_dims(tmp_path):
         plane_selection(open_image(tmp_path / "rgb.png"), 3)
 
 
-def test_read_plane(tmp_path):
+def test_image_plane(tmp_path):
     rng = np.random.default_rng(0)
     im = rng.integers(0, 255, (2, 40, 50), dtype=np.uint8)
     _ome(tmp_path / "c.tif", im, "CYX")
-    plane, ch = read_plane(tmp_path / "c.tif", channel=1)
+    plane, ch = image_plane(open_image(tmp_path / "c.tif"), channel=1)
     np.testing.assert_array_equal(plane, im[1])
     assert ch == 2 and plane.dtype == np.uint8
     rgb = rng.integers(0, 255, (40, 50, 3), dtype=np.uint8)
     imsave(tmp_path / "rgb.png", rgb, check_contrast=False)
-    plane, ch = read_plane(tmp_path / "rgb.png", channel=2)
+    plane, ch = image_plane(open_image(tmp_path / "rgb.png"), channel=2)
     np.testing.assert_array_equal(plane, rgb[..., 2])
     assert ch == 3
     tifffile.imwrite(tmp_path / "g.tif", im[0])
-    plane, ch = read_plane(tmp_path / "g.tif", channel=5)  # ignored for 2D
+    plane, ch = image_plane(
+        open_image(tmp_path / "g.tif"), channel=5
+    )  # ignored for 2D
     assert ch is None and plane.shape == (40, 50)
     with pytest.raises(ValueError, match="out of range"):
-        read_plane(tmp_path / "c.tif", channel=2)
+        image_plane(open_image(tmp_path / "c.tif"), channel=2)
     imsave(tmp_path / "g.png", im[1], check_contrast=False)
-    np.testing.assert_array_equal(read_plane(tmp_path / "g.png")[0], im[1])
+    np.testing.assert_array_equal(
+        image_plane(open_image(tmp_path / "g.png"))[0], im[1]
+    )
     (tmp_path / "notes.xyz").write_text("x")
     with pytest.raises(Exception, match="does not support the image"):
-        read_plane(tmp_path / "notes.xyz")  # bioio's message: no reader
+        image_plane(
+            open_image(tmp_path / "notes.xyz")
+        )  # bioio's message: no reader
 
 
 def test_read_mask_binary_labels_and_errors(tmp_path):
@@ -547,7 +553,9 @@ def test_batch_errors_reported_per_image(tmp_path, sample):
     assert not (tmp_path / "none" / "broken_AFT_cells.csv").exists()
     tiny = params_yaml.ParamSet("tiny", AFTParams(5, overlap=0.05))
     s = batch(pair_folder(d, rule="none"), tmp_path / "tiny", tiny)
-    assert s.loc[s.image == "a.tif", "error"].item().startswith("step = ")
+    assert s.loc[s.image == "a.tif", "error"].item() == (
+        "step = int(window_size*overlap) = 0; increase overlap"
+    )
     for f in ("a.tif", "mask_a.tif", "broken.tif"):
         assert (d / f).exists()  # inputs untouched
 

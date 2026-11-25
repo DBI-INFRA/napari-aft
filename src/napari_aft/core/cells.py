@@ -311,7 +311,7 @@ def field_table(
 
 
 def windows_table(
-    res: AFTResult, labels: np.ndarray | None = None, only_in_mask: bool = True
+    res: AFTResult, labels: np.ndarray | None = None
 ) -> pd.DataFrame:
     """One row per window: label, row, col, x, y, theta_rad, theta_deg, eccentricity,
     window_mean."""
@@ -334,10 +334,9 @@ def windows_table(
         }
     )
     df.insert(0, "label", labels[y, x] if labels is not None else 0)
-    if only_in_mask:
-        df = df[df.in_mask]
-        if labels is not None:
-            df = df[df.label > 0]
+    df = df[df.in_mask]
+    if labels is not None:
+        df = df[df.label > 0]
     return df.drop(columns="in_mask").reset_index(drop=True)
 
 

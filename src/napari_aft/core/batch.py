@@ -176,10 +176,6 @@ def iter_analyse(
         )
     paramset = paramset.to_px(size.um)
     p = paramset.params
-    if p.step < 1:
-        raise ValueError(
-            f"step = int(window_size*overlap) = {p.step}; increase overlap"
-        )
     run: AFTRun = yield from iter_run(
         plane,
         labels,

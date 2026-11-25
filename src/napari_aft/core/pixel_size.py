@@ -40,7 +40,6 @@ from functools import lru_cache
 from pathlib import Path
 
 MANUAL, LAYER, FILE, NONE = "manual", "layer", "file metadata", "none"
-SOURCES = (MANUAL, LAYER, FILE, NONE)
 MIN_WINDOW = 5  # smallest window size (px) of the widget and of µm presets
 ANISOTROPY = (
     0.01  # y / x pixel sizes differing by more are reported as anisotropic
@@ -76,7 +75,8 @@ UNIT_UM = {
 
 @dataclass(frozen=True)
 class PixelSize:
-    """µm per px (None = unknown), where it comes from (``SOURCES``) and a detail line."""
+    """µm per px (None = unknown), where it comes from (``MANUAL``, ``LAYER``, ``FILE`` or
+    ``NONE``) and a detail line."""
 
     um: float | None = None
     source: str = NONE
@@ -268,11 +268,6 @@ def from_layer(layer) -> PixelSize:
     if scale is not None and len(scale) >= 2 and tuple(scale[-2:]) != (1, 1):
         return PixelSize(detail="the layer scale has no length unit")
     return NO_PIXEL_SIZE
-
-
-def resolve(manual_um: float | None, detected: PixelSize) -> PixelSize:
-    """The pixel size in use: a manual value wins over the detected one."""
-    return manual(manual_um) if manual_um is not None else detected
 
 
 # ---------------------------------------------------------------------------------------------

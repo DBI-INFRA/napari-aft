@@ -110,14 +110,6 @@ def image_plane(image, channel: int = 0) -> tuple[np.ndarray, int | None]:
         return np.asarray(image.get_image_data("YX", **sel)), ch
 
 
-def read_plane(
-    path: str | Path, channel: int = 0
-) -> tuple[np.ndarray, int | None]:
-    """(2D plane, 1-based channel or None) of an image file, as the widget's ``image_plane``
-    of that file opened in the viewer (``image_plane``)."""
-    return image_plane(open_image(path), channel)
-
-
 def coorientation_plane(
     image, channel_b: int, channel: int | None
 ) -> tuple[np.ndarray, int]:

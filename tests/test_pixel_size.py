@@ -142,12 +142,8 @@ def test_file_metadata_imagej_ome_and_uncalibrated(tmp_path):
 
 def test_manual_precedence(tmp_path):
     f = _imagej(tmp_path / "ij.tif", 0.124)
-    detected = px.from_file(f)
-    s = px.resolve(0.2, detected)
-    assert (s.um, s.source) == (0.2, px.MANUAL)
-    assert s.describe() == "0.2 µm/px (manual)"
-    assert px.resolve(None, detected) == detected
     assert pixel_size_of(open_image(f), 0.5) == px.manual(0.5)
+    assert px.manual(0.2).describe() == "0.2 µm/px (manual)"
     assert px.NO_PIXEL_SIZE.describe() == "none: lengths in px only"
     assert px.NO_PIXEL_SIZE.record()["source"] == "none"
 
