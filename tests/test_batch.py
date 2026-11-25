@@ -205,6 +205,47 @@ def test_pair_separate_folder_same_name_and_none(tmp_path):
         pair_folder(tmp_path / "missing")
 
 
+def test_pair_ome_tif_names(tmp_path):
+    d = _touch(
+        tmp_path / "one",
+        "a.ome.tif",
+        "mask_a.tif",
+        "b.tif",
+        "mask_b.tif",
+        "c.ome.tif",
+        "mask_c.ome.tif",
+        "e.tif",
+        "mask_e.ome.tif",
+        "f.ome.tif",
+        "f.ome_cp_masks.png",
+    )
+    p = pair_folder(d)
+    assert _names(p) == [
+        ("a.ome.tif", "mask_a.tif", ""),
+        ("b.tif", "mask_b.tif", ""),
+        ("c.ome.tif", "mask_c.ome.tif", ""),
+        ("e.tif", "mask_e.ome.tif", ""),
+        ("f.ome.tif", "f.ome_cp_masks.png", ""),
+    ]
+    assert p.unused_masks == []
+    # masks found under both names of one image are ambiguous
+    g = _touch(tmp_path / "two", "g.ome.tif", "mask_g.tif", "mask_g.ome.png")
+    assert _names(pair_folder(g)) == [
+        ("g.ome.tif", None, "several masks: mask_g.tif, mask_g.ome.png")
+    ]
+    imgs = _touch(
+        tmp_path / "images", "a.ome.tif", "b.tif", "c.tif", "c.ome.tif"
+    )
+    masks = _touch(tmp_path / "masks", "a.tif", "b.ome.tif", "c.tif")
+    q = pair_folder(imgs, masks, "same")
+    assert _names(q) == [
+        ("a.ome.tif", "a.tif", ""),
+        ("b.tif", "b.ome.tif", ""),
+        ("c.ome.tif", None, "several images named c.ome.tif, c.tif"),
+        ("c.tif", None, "several images named c.ome.tif, c.tif"),
+    ]
+
+
 def test_natural_key():
     names = ["img10.tif", "img2.tif", "Img1.tif"]
     assert sorted(names, key=natural_key) == [
