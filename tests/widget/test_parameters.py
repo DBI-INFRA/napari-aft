@@ -264,3 +264,20 @@ def test_export_preset_dialog_offers_um(
     assert seen[-1][0] == list(parameters_section.PRESET_FILTERS.values())
     d = yaml.safe_load(out.read_text())
     assert d["length_unit"] == "um" and d["aft"]["window_size"] == 6.6
+
+
+def test_preset_out_of_range_not_applied(
+    make_napari_viewer_proxy, no_companion, tmp_path
+):
+    """A preset with a value outside a control's range sets nothing and is not added."""
+    v = make_napari_viewer_proxy()
+    v.add_image(np.zeros((64, 64), np.float32))
+    w = AFTWidget(v)
+    before = (w.params(), w.n_null.value, w.preset.choices)
+    f = params_yaml.save(
+        tmp_path / "bad.yaml", params_yaml.ParamSet("Bad", FIB.params, 5000)
+    )
+    assert w.import_preset(str(f)) is None
+    assert (w.params(), w.n_null.value, w.preset.choices) == before
+    assert w.preset.value == "Default" and "Bad" not in w.preset.choices
+    assert "null permutations 5000 is outside" in w.status.text()

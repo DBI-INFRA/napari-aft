@@ -280,11 +280,19 @@ class InputSection:
                 idx.append(int(step[k]) if 0 <= k < len(step) else 0)
         return tuple(idx)
 
-    def image_plane(self, layer=None) -> tuple[np.ndarray, int | None]:
+    def image_plane(
+        self, layer=None, lazy: bool = False
+    ) -> tuple[np.ndarray, int | None]:
         """(2D image, 1-based channel or None) of the chosen image layer (or of ``layer``,
-        with the same channel axis / channel and the current slice)."""
+        with the same channel axis / channel and the current slice). With ``lazy`` the plane
+        keeps the layer's array type (e.g. dask), so a caller reading only a crop does not
+        load the whole plane."""
         lyr = self.image_layer if layer is None else layer
-        plane = np.asarray(_level0(lyr)[self._slice_index(lyr)])
+        idx = self._slice_index(lyr)
+        # any index loads a zarr array, so a plain 2D layer is not indexed
+        plane = _level0(lyr)[idx] if idx else _level0(lyr)
+        if not lazy:
+            plane = np.asarray(plane)
         ch = int(self.channel.value) + 1 if self._channel_active() else None
         if getattr(lyr, "rgb", False):
             plane = plane[..., int(self.channel.value)]
@@ -300,6 +308,25 @@ class InputSection:
         data = self._current_plane(lyr)
         # copy: painting must not reach a running worker
         return np.array(data) if copy else np.asarray(data)
+
+    def planes(
+        self, copy: bool = True, lazy: bool = False
+    ) -> tuple[np.ndarray, int | None, np.ndarray | None]:
+        """(image plane, 1-based channel or None, labels plane or None) as ``image_plane``
+        and ``labels_plane`` give them. Raises ValueError if the image plane is not 2D or the
+        labels do not match it."""
+        image, ch = self.image_plane(lazy=lazy)
+        if image.ndim != 2:
+            raise ValueError(
+                f"analysed plane has shape {image.shape}. "
+                "Choose the channel axis or RGB channel."
+            )
+        labels = self.labels_plane(copy=copy)
+        if labels is not None and labels.shape != image.shape:
+            raise ValueError(
+                f"labels {labels.shape} != image plane {image.shape}"
+            )
+        return image, ch, labels
 
     def _current_plane(self, layer):
         """The 2D plane of a (non-RGB) layer's data at the viewer's current slice."""

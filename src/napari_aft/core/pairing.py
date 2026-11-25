@@ -10,12 +10,14 @@
 * ``none``: no masks; every image is analysed as a whole field.
 
 Masks are looked up in the mask folder (default: the image folder) and may have another
-extension than their image. With a mask rule, an image for which no mask is found is analysed
-as a whole field (``mask`` None, listed as such); an image whose name is ambiguous (several
-images of that name, or several masks for it) is skipped and listed. Files named like masks (``mask_*``,
-``*_cp_masks*``) or like Cellpose side outputs (``*_cp_outlines*``, ``*_cp_output``,
-``*_outlines``, ``*_flows``) are never analysed as images; masks that no image uses are
-listed as unused.
+extension than their image. Names are compared without the reader extension, so ``a.ome.tif``
+is ``a``. An image also matches by its name without the last suffix (``a.ome``), as
+Cellpose names the mask of ``a.ome.tif`` ``a.ome_cp_masks.png``. With a mask rule, an image
+for which no mask is found is analysed as a whole field (``mask`` None, listed as such); an
+image whose name is ambiguous (several images of that name, or several masks for it) is
+skipped and listed. Files named like masks (``mask_*``, ``*_cp_masks*``) or like Cellpose
+side outputs (``*_cp_outlines*``, ``*_cp_output``, ``*_outlines``, ``*_flows``) are never
+analysed as images; masks that no image uses are listed as unused.
 
 The images of a folder are its files (and directories, e.g. ``.ome.zarr``) whose extension an
 installed bioio plugin reads (``core.reading.image_extensions``); other files are listed as
@@ -84,6 +86,15 @@ def scan_folder(
             ext = "".join(f.suffixes[-1:]).lower() or "(no extension)"
             others.append((f, f"no installed bioio reader for {ext} files"))
     return images, others
+
+
+def base_name(name: str, exts: tuple[str, ...]) -> str:
+    """``name`` without its reader extension from ``exts`` (longest first), e.g. ``a`` for
+    ``a.ome.tif``; without the last suffix if none matches."""
+    low = name.lower()
+    return next(
+        (name[: -len(e)] for e in exts if low.endswith(e)), Path(name).stem
+    )
 
 
 def mask_kind(stem: str) -> str | None:
@@ -166,6 +177,7 @@ def pair_folder(
     if rule == RULE_SAME and not separate:
         raise ValueError("same-name masks need a separate mask folder")
     out = Pairing(image_dir, mask_dir, rule, unreadable=unreadable)
+    exts = image_extensions()
     images, masks = [], []
     for f in files:
         kind = mask_kind(f.stem)
@@ -187,15 +199,21 @@ def pair_folder(
     )
     for m in masks:
         kind = mask_kind(m.stem)
+        base = base_name(m.name, exts)
         if kind == RULE_PREFIX:
-            found[RULE_PREFIX][m.stem[len(MASK_PREFIX) :]].append(m)
+            found[RULE_PREFIX][base[len(MASK_PREFIX) :]].append(m)
         elif kind == RULE_CELLPOSE:
             found[RULE_CELLPOSE][CP_MASK.match(m.stem)["image"]].append(m)
         if separate:
-            found[RULE_SAME][m.stem].append(m)
+            found[RULE_SAME][base].append(m)
+    # names an image matches by; a mask has one name per rule, so it is found once
+    keys = {
+        f: dict.fromkeys((base_name(f.name, exts), f.stem)) for f in images
+    }
     stems = defaultdict(list)
     for f in images:
-        stems[f.stem].append(f)
+        for k in keys[f]:
+            stems[k].append(f)
     order = AUTO_ORDER if rule == RULE_AUTO else (rule,)
     used, superseded, claimed = set(), {}, {}
     for f in images:
@@ -204,15 +222,17 @@ def pair_folder(
         if rule == RULE_NONE:
             continue
         for r in order:
-            for m in found[r].get(f.stem, []):
-                claimed.setdefault(m, f.name)
-        if len(stems[f.stem]) > 1:
+            for k in keys[f]:
+                for m in found[r].get(k, []):
+                    claimed.setdefault(m, f.name)
+        same = {g for k in keys[f] for g in stems[k]}
+        if len(same) > 1:
             item.skip = "several images named " + ", ".join(
-                g.name for g in stems[f.stem]
+                sorted((g.name for g in same), key=natural_key)
             )
             continue
         for r in order:
-            cands = found[r].get(f.stem, [])
+            cands = [m for k in keys[f] for m in found[r].get(k, [])]
             if not cands:
                 continue
             if r == RULE_CELLPOSE:

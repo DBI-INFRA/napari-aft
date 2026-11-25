@@ -124,22 +124,13 @@ class RunSection:
                 self._set_status("Choose an image layer.")
             return None
         try:
-            image, ch = inputs.image_plane()
-            labels = inputs.labels_plane()
-            if image.ndim != 2:
-                raise ValueError(
-                    f"analysed plane is {image.shape}; choose the channel axis / RGB channel"
-                )
-            if labels is not None and labels.shape != image.shape:
-                raise ValueError(
-                    f"labels {labels.shape} != image plane {image.shape}"
-                )
+            image, ch, labels = inputs.planes()
         except Exception as e:
             self._set_status(f"Error: {e}")
             return None
         ps = self.shared.parameters.paramset()
         p = ps.params
-        self._run_ctx = {
+        ctx = {
             "image_layer": inputs.image_layer,
             "image_name": inputs.image_layer.name,  # exports keep the name at run time
             "channel": ch,
@@ -150,14 +141,15 @@ class RunSection:
         }
         kw = {"n_null": ps.n_null, "exclude_border": ps.exclude_border}
         return self.run_task.start(
-            lambda: iter_run(image, labels, p, **kw), self._on_done
+            lambda: iter_run(image, labels, p, **kw),
+            lambda r: self._on_done(r, ctx),
         )
 
     def cancel(self, *_):
         self.run_task.cancel()
 
-    def _on_done(self, run: AFTRun):
-        ctx = self._run_ctx
+    def _on_done(self, run: AFTRun, ctx: dict):
+        self._run_ctx = ctx
         self.shared.run_done.emit()
         run.info.update(ctx["metadata"])
         self.last_run = run

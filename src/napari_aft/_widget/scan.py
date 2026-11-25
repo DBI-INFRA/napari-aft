@@ -130,16 +130,7 @@ class ScanSection:
                 1,
                 len(SERIES["dark"]),
             )
-            image, _ = inputs.image_plane()
-            labels = inputs.labels_plane()
-            if image.ndim != 2:
-                raise ValueError(
-                    f"analysed plane is {image.shape}; choose the channel axis / RGB channel"
-                )
-            if labels is not None and labels.shape != image.shape:
-                raise ValueError(
-                    f"labels {labels.shape} != image plane {image.shape}"
-                )
+            image, _, labels = inputs.planes()
         except Exception as e:
             self._set_scan_status(f"Error: {e}")
             return None

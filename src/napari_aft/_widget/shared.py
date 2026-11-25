@@ -2,9 +2,9 @@
 
 Two sections provide the analysis inputs; the others consume them:
 
-* ``inputs`` (``InputSection``): ``image_layer``, ``labels_layer``, ``image_plane()``,
-  ``labels_plane()``, ``pixel_size()``, and ``select_batch_image()`` / ``select_labels()``
-  for *Batch › Open in viewer*;
+* ``inputs`` (``InputSection``): ``image_layer``, ``labels_layer``, ``planes()``,
+  ``image_plane()``, ``labels_plane()``, ``pixel_size()``, and ``select_batch_image()`` /
+  ``select_labels()`` for *Batch › Open in viewer*;
 * ``parameters`` (``ParametersSection``, Preprocessing and the AFT tab's parameters):
   ``params()``, ``paramset()`` and ``update_info()``.
 
