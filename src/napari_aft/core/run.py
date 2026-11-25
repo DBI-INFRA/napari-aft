@@ -299,26 +299,23 @@ def run_crop(
     computed on the crop plus a margin of their kernel radius, and border cells are those
     touching the full image's edge. The local order is computed within the crop (cells and
     the grid edge are cut there)."""
-    image = np.asarray(image)
     box = snap_box(image.shape, box, params, max_px)
     p = params
     sig = p.blur_sigma if p.blur_sigma > 0 else 0.0
     outer, inner = _pad(
         box, image.shape, int(4.0 * sig + 0.5) + 1 if sig else 0
     )
-    crop = preprocess(image[outer], sig)[inner]
+    crop = preprocess(np.asarray(image[outer]), sig)[inner]
     eroded = None
     if labels is not None:
-        labels = np.asarray(labels)
         if labels.shape != image.shape:
             raise ValueError(f"labels {labels.shape} != image {image.shape}")
         e = int(np.ceil(p.erosion_px)) + 1 if p.erosion_px > 0 else 0
         outer, inner = _pad(box, image.shape, e)
-        lab = labels[outer].astype(np.int32)
+        lab = np.asarray(labels[outer]).astype(np.int32)
         if exclude_border:
-            edge = np.concatenate(
-                [labels[0], labels[-1], labels[:, 0], labels[:, -1]]
-            )
+            sides = (labels[0], labels[-1], labels[:, 0], labels[:, -1])
+            edge = np.concatenate([np.asarray(v) for v in sides])
             lab = np.where(np.isin(lab, edge[edge > 0]), 0, lab)
         eroded = erode_labels(lab, p.erosion_px)[inner]
     res = aft_local_order(

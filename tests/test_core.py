@@ -304,6 +304,31 @@ def test_preview_crop_side():
     assert r1 - r0 <= preview_side(dense) + dense.step
 
 
+def test_run_crop_reads_only_the_crop():
+    """A dask plane gives the numpy result, and only crops of the plane are converted."""
+    da = pytest.importorskip("dask.array")
+    im, lab = make_sample(256)
+    p = AFTParams(21, blur_sigma=1.5, erosion_px=2.0)
+    box = (60, 180, 50, 170)
+    ref = run_crop(im, lab, p, box, exclude_border=True)
+
+    class CropOnly:
+        def __init__(self, a):
+            self.a, self.shape, self.ndim = a, a.shape, a.ndim
+
+        def __getitem__(self, k):
+            return self.a[k]
+
+        def __array__(self, *_, **__):
+            raise AssertionError("whole plane converted")
+
+    for wrap in (lambda a: da.from_array(a, chunks=64), CropOnly):
+        out = run_crop(wrap(im), wrap(lab), p, box, exclude_border=True)
+        assert out.box == ref.box
+        np.testing.assert_array_equal(out.result.theta, ref.result.theta)
+        np.testing.assert_array_equal(out.local_order, ref.local_order)
+
+
 def test_preprocess_sigma0_is_identity():
     im = grating((100, 100), 20).astype(np.uint16)
     from napari_aft.core import preprocess

@@ -142,16 +142,8 @@ class PreviewSection:
             self._set_preview_status("Preview: choose an image layer.")
             return None
         try:
-            image, ch = inputs.image_plane()
-            labels = inputs.labels_plane(copy=False)
-            if image.ndim != 2:
-                raise ValueError(
-                    "choose the channel axis / RGB channel of the image"
-                )
-            if labels is not None and labels.shape != image.shape:
-                raise ValueError(
-                    f"labels {labels.shape} != image plane {image.shape}"
-                )
+            # lazy: run_crop reads only the crop of a dask / multiscale image
+            image, ch, labels = inputs.planes(copy=False, lazy=True)
             ps = self.shared.parameters.paramset()
             p = ps.params
             if p.step < 1:

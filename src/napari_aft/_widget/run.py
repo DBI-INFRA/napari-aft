@@ -124,16 +124,7 @@ class RunSection:
                 self._set_status("Choose an image layer.")
             return None
         try:
-            image, ch = inputs.image_plane()
-            labels = inputs.labels_plane()
-            if image.ndim != 2:
-                raise ValueError(
-                    f"analysed plane is {image.shape}; choose the channel axis / RGB channel"
-                )
-            if labels is not None and labels.shape != image.shape:
-                raise ValueError(
-                    f"labels {labels.shape} != image plane {image.shape}"
-                )
+            image, ch, labels = inputs.planes()
         except Exception as e:
             self._set_status(f"Error: {e}")
             return None
