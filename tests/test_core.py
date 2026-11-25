@@ -311,6 +311,16 @@ def test_preprocess_sigma0_is_identity():
     assert preprocess(im, 0) is im
 
 
+def test_theta_cache_keeps_latest_blur_only():
+    from napari_aft.core.scan import ThetaCache
+
+    cache = ThetaCache(grating((64, 64), 10))
+    first = cache.get(17, 1.0)
+    cache.get(17, 2.0)
+    assert list(cache._pre) == [2.0]
+    assert cache.get(17, 1.0) is first
+
+
 def test_workers_reach_fft_and_keep_results(monkeypatch):
     """``workers`` goes from every entry point down to the FFTs; 1 thread and all cores give
     the same results (to rounding: threaded FFTs need not be bit-identical)."""
