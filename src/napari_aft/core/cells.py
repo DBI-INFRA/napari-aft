@@ -14,7 +14,7 @@ spread, the cell long axis and the alignment to it, and the permutation null col
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import numpy as np
 import pandas as pd
@@ -286,10 +286,11 @@ def field_table(
 ) -> pd.DataFrame:
     """One-row table for a whole-field run (label 0 = the whole image): same columns as
     ``cell_table``; the shape columns are NaN."""
-    ones = np.ones(
-        (int(res.rpos.max(initial=0)) + 1, int(res.cpos.max(initial=0)) + 1),
-        np.int32,
+    # cell_table reads the labels at the window centres only, so label the window grid
+    grid = replace(
+        res, rpos=np.arange(len(res.rpos)), cpos=np.arange(len(res.cpos))
     )
+    ones = np.ones((len(res.rpos) + 1, len(res.cpos) + 1), np.int32)
     shape = pd.DataFrame(
         [
             {
@@ -303,7 +304,7 @@ def field_table(
             }
         ]
     )
-    df = cell_table(res, ones, ones, shape, n_null, seed)
+    df = cell_table(grid, ones, ones, shape, n_null, seed)
     df["label"] = 0
     df["area_eroded_px"] = np.nan
     return df
