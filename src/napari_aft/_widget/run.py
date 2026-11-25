@@ -139,7 +139,7 @@ class RunSection:
             return None
         ps = self.shared.parameters.paramset()
         p = ps.params
-        self._run_ctx = {
+        ctx = {
             "image_layer": inputs.image_layer,
             "image_name": inputs.image_layer.name,  # exports keep the name at run time
             "channel": ch,
@@ -150,14 +150,15 @@ class RunSection:
         }
         kw = {"n_null": ps.n_null, "exclude_border": ps.exclude_border}
         return self.run_task.start(
-            lambda: iter_run(image, labels, p, **kw), self._on_done
+            lambda: iter_run(image, labels, p, **kw),
+            lambda r: self._on_done(r, ctx),
         )
 
     def cancel(self, *_):
         self.run_task.cancel()
 
-    def _on_done(self, run: AFTRun):
-        ctx = self._run_ctx
+    def _on_done(self, run: AFTRun, ctx: dict):
+        self._run_ctx = ctx
         self.shared.run_done.emit()
         run.info.update(ctx["metadata"])
         self.last_run = run

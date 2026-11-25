@@ -213,3 +213,32 @@ def test_eccentricity_layer(make_napari_viewer_proxy, no_companion, qtbot):
     n = len(v.layers)
     _run(w, qtbot)  # a re-run replaces it
     assert len(v.layers) == n
+
+
+def test_export_after_cancel_keeps_last_run(
+    make_napari_viewer_proxy, no_companion, qtbot, tmp_path
+):
+    """A cancelled run leaves the export of the last finished run as it was."""
+    v = make_napari_viewer_proxy()
+    _add_sample(v)
+    big = v.add_image(
+        np.random.default_rng(0).random((1500, 1500)).astype(np.float32),
+        name="big",
+    )
+    w = AFTWidget(v)
+    w.image_combo.value = v.layers["aft_gratings"]
+    _run(w, qtbot)
+    first = w.last_run
+    w.image_combo.value = big
+    w.labels_combo.value = None
+    w.window_size.value = 15
+    worker = w.run()
+    with qtbot.waitSignal(worker.finished, timeout=60000):
+        w.cancel()
+    assert w.last_run is first
+    paths = w.export(str(tmp_path))
+    assert paths["cells"].name == "aft_gratings_AFT_cells.csv"
+    assert set(pd.read_csv(paths["cells"]).file) == {"aft_gratings"}
+    rec = yaml.safe_load(paths["params"].read_text())
+    assert rec["aft"]["window_size"] == 33
+    assert rec["provenance"]["labels"] == "aft_gratings_quadrants"
