@@ -243,10 +243,21 @@ class ParametersSection:
             f[0] if f is not None and self._length_values() == f[1] else None
         )
 
-    def _set_lengths(self, window: int, sigma: float, erosion: int):
-        self.window_size.value = int(window)
-        self.sigma.value = float(sigma)
-        self.erosion.value = int(erosion)
+    def _lengths(self, window: int, sigma: float, erosion: int) -> list:
+        """(name, control, value) of the lengths, for ``_range_error`` and setting."""
+        return [
+            ("window size", self.window_size, int(window)),
+            ("pre-blur σ", self.sigma, float(sigma)),
+            ("label erosion", self.erosion, int(erosion)),
+        ]
+
+    @staticmethod
+    def _range_error(targets: list) -> str | None:
+        """The first (name, control, value) outside its control's range, as a message."""
+        for name, w, v in targets:
+            if not w.min <= v <= w.max:
+                return f"{name} {v} is outside the range {w.min} to {w.max}"
+        return None
 
     def on_pixel_size(self):
         """The pixel size may have changed: convert µm-preset lengths again, update the
@@ -261,10 +272,19 @@ class ParametersSection:
         if um is None or not size.known:
             return
         c = params_yaml.conversion(um, size.um)
+        targets = self._lengths(*(c[k][2] for k in params_yaml.LENGTHS))
+        if err := self._range_error(targets):
+            self.shared.status.emit(
+                f"Preset '{self.preset.value}' not converted for this pixel size: {err}."
+            )
+            self._um_follow = None
+            self._show_custom()
+            return
         was = self._applying
         self._applying = True
         try:
-            self._set_lengths(*(c[k][2] for k in params_yaml.LENGTHS))
+            for _, w, v in targets:
+                w.value = v
         finally:
             self._applying = was
         self._um_follow = (um, self._length_values())
@@ -303,10 +323,11 @@ class ParametersSection:
         self.shared.form.combo_tip(self.preset, CUSTOM_TIP)
         self._applying = False
 
-    def apply_preset(self, name: str):
+    def apply_preset(self, name: str) -> bool:
         """Set all controls from a preset (px; erosion rounded to whole px). A µm preset is
         converted for the image's pixel size (and again whenever it changes, until a length
-        is edited); without a pixel size it is not applied."""
+        is edited); without a pixel size it is not applied. Returns False, with nothing
+        set, if a value is outside its control's range."""
         ps = params_yaml.from_dict(self.presets[name])
         if ps.is_um:
             size = self.shared.inputs.pixel_size()
@@ -315,17 +336,26 @@ class ParametersSection:
                     f"Preset '{name}' gives lengths in µm, but {NO_PIXEL_SIZE}."
                 )
                 self._show_custom()
-                return
+                return True
             ps = ps.to_px(size.um)
         p = ps.params
+        targets = [
+            *self._lengths(p.window_size, p.blur_sigma, round(p.erosion_px)),
+            ("overlap", self.overlap, p.overlap),
+            ("neighbourhood radius", self.nrad, p.neighbourhood_radius),
+            ("intensity threshold", self.ithr, p.intensity_thresh),
+            ("eccentricity threshold", self.ethr, p.eccentricity_thresh),
+            ("null permutations", self.n_null, ps.n_null),
+        ]
+        if err := self._range_error(targets):
+            self.shared.status.emit(f"Preset '{name}' not applied: {err}.")
+            if self.preset.value == name:
+                self._show_custom()
+            return False
         self._applying = True
         try:
-            self._set_lengths(p.window_size, p.blur_sigma, round(p.erosion_px))
-            self.overlap.value = p.overlap
-            self.nrad.value = p.neighbourhood_radius
-            self.ithr.value = p.intensity_thresh
-            self.ethr.value = p.eccentricity_thresh
-            self.n_null.value = ps.n_null
+            for _, w, v in targets:
+                w.value = v
             self.exclude_border.value = ps.exclude_border
             self.preset.value = name
         finally:
@@ -339,6 +369,7 @@ class ParametersSection:
             "write YAML",
         )
         self.update_info()
+        return True
 
     def import_preset(self, path: str | None = None) -> str | None:
         """Add a YAML preset to the combo (by its ``name``) and apply it."""
@@ -361,9 +392,13 @@ class ParametersSection:
         name = str(d.get("name") or Path(path).stem)
         if name in (DEFAULT, CUSTOM):
             name = f"{name} ({Path(path).stem})"
+        before = dict(self.presets)
         self.presets[name] = d
         self.preset.reset_choices()
-        self.apply_preset(name)
+        if not self.apply_preset(name):
+            self.presets = before
+            self.preset.reset_choices()
+            return None
         return name
 
     def export_preset(
