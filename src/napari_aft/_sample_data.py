@@ -81,7 +81,10 @@ def make_cell_sample():
     um = pixel_size_of(image).um
     mask, _ = read_mask(DATA / "mask_actin_single_cell.tif", plane.shape)
     kw = {"scale": (um, um), "units": "µm"}
+    # the cell is dim in the full uint8 range, so clip at its bright fibres
+    clim = (0, float(np.percentile(plane[mask > 0], 99.5)))
+    image_kw = {"name": "actin_single_cell", "colormap": "gray", "contrast_limits": clim}
     return [
-        (plane, {"name": "actin_single_cell", "colormap": "gray", **kw}, "image"),
+        (plane, {**image_kw, **kw}, "image"),
         (mask, {"name": "actin_single_cell_mask", "opacity": 0.3, **kw}, "labels"),
     ]
