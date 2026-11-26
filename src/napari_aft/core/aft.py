@@ -136,7 +136,7 @@ def window_grid(shape: tuple[int, int], p: AFTParams):
     H, W = shape
     r = p.radius
     if p.step < 1:
-        raise ValueError(f"step = int(window_size*overlap) = {p.step}; increase overlap")
+        raise ValueError(f"grid step is {p.step} px: increase the step")
     return np.arange(r, H - r, p.step), np.arange(r, W - r, p.step)
 
 
@@ -216,7 +216,8 @@ def _batch_orientation(win: np.ndarray, workers: int):
     root = 0.5 * np.sqrt(4 * mu11**2 + (mu20 - mu02) ** 2)
     l1 = 0.5 * (mu20 + mu02) + root
     l2 = 0.5 * (mu20 + mu02) - root
-    ecc = np.sqrt(1 - l2 / l1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ecc = np.sqrt(1 - l2 / l1)  # NaN for a flat window (only the DC term)
     theta = theta + np.pi / 2
     theta = np.where(theta > np.pi / 2, theta - np.pi, theta)
     return theta, ecc
@@ -277,7 +278,8 @@ def iter_aft_local_order(
         keep = m > p.intensity_thresh
         if keep.any():
             th, ec = _batch_orientation(raw[keep].astype(np.float32), workers)
-            bad = ec < p.eccentricity_thresh
+            # NaN eccentricity: flat window, whose angle is meaningless
+            bad = ~(ec >= p.eccentricity_thresh)
             th[bad] = np.nan
             ec[bad] = np.nan
             theta[bi[keep], bj[keep]] = th
@@ -392,8 +394,15 @@ def order_null(
     return nan_median(nulls)
 
 
+def null_rng(seed: int, label: int) -> np.random.Generator:
+    """Random stream of one cell's permutation null (label 0 = the whole field). It depends
+    only on the seed and the label, so a cell's null is the same in a run and in a scan, and
+    does not change when other cells are added or excluded."""
+    return np.random.default_rng((int(seed), int(label)))
+
+
 def nan_median(values) -> float:
-    """Median ignoring NaN; NaN (without a warning) if no value is finite."""
+    """Median ignoring NaN. NaN (without a warning) if no value is finite."""
     v = np.asarray(values, float)
     return float(np.nanmedian(v)) if np.isfinite(v).any() else np.nan
 

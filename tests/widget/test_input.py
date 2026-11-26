@@ -52,6 +52,20 @@ def test_channel_axis_selection(make_napari_viewer_proxy, no_companion, qtbot):
     assert ch == 2
 
 
+def test_current_slice_follows_layer_scale(make_napari_viewer_proxy, no_companion):
+    """Layers with different z scales: each gives the plane displayed at the viewer's
+    current z, not the slider index."""
+    v = make_napari_viewer_proxy()
+    planes = np.arange(8.0)[:, None, None] * np.ones((8, 32, 32))
+    v.add_image(planes[:4], name="img", scale=(2, 1, 1))
+    v.add_labels(planes.astype(int), name="lab")
+    w = AFTWidget(v)
+    w.channel_axis.value = -1
+    v.dims.set_point(0, 4.0)
+    image, _ch, labels = w.planes()
+    assert image[0, 0] == 2 and labels[0, 0] == 4
+
+
 @pytest.mark.parametrize("installed", [True, False])
 def test_cellpose_companion_detection(make_napari_viewer_proxy, monkeypatch, qtbot, installed):
     calls = []

@@ -211,7 +211,9 @@ def iter_analyse(
         "n_windows": int(run.result.in_mask.sum()),
         "n_valid_windows": run.result.n_valid,
         "median_order_parameter": order_parameter(run.result.theta, p.neighbourhood_radius)[0],
-        "median_cell_order_parameter": nan_median(run.cells["order_parameter"]),
+        "median_cell_order_parameter": (
+            nan_median(run.cells["order_parameter"]) if run.per_cell else np.nan
+        ),
         "output_stem": stem,
         "pixel_size_um": size.um if size.known else np.nan,
         "pixel_size_source": size.source,

@@ -27,6 +27,7 @@ from .aft import (
     AFTParams,
     AFTResult,
     iter_aft_local_order,
+    null_rng,
     order_null,
     order_parameter,
     preprocess,
@@ -153,7 +154,7 @@ def _orders(
     p: AFTParams,
     radii: Sequence[int],
     n_null: int,
-    rng: np.random.Generator,
+    seed: int,
     crop=None,
 ) -> list[dict]:
     """Rows for one cell (or the field) and every radius. ``crop(n)`` -> (theta, n_windows) of
@@ -177,7 +178,9 @@ def _orders(
         }
         if n_null > 0:
             row["order_null"] = (
-                order_null(th, n, n_null, rng) if row["n_valid_windows"] > 1 else np.nan
+                order_null(th, n, n_null, null_rng(seed, label))
+                if row["n_valid_windows"] > 1
+                else np.nan
             )
             row["order_excess"] = op - row["order_null"]
         rows.append(row)
@@ -190,28 +193,28 @@ def scan_rows(
     eroded: np.ndarray | None = None,
     cells: Sequence[int] | None = None,
     n_null: int = 0,
-    rng: np.random.Generator | None = None,
+    seed: int = 0,
 ) -> list[dict]:
     """Order parameter of one cached grid for every radius: per cell of ``eroded`` (the
-    cells in ``cells``; their windows = centre pixel in the eroded label, all other windows
-    NaN, as ``cell_table``) or, without labels, for the whole grid (label 0)."""
-    rng = rng if rng is not None else np.random.default_rng(0)
+    cells in ``cells``) or, without labels, for the whole grid (label 0). A cell's windows are
+    those whose centre pixel is in its eroded label, with all other windows NaN, as in
+    ``cell_table``."""
     p = res.params
     if eroded is None:
-        return _orders(res.theta, 0, int(res.in_mask.sum()), p, radii, n_null, rng)
+        return _orders(res.theta, 0, int(res.in_mask.sum()), p, radii, n_null, seed)
     wlab = eroded[np.ix_(res.rpos, res.cpos)]
     rows = []
     for L in cells:
         inc_full = wlab == L
         if not inc_full.any():
-            rows += _orders(np.full((0, 0), np.nan), int(L), 0, p, radii, n_null, rng)
+            rows += _orders(np.full((0, 0), np.nan), int(L), 0, p, radii, n_null, seed)
             continue
 
         def crop(n, inc_full=inc_full):
             sl = _cell_crop(inc_full, n)
             return np.where(inc_full[sl], res.theta[sl], np.nan)
 
-        rows += _orders(None, int(L), int(inc_full.sum()), p, radii, n_null, rng, crop)
+        rows += _orders(None, int(L), int(inc_full.sum()), p, radii, n_null, seed, crop)
     return rows
 
 
@@ -252,12 +255,11 @@ def iter_scan(
         cache = ThetaCache(image, params, mask)
     else:
         cache.bind(image, params, mask)
-    rng = np.random.default_rng(seed)
     total = len(windows) * UNITS
     rows = []
     for k, ws in enumerate(windows):
         res = yield from scaled(cache.iter_get(ws, params.blur_sigma), k * UNITS, UNITS - 1, total)
-        rows += scan_rows(res, radii, eroded, cells, n_null, rng)
+        rows += scan_rows(res, radii, eroded, cells, n_null, seed)
         yield (k + 1) * UNITS, total
     return pd.DataFrame(rows, columns=SCAN_COLS)
 

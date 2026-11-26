@@ -245,20 +245,23 @@ class InputSection:
     def _on_channel(self, *_):
         self.shared.selection_changed.emit()
 
+    def _lead_index(self, layer) -> list[int]:
+        """Data indices of the layer's leading axes at the viewer's current point, rounded
+        as napari slices them (layer.ndim excludes an RGB axis)."""
+        lead = layer.ndim - 2
+        if lead <= 0:
+            return []
+        pos = layer.world_to_data(self.viewer.dims.point)[:lead]
+        shape = _level0(layer).shape[:lead]
+        return [int(np.clip(np.round(x), 0, n - 1)) for x, n in zip(pos, shape, strict=True)]
+
     def _slice_index(self, layer) -> tuple:
         """Index tuple selecting the analysed 2D plane: channel axis -> channel, other leading
-        axes -> the viewer's current step (napari's layer.ndim excludes an RGB axis)."""
-        lead = layer.ndim - 2
-        step = tuple(self.viewer.dims.current_step)
-        off = len(step) - layer.ndim
+        axes -> the viewer's current slice."""
+        idx = self._lead_index(layer)
         ax = self._channel_axis_value()
-        idx = []
-        for i in range(lead):
-            if i == ax:
-                idx.append(int(self.channel.value))
-            else:
-                k = off + i
-                idx.append(int(step[k]) if 0 <= k < len(step) else 0)
+        if 0 <= ax < len(idx):
+            idx[ax] = int(self.channel.value)
         return tuple(idx)
 
     def image_plane(self, layer=None, lazy: bool = False) -> tuple[np.ndarray, int | None]:
@@ -307,13 +310,8 @@ class InputSection:
     def _current_plane(self, layer):
         """The 2D plane of a (non-RGB) layer's data at the viewer's current slice."""
         data = _level0(layer)
-        if data.ndim > 2:
-            step = tuple(self.viewer.dims.current_step)
-            off = len(step) - data.ndim
-            data = data[
-                tuple(int(step[off + i]) if off + i >= 0 else 0 for i in range(data.ndim - 2))
-            ]
-        return data
+        idx = tuple(self._lead_index(layer))
+        return data[idx] if idx else data
 
     # -- pixel size ---------------------------------------------------------------------------
     def _detect_pixel_size(self, *_):

@@ -447,7 +447,8 @@ def test_batch_whole_field_and_binary_mask(tmp_path, sample):
     row = whole.iloc[0]
     op, res = field_aft(im, PS.params)
     assert row.status == OK and row.mask_type == "none" and pd.isna(row.n_cells)
-    assert row.median_order_parameter == row.median_cell_order_parameter == op
+    assert row.median_order_parameter == op
+    assert pd.isna(row.median_cell_order_parameter)  # no cells
     assert row.n_windows == res.theta.size
     cells = pd.read_csv(tmp_path / "whole" / "a_AFT_cells.csv")
     assert list(cells.label) == [0] and cells.file.iloc[0] == "a"
@@ -494,6 +495,7 @@ def test_batch_errors_reported_per_image(tmp_path, sample):
     e = by.loc["e.tif"]
     assert e.status == OK and e.error == "" and e["mask"] == ""
     assert e.mask_type == "none" and pd.isna(e.n_cells)
+    assert pd.isna(e.median_cell_order_parameter)
     assert (by.status == SKIPPED).sum() == 0
     unused = s[s.status == UNUSED]
     assert list(unused["mask"]) == ["mask_orphan.tif"]
@@ -516,9 +518,7 @@ def test_batch_errors_reported_per_image(tmp_path, sample):
     assert not (tmp_path / "none" / "broken_AFT_cells.csv").exists()
     tiny = params_yaml.ParamSet("tiny", AFTParams(5, overlap=0.05))
     s = batch(pair_folder(d, rule="none"), tmp_path / "tiny", tiny)
-    assert s.loc[s.image == "a.tif", "error"].item() == (
-        "step = int(window_size*overlap) = 0; increase overlap"
-    )
+    assert s.loc[s.image == "a.tif", "error"].item() == ("grid step is 0 px: increase the step")
     for f in ("a.tif", "mask_a.tif", "broken.tif"):
         assert (d / f).exists()  # inputs untouched
 

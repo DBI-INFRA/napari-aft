@@ -60,7 +60,7 @@ def test_layout_aligned_grid_and_scroll(make_napari_viewer_proxy, no_companion, 
     assert [r[0].text() for r in w.rows["AFT"]] == [
         "Preset",
         "Window size (px)",
-        "Overlap",
+        "Step (× window)",
         "Neighbourhood radius",
         "Intensity threshold",
         "Eccentricity threshold",

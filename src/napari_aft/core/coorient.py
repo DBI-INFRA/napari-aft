@@ -26,7 +26,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .aft import AFTResult
+from .aft import AFTResult, null_rng
 
 # appended to the per-cell table (``coorientation_table``) and the windows table
 CELL_COLS = ["n_coorient_windows", "agreement_cos2d", "median_abs_diff_deg"]
@@ -111,7 +111,6 @@ def coorientation_table(
         wlab = np.zeros(a.theta.shape, int)
     else:
         wlab = np.asarray(eroded)[np.ix_(a.rpos, a.cpos)]
-    rng = np.random.default_rng(seed)
     rows = []
     for L in labels:
         inc = wlab == L
@@ -124,7 +123,9 @@ def coorientation_table(
             "median_abs_diff_deg": med,
         }
         if n_null > 0:
-            row["agreement_null"] = agreement_null(ta, tb, n_null, rng) if n > 1 else np.nan
+            row["agreement_null"] = (
+                agreement_null(ta, tb, n_null, null_rng(seed, L)) if n > 1 else np.nan
+            )
             row["agreement_excess"] = cos2d - row["agreement_null"]
         rows.append(row)
     cols = ["label", *CELL_COLS, *(NULL_COLS if n_null > 0 else [])]

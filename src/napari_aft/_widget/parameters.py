@@ -119,8 +119,6 @@ class ParametersSection:
             min=0.05,
             max=1.0,
             step=0.05,
-            tooltip="Grid step = int(window × overlap): a LARGER value means a "
-            "LARGER step (less overlap).",
         )
         self.nrad = SpinBox(
             value=2,
@@ -160,7 +158,7 @@ class ParametersSection:
                     None,
                     self.readouts["window"],
                 ),
-                ("Overlap", self.overlap, None),
+                ("Step (× window)", self.overlap, None),
                 ("Neighbourhood radius", self.nrad, None),
                 ("Intensity threshold", self.ithr, None),
                 ("Eccentricity threshold", self.ethr, None),
@@ -440,11 +438,13 @@ class ParametersSection:
         """Warning indicator: coloured spinbox + the explanation in its tooltip."""
         self.warnings[key] = active
         widget.native.setStyleSheet(WARN_STYLE if active else "")
-        base = self._tips.get(id(widget), "")
-        widget.tooltip = f"⚠ {msg}\n\n{base}" if active else base
+        base = self._tips.get(id(widget)) or ""
+        tip = f"⚠ {msg}\n\n{base}" if base else f"⚠ {msg}"
+        widget.tooltip = tip if active else base
 
     def update_info(self, *_):
-        """Warnings and readouts for the current parameters; then ``params_changed``."""
+        """Update the warnings and readouts for the current parameters, then emit
+        ``params_changed``."""
         p = self.params()
         self._flag(
             "eccentricity",
@@ -463,7 +463,7 @@ class ParametersSection:
             "step",
             self.overlap,
             p.step < 1,
-            "Grid step int(window × overlap) < 1 px: increase it.",
+            "Step < 1 px: increase it.",
         )
         self._update_readouts(p)
         self.shared.params_changed.emit(p)

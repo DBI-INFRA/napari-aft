@@ -25,6 +25,7 @@ from .aft import (
     AFTResult,
     aft_local_order,
     axial_stats,
+    null_rng,
     order_null,
     order_parameter,
 )
@@ -163,7 +164,6 @@ def cell_table(
     p = res.params
     wlab = eroded[np.ix_(res.rpos, res.cpos)]
     eroded_area = np.bincount(eroded.ravel(), minlength=int(labels.max()) + 1)
-    rng = np.random.default_rng(seed)
     n = p.neighbourhood_radius
     rows = []
     for g in shape.itertuples(index=False):
@@ -198,7 +198,9 @@ def cell_table(
             "order_parameter_mean": opm,
         }
         if n_null > 0:
-            row["order_null"] = order_null(th, n, n_null, rng) if nvalid > 1 else np.nan
+            row["order_null"] = (
+                order_null(th, n, n_null, null_rng(seed, L)) if nvalid > 1 else np.nan
+            )
             row["order_excess"] = op - row["order_null"]
         row.update(
             director_angle_deg=dirn,
@@ -270,14 +272,14 @@ def per_cell_aft(
 
 def field_table(res: AFTResult, n_null: int = 0, seed: int = 0) -> pd.DataFrame:
     """One-row table for a whole-field run (label 0 = the whole image): same columns as
-    ``cell_table``; the shape columns are NaN."""
+    ``cell_table``, with the shape columns NaN."""
     # cell_table reads the labels at the window centres only, so label the window grid
     grid = replace(res, rpos=np.arange(len(res.rpos)), cpos=np.arange(len(res.cpos)))
-    ones = np.ones((len(res.rpos) + 1, len(res.cpos) + 1), np.int32)
+    zeros = np.zeros((len(res.rpos) + 1, len(res.cpos) + 1), np.int32)
     shape = pd.DataFrame(
         [
             {
-                "label": 1,
+                "label": 0,
                 "area_px": np.nan,
                 "centroid_x_px": np.nan,
                 "centroid_y_px": np.nan,
@@ -287,8 +289,7 @@ def field_table(res: AFTResult, n_null: int = 0, seed: int = 0) -> pd.DataFrame:
             }
         ]
     )
-    df = cell_table(grid, ones, ones, shape, n_null, seed)
-    df["label"] = 0
+    df = cell_table(grid, zeros, zeros, shape, n_null, seed)
     df["area_eroded_px"] = np.nan
     return df
 

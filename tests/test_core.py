@@ -60,6 +60,16 @@ def test_grating_angle_convention(angle, expected, tol):
     assert np.abs(d).max() < max(tol, 1.0)
 
 
+def test_flat_windows_are_rejected():
+    """A saturated patch has only the DC term: no angle, so it must not count as aligned."""
+    im = np.random.default_rng(1).normal(100, 10, (200, 200))
+    im[50:150, 50:150] = 255.0
+    res = aft_local_order(im, AFTParams())
+    inside = np.ix_((res.rpos > 70) & (res.rpos < 130), (res.cpos > 70) & (res.cpos < 130))
+    assert np.isnan(res.theta[inside]).all()
+    assert np.isfinite(res.window_mean[inside]).all()
+
+
 def test_even_window_made_odd():
     p = AFTParams(window_size=34)
     assert p.window_size == 35 and p.radius == 17 and p.step == 17
@@ -218,6 +228,25 @@ def test_order_null_isotropic():
     th = rng.uniform(-np.pi / 2, np.pi / 2, (12, 12))
     assert abs(order_null(th, 2, 20, rng)) < 0.1
     assert np.isnan(order_null(np.full((5, 5), np.nan), 1, 5))
+
+
+@pytest.mark.parametrize("per_cell", [True, False])
+def test_scan_null_equals_run_null(per_cell):
+    """A cell's null depends on the seed and its label only: the scan (several radii) gives
+    the run's value, and excluding other cells does not change it."""
+    from napari_aft.core.scan import scan
+
+    im, lab = make_sample(256)
+    lab = lab if per_cell else None
+    p = AFTParams(33, neighbourhood_radius=2)
+    ref = run(im, lab, p, n_null=10).cells.set_index("label").order_null
+    df = scan(im, lab, p, window_sizes=[33], radii=[1, 2], n_null=10)
+    got = df[df.neighbourhood_radius == 2].set_index("label").order_null
+    np.testing.assert_allclose(got.loc[ref.index], ref, rtol=0, atol=1e-12)
+    if per_cell:
+        # fewer windows per FFT batch: theta differs by round-off only
+        one = run(im, np.where(lab == 2, 2, 0), p, n_null=10).cells
+        assert abs(one.order_null.item() - ref.loc[2]) < 1e-12
 
 
 def test_exclude_border_and_shape():
