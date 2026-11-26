@@ -74,9 +74,7 @@ class PlotArea:
             from matplotlib.figure import Figure
 
             self.canvas = FigureCanvasQTAgg(Figure(layout="constrained"))
-            self.canvas.setSizePolicy(
-                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-            )
+            self.canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             self.canvas.setFixedHeight(self.height)
             if self.on_click is not None:
                 self.canvas.mpl_connect("button_press_event", self.on_click)
@@ -125,9 +123,7 @@ def draw_scan(fig, th: dict, d):
             label=f"radius {n}",
         )
         if has_null:
-            axs[0].plot(
-                g["window_size"], g["order_null"], color=c, lw=1.2, ls="--"
-            )
+            axs[0].plot(g["window_size"], g["order_null"], color=c, lw=1.2, ls="--")
             axs[1].plot(
                 g["window_size"],
                 g["order_excess"],
@@ -148,7 +144,5 @@ def draw_scan(fig, th: dict, d):
         ax.minorticks_off()
         _grid(ax, th)
         _style(ax, th, open_frame=True)
-    leg = axs[0].legend(
-        fontsize=7, frameon=False, ncols=2, labelcolor=th["ink"]
-    )
+    leg = axs[0].legend(fontsize=7, frameon=False, ncols=2, labelcolor=th["ink"])
     leg.set_in_layout(True)

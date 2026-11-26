@@ -22,14 +22,10 @@ from .plots import PLOT_H, SERIES, PlotArea, draw_scan
 from .tasks import BackgroundTask
 
 
-def parse_ints(
-    text: str, what: str, lo: int, most: int | None = None
-) -> list[int]:
+def parse_ints(text: str, what: str, lo: int, most: int | None = None) -> list[int]:
     """Comma/space-separated integers >= ``lo`` (sorted, unique); ValueError otherwise."""
     try:
-        vals = sorted(
-            {int(t) for t in re.split(r"[,;\s]+", text.strip()) if t}
-        )
+        vals = sorted({int(t) for t in re.split(r"[,;\s]+", text.strip()) if t})
     except ValueError:
         raise ValueError(f"{what}: integers separated by commas") from None
     if not vals or vals[0] < lo:
@@ -146,9 +142,7 @@ class ScanSection:
             "cache": self._theta_cache,
         }
         self._per_cell = labels is not None
-        return self.scan_task.start(
-            lambda: iter_scan(image, labels, p, **kw), self._on_scan_done
-        )
+        return self.scan_task.start(lambda: iter_scan(image, labels, p, **kw), self._on_scan_done)
 
     def cancel_scan(self, *_):
         self.scan_task.cancel()

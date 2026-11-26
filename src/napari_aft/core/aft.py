@@ -97,9 +97,7 @@ class AFTResult:
     cpos: np.ndarray  # window-centre cols (px)
     theta: np.ndarray  # (nr, nc) radians, NaN = not analysed / rejected
     eccentricity: np.ndarray  # (nr, nc)
-    window_mean: (
-        np.ndarray
-    )  # (nr, nc) mean intensity of in-mask windows, NaN elsewhere
+    window_mean: np.ndarray  # (nr, nc) mean intensity of in-mask windows, NaN elsewhere
     in_mask: np.ndarray  # (nr, nc) bool, centre pixel in mask
     params: AFTParams
     runtime_s: float = 0.0
@@ -138,9 +136,7 @@ def window_grid(shape: tuple[int, int], p: AFTParams):
     H, W = shape
     r = p.radius
     if p.step < 1:
-        raise ValueError(
-            f"step = int(window_size*overlap) = {p.step}; increase overlap"
-        )
+        raise ValueError(f"step = int(window_size*overlap) = {p.step}; increase overlap")
     return np.arange(r, H - r, p.step), np.arange(r, W - r, p.step)
 
 
@@ -232,9 +228,7 @@ def preprocess(image: np.ndarray, blur_sigma: float = 0.0) -> np.ndarray:
     if blur_sigma and blur_sigma > 0:
         from scipy.ndimage import gaussian_filter
 
-        return gaussian_filter(
-            image.astype(np.float64), blur_sigma, mode="nearest", truncate=4.0
-        )
+        return gaussian_filter(image.astype(np.float64), blur_sigma, mode="nearest", truncate=4.0)
     return image
 
 
@@ -266,26 +260,18 @@ def iter_aft_local_order(
         in_mask = np.ones((nr, nc), bool)
     else:
         if mask.shape != im.shape:
-            raise ValueError(
-                f"mask shape {mask.shape} != image shape {im.shape}"
-            )
+            raise ValueError(f"mask shape {mask.shape} != image shape {im.shape}")
         in_mask = np.asarray(mask)[np.ix_(rpos, cpos)].astype(bool)
     if nr == 0 or nc == 0:
-        return AFTResult(
-            rpos, cpos, theta, ecc, wmean, in_mask, p, time.time() - t0
-        )
+        return AFTResult(rpos, cpos, theta, ecc, wmean, in_mask, p, time.time() - t0)
     batch = batch or max(64, int(5e6 // ws**2))
 
-    views = sliding_window_view(
-        im, (ws, ws)
-    )  # (H-ws+1, W-ws+1, ws, ws), no copy
+    views = sliding_window_view(im, (ws, ws))  # (H-ws+1, W-ws+1, ws, ws), no copy
     ii, jj = np.nonzero(in_mask)
     total = len(ii)
     for b0 in range(0, total, batch):
         bi, bj = ii[b0 : b0 + batch], jj[b0 : b0 + batch]
-        raw = views[
-            rpos[bi] - rad, cpos[bj] - rad
-        ]  # (B, ws, ws) copy, original dtype
+        raw = views[rpos[bi] - rad, cpos[bj] - rad]  # (B, ws, ws) copy, original dtype
         m = raw.mean(axis=(1, 2))  # np.mean dtype rules
         wmean[bi, bj] = m
         keep = m > p.intensity_thresh
@@ -297,9 +283,7 @@ def iter_aft_local_order(
             theta[bi[keep], bj[keep]] = th
             ecc[bi[keep], bj[keep]] = ec
         yield min(b0 + batch, total), total
-    return AFTResult(
-        rpos, cpos, theta, ecc, wmean, in_mask, p, time.time() - t0
-    )
+    return AFTResult(rpos, cpos, theta, ecc, wmean, in_mask, p, time.time() - t0)
 
 
 def aft_local_order(
@@ -319,9 +303,7 @@ def aft_local_order(
     per FFT (``scipy.fft``; -1 = all cores). ``progress(done, total)`` is called after every
     batch (raise ``AFTCancelled`` in it to abort).
     """
-    return drain(
-        iter_aft_local_order(image, params, mask, batch, workers), progress
-    )
+    return drain(iter_aft_local_order(image, params, mask, batch, workers), progress)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -334,9 +316,7 @@ def _block_sums(a: np.ndarray, n: int) -> np.ndarray:
     c = np.cumsum(a, axis=-1)
     a = np.concatenate([c[..., w - 1 : w], c[..., w:] - c[..., :-w]], axis=-1)
     c = np.cumsum(a, axis=-2)
-    return np.concatenate(
-        [c[..., w - 1 : w, :], c[..., w:, :] - c[..., :-w, :]], axis=-2
-    )
+    return np.concatenate([c[..., w - 1 : w, :], c[..., w:, :] - c[..., :-w, :]], axis=-2)
 
 
 def _local_order(theta: np.ndarray, n: int) -> np.ndarray:
@@ -358,9 +338,7 @@ def _local_order(theta: np.ndarray, n: int) -> np.ndarray:
         return np.where(valid, (C[inner] * sc + S[inner] * ss) / k, np.nan)
 
 
-def order_parameter(
-    theta: np.ndarray, neighbourhood_radius: int, return_map: bool = False
-):
+def order_parameter(theta: np.ndarray, neighbourhood_radius: int, return_map: bool = False):
     """AFT order parameter of a theta grid.
 
     For every grid position at least n windows from the GRID edge whose own theta is finite:
@@ -371,19 +349,13 @@ def order_parameter(
     nr, nc = theta.shape
     local = np.full(theta.shape, np.nan)
     if nr <= 2 * n or nc <= 2 * n:
-        return (
-            (np.nan, np.nan, 0, local) if return_map else (np.nan, np.nan, 0)
-        )
+        return (np.nan, np.nan, 0, local) if return_map else (np.nan, np.nan, 0)
     inner = _local_order(theta, n)
     local[n : nr - n, n : nc - n] = inner
     vals = inner[np.isfinite(inner)]
     med = float(np.median(vals)) if vals.size else np.nan
     mean = float(np.mean(vals)) if vals.size else np.nan
-    return (
-        (med, mean, int(vals.size), local)
-        if return_map
-        else (med, mean, int(vals.size))
-    )
+    return (med, mean, int(vals.size), local) if return_map else (med, mean, int(vals.size))
 
 
 NULL_CHUNK = 2_000_000  # grid positions per vectorised batch of permutations
@@ -434,9 +406,7 @@ def axial_stats(theta: np.ndarray):
         return np.nan, np.nan, np.nan
     z = np.mean(np.exp(2j * th))
     R = float(np.abs(z))
-    spread = (
-        float(np.degrees(0.5 * np.sqrt(-2 * np.log(R)))) if R > 0 else np.nan
-    )
+    spread = float(np.degrees(0.5 * np.sqrt(-2 * np.log(R)))) if R > 0 else np.nan
     return float(np.degrees(0.5 * np.angle(z))), R, spread
 
 

@@ -82,10 +82,7 @@ def _imagej(path: Path, data, axes: str = "YX", um=None, unit="um"):
 
 
 def _names(pairing):
-    return [
-        (it.image.name, it.mask.name if it.mask else None, it.skip)
-        for it in pairing.items
-    ]
+    return [(it.image.name, it.mask.name if it.mask else None, it.skip) for it in pairing.items]
 
 
 @pytest.fixture(scope="module")
@@ -111,8 +108,7 @@ def test_pair_prefix_same_folder(tmp_path):
     ]
     assert p.ignored == []
     assert p.describe() == (
-        "2 images: 2 to analyse (1 with a mask, 1 without: whole field); "
-        "1 unused masks."
+        "2 images: 2 to analyse (1 with a mask, 1 without: whole field); 1 unused masks."
     )
     assert pair_folder(d, rule="none").describe() == (
         "2 images: 2 to analyse (whole field); 2 files ignored."
@@ -164,11 +160,7 @@ def test_pair_auto_precedence_and_ambiguity(tmp_path):
     assert got["y.tif"][:2] == (d / "mask_y.tif", "prefix")
     assert got["v.tif"][:2] == (d / "v_cp_masks_001.tif", "cellpose")
     assert got["z.tif"][2] == "several masks: mask_z.png, mask_z.tif"
-    assert (
-        got["w.tif"][2]
-        == got["w.png"][2]
-        == "several images named w.png, w.tif"
-    )
+    assert got["w.tif"][2] == got["w.png"][2] == "several images named w.png, w.tif"
     assert {m.name: why for m, why in p.unused_masks} == {
         "y_cp_masks.png": "another mask of y.tif is used",
         "mask_w.tif": "another mask of w.png is used",
@@ -176,9 +168,7 @@ def test_pair_auto_precedence_and_ambiguity(tmp_path):
 
 
 def test_pair_separate_folder_same_name_and_none(tmp_path):
-    imgs = _touch(
-        tmp_path / "images", "img2.tif", "img10.tif", "mask_img2.tif"
-    )
+    imgs = _touch(tmp_path / "images", "img2.tif", "img10.tif", "mask_img2.tif")
     masks = _touch(tmp_path / "masks", "img2.tif", "img10.png", "img3.tif")
     p = pair_folder(imgs, masks, "same")
     assert _names(p) == [
@@ -186,9 +176,7 @@ def test_pair_separate_folder_same_name_and_none(tmp_path):
         ("img10.tif", "img10.png", ""),
     ]  # natural order
     assert [it.mask.parent for it in p.items] == [masks, masks]
-    assert [(f.name, why) for f, why in p.ignored] == [
-        ("mask_img2.tif", "named like a mask")
-    ]
+    assert [(f.name, why) for f, why in p.ignored] == [("mask_img2.tif", "named like a mask")]
     assert [m.name for m, _ in p.unused_masks] == ["img3.tif"]
     # auto in a separate folder: same name is the last resort
     assert _names(pair_folder(imgs, masks)) == _names(p)
@@ -233,9 +221,7 @@ def test_pair_ome_tif_names(tmp_path):
     assert _names(pair_folder(g)) == [
         ("g.ome.tif", None, "several masks: mask_g.tif, mask_g.ome.png")
     ]
-    imgs = _touch(
-        tmp_path / "images", "a.ome.tif", "b.tif", "c.tif", "c.ome.tif"
-    )
+    imgs = _touch(tmp_path / "images", "a.ome.tif", "b.tif", "c.tif", "c.ome.tif")
     masks = _touch(tmp_path / "masks", "a.tif", "b.ome.tif", "c.tif")
     q = pair_folder(imgs, masks, "same")
     assert _names(q) == [
@@ -310,21 +296,15 @@ def test_image_plane(tmp_path):
     np.testing.assert_array_equal(plane, rgb[..., 2])
     assert ch == 3
     tifffile.imwrite(tmp_path / "g.tif", im[0])
-    plane, ch = image_plane(
-        open_image(tmp_path / "g.tif"), channel=5
-    )  # ignored for 2D
+    plane, ch = image_plane(open_image(tmp_path / "g.tif"), channel=5)  # ignored for 2D
     assert ch is None and plane.shape == (40, 50)
     with pytest.raises(ValueError, match="out of range"):
         image_plane(open_image(tmp_path / "c.tif"), channel=2)
     imsave(tmp_path / "g.png", im[1], check_contrast=False)
-    np.testing.assert_array_equal(
-        image_plane(open_image(tmp_path / "g.png"))[0], im[1]
-    )
+    np.testing.assert_array_equal(image_plane(open_image(tmp_path / "g.png"))[0], im[1])
     (tmp_path / "notes.xyz").write_text("x")
     with pytest.raises(Exception, match="does not support the image"):
-        image_plane(
-            open_image(tmp_path / "notes.xyz")
-        )  # bioio's message: no reader
+        image_plane(open_image(tmp_path / "notes.xyz"))  # bioio's message: no reader
 
 
 def test_read_mask_binary_labels_and_errors(tmp_path):
@@ -364,11 +344,7 @@ def test_read_mask_binary_labels_and_errors(tmp_path):
     with pytest.raises(ValueError, match="exceed int32"):
         read_mask(tmp_path / "big.tif", (20, 30))
     m, kind = mask_labels(lab > 0, (20, 30))  # bool pixel data
-    assert (
-        kind == MASK_BINARY
-        and m.dtype == np.int32
-        and m.sum() == (lab > 0).sum()
-    )
+    assert kind == MASK_BINARY and m.dtype == np.int32 and m.sum() == (lab > 0).sum()
     with pytest.raises(ValueError, match="mask type"):
         read_mask(tmp_path / "lab.tif", (20, 30), "cells")
     with pytest.raises(ValueError, match="mask type"):
@@ -423,9 +399,7 @@ def test_batch_equals_single_run_and_export(tmp_path, sample):
     two = np.stack([np.zeros_like(im), im]).astype(np.float32)
     _ome(d / "two.tif", two, "CYX")
     tifffile.imwrite(d / "mask_two.tif", lab.astype(np.uint16))
-    ps = params_yaml.ParamSet(
-        "Batch test", AFTParams(33, erosion_px=4.0), n_null=3
-    )
+    ps = params_yaml.ParamSet("Batch test", AFTParams(33, erosion_px=4.0), n_null=3)
     out = default_output(d)
     summary = batch(pair_folder(d), out, ps, channel=1)
     assert list(summary.columns) == SUMMARY_COLS
@@ -439,10 +413,7 @@ def test_batch_equals_single_run_and_export(tmp_path, sample):
         ("two.tif", "two_C2", 2),
     ]:
         r, single = _single(im, lab, ref, name, d / f"mask_{name}", ch, ps)
-        got = {
-            k: out / f"{stem}_AFT_{k}.{'yaml' if k == 'params' else 'csv'}"
-            for k in single
-        }
+        got = {k: out / f"{stem}_AFT_{k}.{'yaml' if k == 'params' else 'csv'}" for k in single}
         info = _same_files(got, single)
         assert info == {
             "image_file": name,
@@ -454,12 +425,8 @@ def test_batch_equals_single_run_and_export(tmp_path, sample):
         assert row.output_stem == stem and row.mask_type == MASK_LABELS
         assert row.n_cells == 4 and row.n_windows == r.result.in_mask.sum()
         assert row.n_valid_windows == r.result.n_valid
-        assert (
-            row.median_order_parameter == order_parameter(r.result.theta, 2)[0]
-        )
-        assert row.median_cell_order_parameter == np.nanmedian(
-            r.cells.order_parameter
-        )
+        assert row.median_order_parameter == order_parameter(r.result.theta, 2)[0]
+        assert row.median_cell_order_parameter == np.nanmedian(r.cells.order_parameter)
     assert (pd.isna(summary.channel.iloc[0])) and summary.channel.iloc[1] == 2
     pd.testing.assert_frame_equal(
         pd.read_csv(out / SUMMARY_NAME).fillna({"error": ""}),
@@ -479,9 +446,7 @@ def test_batch_whole_field_and_binary_mask(tmp_path, sample):
     whole = batch(pair_folder(d, rule="none"), tmp_path / "whole", PS)
     row = whole.iloc[0]
     op, res = field_aft(im, PS.params)
-    assert (
-        row.status == OK and row.mask_type == "none" and pd.isna(row.n_cells)
-    )
+    assert row.status == OK and row.mask_type == "none" and pd.isna(row.n_cells)
     assert row.median_order_parameter == row.median_cell_order_parameter == op
     assert row.n_windows == res.theta.size
     cells = pd.read_csv(tmp_path / "whole" / "a_AFT_cells.csv")
@@ -503,9 +468,7 @@ def test_batch_whole_field_and_binary_mask(tmp_path, sample):
         d / "mask_a.png",
         None,
     )
-    assert (tmp_path / "masked" / "a_AFT_cells.csv").read_text() == single[
-        "cells"
-    ].read_text()
+    assert (tmp_path / "masked" / "a_AFT_cells.csv").read_text() == single["cells"].read_text()
 
 
 def test_batch_errors_reported_per_image(tmp_path, sample):
@@ -647,9 +610,7 @@ def test_export_um_columns(tmp_path, sample):
     np.testing.assert_allclose(wb.x_um, wa.x * 0.124)
     np.testing.assert_allclose(wb.y_um, wa.y * 0.124)
     # whole field: the shape columns are NaN in µm too
-    f = export_run(
-        run(im, None, AFTParams(33)), tmp_path / "f", "f", PS, um_per_px=0.5
-    )
+    f = export_run(run(im, None, AFTParams(33)), tmp_path / "f", "f", PS, um_per_px=0.5)
     c = pd.read_csv(f["cells"])
     assert c.area_um2.isna().all() and c.window_size_um.iloc[0] == 16.5
 
@@ -675,9 +636,7 @@ def test_batch_pixel_size_per_image_and_um_preset(tmp_path, sample):
         ("hi", 0.124, 49, 8),
         ("lo", 0.624, 9, 2),
     ]:
-        y = yaml.safe_load(
-            (tmp_path / "out" / f"{name}_AFT_params.yaml").read_text()
-        )
+        y = yaml.safe_load((tmp_path / "out" / f"{name}_AFT_params.yaml").read_text())
         assert y["napari_aft_params"] == 3 and y["length_unit"] == "um"
         assert y["aft"]["window_size"] == 6.05  # the preset, re-importable
         prov = y["provenance"]
@@ -686,9 +645,7 @@ def test_batch_pixel_size_per_image_and_um_preset(tmp_path, sample):
         assert prov["pixel_size"]["um_per_px"] == pytest.approx(um)
         assert prov["pixel_size"]["source"] == "file metadata"
         assert prov["preset_lengths_um"] == UM_PS.lengths_um
-        assert prov["params_um"]["window_size_um"] == pytest.approx(
-            window * um
-        )
+        assert prov["params_um"]["window_size_um"] == pytest.approx(window * um)
         cells = pd.read_csv(tmp_path / "out" / f"{name}_AFT_cells.csv")
         assert cells.window_size.iloc[0] == window
         assert cells.pixel_size_um.iloc[0] == pytest.approx(um)
@@ -698,16 +655,10 @@ def test_batch_pixel_size_per_image_and_um_preset(tmp_path, sample):
             r.cells.order_parameter.iloc[0], rel=1e-12
         )  # (CSV round-trip)
     # manual pixel size for all images: one px conversion everywhere
-    s = batch(
-        pair_folder(d, rule="none"), tmp_path / "man", UM_PS, um_per_px=0.31
-    )
+    s = batch(pair_folder(d, rule="none"), tmp_path / "man", UM_PS, um_per_px=0.31)
     assert list(s.status) == [OK, OK, OK]
-    assert set(s.pixel_size_source) == {"manual"} and set(s.pixel_size_um) == {
-        0.31
-    }
-    y = yaml.safe_load(
-        (tmp_path / "man" / "plain_AFT_params.yaml").read_text()
-    )
+    assert set(s.pixel_size_source) == {"manual"} and set(s.pixel_size_um) == {0.31}
+    y = yaml.safe_load((tmp_path / "man" / "plain_AFT_params.yaml").read_text())
     assert y["provenance"]["params_px"]["window_size"] == 19  # 19.5 -> 19
     # a px preset with pixel sizes: px results unchanged, µm columns added
     s = batch(pair_folder(d, rule="none"), tmp_path / "px", PS)
@@ -732,9 +683,7 @@ def test_batch_coorientation(tmp_path, sample):
     im, lab = sample
     d = tmp_path / "in"
     d.mkdir()
-    b = im + np.random.default_rng(3).normal(0, 30, im.shape).astype(
-        np.float32
-    )
+    b = im + np.random.default_rng(3).normal(0, 30, im.shape).astype(np.float32)
     _ome(d / "two.tif", np.stack([b, im]).astype(np.float32), "CYX")
     tifffile.imwrite(d / "mask_two.tif", lab.astype(np.uint16))
     tifffile.imwrite(d / "one.tif", im)
@@ -749,10 +698,7 @@ def test_batch_coorientation(tmp_path, sample):
     assert by.loc["one.tif", "error"] == (
         "co-orientation channel 0: the file has a single channel"
     )
-    assert (
-        by.loc["rgb.png", "status"] == OK
-        and by.loc["rgb.png", "channel_b"] == 1
-    )
+    assert by.loc["rgb.png", "status"] == OK and by.loc["rgb.png", "channel_b"] == 1
     row = by.loc["two.tif"]
     assert row.status == OK and row.channel == 2 and row.channel_b == 1
     cells = pd.read_csv(tmp_path / "co" / "two_C2_AFT_cells.csv")
@@ -770,18 +716,13 @@ def test_batch_coorientation(tmp_path, sample):
         channel=2,
     )
     got = {
-        k: tmp_path
-        / "co"
-        / f"two_C2_AFT_{k}.{'yaml' if k == 'params' else 'csv'}"
-        for k in single
+        k: tmp_path / "co" / f"two_C2_AFT_{k}.{'yaml' if k == 'params' else 'csv'}" for k in single
     }
     _same_files(got, single)
     prov = yaml.safe_load(got["params"].read_text())["provenance"]
     assert prov["coorientation"] == {"image": "two", "channel": 1}
     assert list(cells.columns[-5:]) == [*CELL_COLS, *NULL_COLS]
-    assert row.median_cell_agreement_cos2d == pytest.approx(
-        np.nanmedian(r.cells.agreement_cos2d)
-    )
+    assert row.median_cell_agreement_cos2d == pytest.approx(np.nanmedian(r.cells.agreement_cos2d))
     # channel out of range, or the analysed channel itself: errors per image
     s = batch(pair_folder(d), tmp_path / "bad", PS, channel=1, channel_b=5)
     assert (
@@ -798,9 +739,7 @@ def test_batch_coorientation(tmp_path, sample):
     assert list(s.columns) == SUMMARY_COLS and (s.status == OK).sum() == 3
     off = pd.read_csv(tmp_path / "off" / "two_C2_AFT_cells.csv")
     assert list(cells.columns) == [*off.columns, *CELL_COLS, *NULL_COLS]
-    y = yaml.safe_load(
-        (tmp_path / "off" / "two_C2_AFT_params.yaml").read_text()
-    )
+    y = yaml.safe_load((tmp_path / "off" / "two_C2_AFT_params.yaml").read_text())
     assert "coorientation" not in y["provenance"]
 
 

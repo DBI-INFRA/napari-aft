@@ -34,10 +34,7 @@ V1 = {
 def test_roundtrip_px_only(tmp_path):
     f = py.save(tmp_path / "p.yaml", FIB, provenance={"image": "x"})
     d = yaml.safe_load(f.read_text())
-    assert (
-        d["napari_aft_params"] == py.SCHEMA_VERSION == 2
-        and "pixel_size_um" not in d
-    )
+    assert d["napari_aft_params"] == py.SCHEMA_VERSION == 2 and "pixel_size_um" not in d
     assert d["aft"]["window_size"] == 49 and d["preprocessing"] == {
         "blur_sigma": 2.0,
         "erosion": 8,
@@ -148,11 +145,9 @@ def test_um_preset_roundtrip_and_per_image_px(tmp_path):
         back.to_px(None)
     assert FIB.to_px(None) is FIB  # a px preset needs none
     # a µm preset converted and saved again stays the same µm preset
-    assert yaml.safe_load(
-        py.save(tmp_path / "again.yaml", hi).read_text()
-    ) == {k: v for k, v in d.items() if k != "provenance"} | {
-        "name": "Fibroblast µm"
-    }
+    assert yaml.safe_load(py.save(tmp_path / "again.yaml", hi).read_text()) == {
+        k: v for k, v in d.items() if k != "provenance"
+    } | {"name": "Fibroblast µm"}
 
 
 def test_px_to_um_export_roundtrip(tmp_path):
@@ -168,10 +163,7 @@ def test_px_to_um_export_roundtrip(tmp_path):
 def test_schema_versions_and_um_errors():
     # version 3 must say its length unit; px in version 3 is read as version 2
     v3px = {**py.to_dict(FIB), "napari_aft_params": 3, "length_unit": "px"}
-    assert (
-        py.from_dict(v3px).params == FIB.params
-        and not py.from_dict(v3px).is_um
-    )
+    assert py.from_dict(v3px).params == FIB.params and not py.from_dict(v3px).is_um
     assert py.to_dict(py.from_dict(v3px))["napari_aft_params"] == 2
     with pytest.raises(ValueError, match="needs length_unit"):
         py.from_dict({**py.to_dict(FIB), "napari_aft_params": 3})

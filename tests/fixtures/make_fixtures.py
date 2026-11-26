@@ -42,9 +42,7 @@ rng = np.random.default_rng(2021)
 def grating(shape, a_deg, period=8.0):
     a = np.radians(a_deg)
     yy, xx = np.mgrid[0 : shape[0], 0 : shape[1]].astype(np.float64)
-    return 100 + 50 * np.cos(
-        2 * np.pi * (xx * np.sin(a) + yy * np.cos(a)) / period
-    )
+    return 100 + 50 * np.cos(2 * np.pi * (xx * np.sin(a) + yy * np.cos(a)) / period)
 
 
 def lines(shape, a_deg, n=120, length=40, sigma=1.2, noise=5.0):
@@ -60,9 +58,7 @@ def lines(shape, a_deg, n=120, length=40, sigma=1.2, noise=5.0):
     return gaussian_filter(im, sigma) * 400 + 20 + rng.normal(0, noise, shape)
 
 
-def run(
-    name, im, ws, overlap, nrad, ithr=0.0, ethr=0.0, mask=None, labels=None
-):
+def run(name, im, ws, overlap, nrad, ithr=0.0, ethr=0.0, mask=None, labels=None):
     x, y, _, _, theta, ecc = AFT_tools.image_local_order(
         im,
         window_size=ws,
@@ -108,9 +104,7 @@ def run(
             ]
         )
     np.savez_compressed(OUT / f"ref_{name}.npz", **out)
-    print(
-        f"{name:12s} grid {theta.shape} valid {np.isfinite(theta).sum():4d} OP {op:.6f}"
-    )
+    print(f"{name:12s} grid {theta.shape} valid {np.isfinite(theta).sum():4d} OP {op:.6f}")
 
 
 run("grating30", grating((160, 160), 30).astype(np.float32), 33, 0.5, 2)
@@ -125,9 +119,7 @@ run(
 )
 run(
     "noise_ws34",
-    (100 + 300 * gaussian_filter(rng.normal(size=(150, 150)), 1.5)).astype(
-        np.float32
-    ),
+    (100 + 300 * gaussian_filter(rng.normal(size=(150, 150)), 1.5)).astype(np.float32),
     34,
     0.5,
     1,

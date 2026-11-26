@@ -63,9 +63,7 @@ BATCH_RULES = [
     ("none: whole field", RULE_NONE),
 ]
 NO_MASK = "none: whole field"  # mask column of an image without a mask
-MASK_TYPE = (
-    "auto"  # labels, or one region if the mask has a single non-zero value
-)
+MASK_TYPE = "auto"  # labels, or one region if the mask has a single non-zero value
 
 
 def _batch_result(r) -> str:
@@ -74,9 +72,7 @@ def _batch_result(r) -> str:
         return f"{r.status}: {r.error}"
     op = r.median_order_parameter
     txt = "OP –" if not np.isfinite(op) else f"OP {op:.3f}"
-    return txt + (
-        f", {int(r.n_cells)} cells" if np.isfinite(r.n_cells) else ""
-    )
+    return txt + (f", {int(r.n_cells)} cells" if np.isfinite(r.n_cells) else "")
 
 
 class BatchSection:
@@ -99,9 +95,7 @@ class BatchSection:
             "Choose the image folder",
             QStyle.StandardPixmap.SP_DirOpenIcon,
         )
-        self.batch_mask_dir = LineEdit(
-            tooltip="Folder of the masks; empty = the image folder"
-        )
+        self.batch_mask_dir = LineEdit(tooltip="Folder of the masks; empty = the image folder")
         self.batch_mask_dir_button = tool_button(
             "Choose…",
             "Choose the mask folder",
@@ -227,9 +221,7 @@ class BatchSection:
         )
 
     def _choose_folder(self, edit, title: str, *_):
-        path = QFileDialog.getExistingDirectory(
-            self.shared.dialog_parent, title, edit.value
-        )
+        path = QFileDialog.getExistingDirectory(self.shared.dialog_parent, title, edit.value)
         if path:
             edit.value = path
 
@@ -276,11 +268,7 @@ class BatchSection:
             done = (
                 {}
                 if summary is None
-                else {
-                    r.image: r
-                    for r in summary.itertuples(index=False)
-                    if r.image
-                }
+                else {r.image: r for r in summary.itertuples(index=False) if r.image}
             )
             for it in pairing.items:
                 if (r := done.get(it.image.name)) is not None:
@@ -296,17 +284,9 @@ class BatchSection:
                         note,
                     )
                 )
-            rows += [
-                ("", m.name, f"unused: {why}")
-                for m, why in pairing.unused_masks
-            ]
-            rows += [
-                (f.name, "", f"ignored: {why}") for f, why in pairing.ignored
-            ]
-            rows += [
-                (f.name, "", f"not read: {why}")
-                for f, why in pairing.unreadable
-            ]
+            rows += [("", m.name, f"unused: {why}") for m, why in pairing.unused_masks]
+            rows += [(f.name, "", f"ignored: {why}") for f, why in pairing.ignored]
+            rows += [(f.name, "", f"not read: {why}") for f, why in pairing.unreadable]
         fill(self.batch_table, rows, tooltips=True)
         self._on_batch_select()
 
@@ -316,9 +296,7 @@ class BatchSection:
             rows = {i.row() for i in self.batch_table.selectedIndexes()}
             row = min(rows) if rows else None
         items = self.batch_pairing.items if self.batch_pairing else []
-        return (
-            items[row] if row is not None and 0 <= row < len(items) else None
-        )
+        return items[row] if row is not None and 0 <= row < len(items) else None
 
     def _on_batch_select(self, *_):
         self.batch_load_button.enabled = self._batch_row_item() is not None
@@ -331,9 +309,7 @@ class BatchSection:
         pairing = self.refresh_batch()
         try:
             if pairing is None:
-                raise ValueError(
-                    self.batch_info.text().removeprefix("Error: ")
-                )
+                raise ValueError(self.batch_info.text().removeprefix("Error: "))
             if not pairing.to_run:
                 raise ValueError("no image to analyse")
             out = check_output(self.batch_output(), pairing)
@@ -364,9 +340,7 @@ class BatchSection:
 
     def open_batch_output(self, *_) -> bool:
         out = self._batch_ctx.get("output")
-        return out is not None and QDesktopServices.openUrl(
-            QUrl.fromLocalFile(str(out))
-        )
+        return out is not None and QDesktopServices.openUrl(QUrl.fromLocalFile(str(out)))
 
     def load_batch_item(self, row: int | None = None):
         """Add the image of a batch row (default: the selected one) and its mask (as labels,
@@ -407,9 +381,7 @@ class BatchSection:
         )
         lab = None
         if labels is not None:
-            self.viewer.add_labels(
-                labels, name=item.mask.stem, opacity=0.3, **yx
-            )
+            self.viewer.add_labels(labels, name=item.mask.stem, opacity=0.3, **yx)
             lab = list(self.viewer.layers)[-1]
         inputs.select_labels(lab)
         self.viewer.layers.selection.active = image

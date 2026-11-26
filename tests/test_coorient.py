@@ -26,18 +26,14 @@ from napari_aft.core.run import iter_run, run
 
 def _noise(shape, seed, sigma=1.5):
     rng = np.random.default_rng(seed)
-    return (100 + 300 * gaussian_filter(rng.normal(size=shape), sigma)).astype(
-        np.float32
-    )
+    return (100 + 300 * gaussian_filter(rng.normal(size=shape), sigma)).astype(np.float32)
 
 
 @pytest.fixture(scope="module")
 def two_channels():
     """Quadrant sample (A) and the same fibres with independent noise (B), plus labels."""
     im, lab = make_sample(256)
-    b = im + np.random.default_rng(7).normal(0, 40, im.shape).astype(
-        np.float32
-    )
+    b = im + np.random.default_rng(7).normal(0, 40, im.shape).astype(np.float32)
     return im, b, lab
 
 
@@ -45,9 +41,7 @@ def test_identical_channels_agree_exactly(two_channels):
     im, _, lab = two_channels
     r = run(im, lab, AFTParams(33, erosion_px=4), n_null=3, image_b=im)
     c = r.cells
-    assert (c.agreement_cos2d == 1).all() and (
-        c.median_abs_diff_deg == 0
-    ).all()
+    assert (c.agreement_cos2d == 1).all() and (c.median_abs_diff_deg == 0).all()
     assert list(c.n_coorient_windows) == list(c.n_valid_windows)
     assert (r.windows.angle_diff_deg == 0).all()
     assert (r.windows.cos2_angle_diff == 1).all()
@@ -108,9 +102,7 @@ def test_nan_windows_and_empty_cells(two_channels):
     lab = lab.astype(np.int32)
     lab[100:104, 100:104] = 9  # smaller than a window: no window centre in it
     b = b.copy()
-    b[:140, :140] = (
-        0  # B's windows of cell 1 are below the intensity threshold
-    )
+    b[:140, :140] = 0  # B's windows of cell 1 are below the intensity threshold
     p = AFTParams(33, intensity_thresh=1.0, eccentricity_thresh=0.05)
     r = run(im, lab, p, n_null=3, image_b=b)
     c = r.cells.set_index("label")
@@ -144,12 +136,8 @@ def _per_label_rows(rpos, cpos, th, thB, labE, ws, b):
                 "blur_sigma": b,
                 "label": int(L),
                 "n": int(m.sum()),
-                "agreement_cos2d": float(np.mean(np.cos(2 * d)))
-                if m.any()
-                else np.nan,
-                "median_abs_diff_deg": float(np.median(ad))
-                if m.any()
-                else np.nan,
+                "agreement_cos2d": float(np.mean(np.cos(2 * d))) if m.any() else np.nan,
+                "median_abs_diff_deg": float(np.median(ad)) if m.any() else np.nan,
             }
         )
     return pd.DataFrame(rows)
@@ -181,9 +169,7 @@ def test_parity_with_per_label_loop(two_channels, params):
     assert len(ref) == 4
     got = run(im, lab, params, image_b=b).cells.set_index("label")
     ref = ref.set_index("label")
-    np.testing.assert_array_equal(
-        got.loc[ref.index, "n_coorient_windows"], ref.n
-    )
+    np.testing.assert_array_equal(got.loc[ref.index, "n_coorient_windows"], ref.n)
     for k in ("agreement_cos2d", "median_abs_diff_deg"):
         np.testing.assert_array_equal(got.loc[ref.index, k], ref[k])
     co = coorientation_table(ra, rb, labE, ref.index.to_numpy())
@@ -206,21 +192,13 @@ def test_permutation_null(two_channels):
     c = r.cells.set_index("label")
     wl = r.eroded[np.ix_(r.result.rpos, r.result.cpos)]
     for L in (1, 2, 3, 4):
-        m = (
-            (wl == L)
-            & np.isfinite(r.result.theta)
-            & np.isfinite(r.result_b.theta)
-        )
+        m = (wl == L) & np.isfinite(r.result.theta) & np.isfinite(r.result_b.theta)
         za = np.mean(np.exp(2j * r.result.theta[m]))
         zb = np.mean(np.exp(2j * r.result_b.theta[m]))
-        assert c.loc[L, "agreement_null"] == pytest.approx(
-            np.real(za * np.conj(zb)), abs=0.05
-        )
+        assert c.loc[L, "agreement_null"] == pytest.approx(np.real(za * np.conj(zb)), abs=0.05)
     assert c.loc[1, "agreement_excess"] < 0.05
     assert c.loc[4, "agreement_excess"] > 0.3
-    np.testing.assert_allclose(
-        c.agreement_excess, c.agreement_cos2d - c.agreement_null
-    )
+    np.testing.assert_allclose(c.agreement_excess, c.agreement_cos2d - c.agreement_null)
     again = run(im, lab, AFTParams(33, erosion_px=4), n_null=50, image_b=b)
     pd.testing.assert_frame_equal(again.cells, r.cells)  # seeded
 

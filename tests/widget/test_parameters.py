@@ -23,9 +23,7 @@ def _pixel_size(layer, um: float | None):
         layer.units = ("µm", "µm")
 
 
-FIB = params_yaml.ParamSet(
-    "Fibroblast actin", AFTParams(49, 0.5, 2, 0, 0, 2.0, 8.0), n_null=20
-)
+FIB = params_yaml.ParamSet("Fibroblast actin", AFTParams(49, 0.5, 2, 0, 0, 2.0, 8.0), n_null=20)
 
 
 V1 = {
@@ -68,9 +66,7 @@ def test_params_and_warnings(make_napari_viewer_proxy, no_companion):
     assert w.params().is_standard and w.window_size.value == 33
 
 
-def test_typed_values_apply_when_entry_is_finished(
-    make_napari_viewer_proxy, no_companion, qtbot
-):
+def test_typed_values_apply_when_entry_is_finished(make_napari_viewer_proxy, no_companion, qtbot):
     """Typing does not change values (no even → odd while typing); Enter applies them."""
     from qtpy.QtCore import Qt
 
@@ -102,23 +98,13 @@ def test_label_rows_only_with_labels(make_napari_viewer_proxy, no_companion):
     assert erosion.isHidden() and not w.erosion.native.isVisibleTo(w)
 
 
-def test_preset_import_export(
-    make_napari_viewer_proxy, no_companion, tmp_path
-):
+def test_preset_import_export(make_napari_viewer_proxy, no_companion, tmp_path):
     v = make_napari_viewer_proxy()
-    v.add_image(
-        np.zeros((64, 64), np.float32), scale=(0.624, 0.624)
-    )  # display scale is ignored
+    v.add_image(np.zeros((64, 64), np.float32), scale=(0.624, 0.624))  # display scale is ignored
     w = AFTWidget(v)
-    f = params_yaml.save(
-        tmp_path / "fib.yaml", FIB, provenance={"image": "ignored"}
-    )
+    f = params_yaml.save(tmp_path / "fib.yaml", FIB, provenance={"image": "ignored"})
     name = w.import_preset(str(f))
-    assert (
-        name == "Fibroblast actin"
-        and name in w.preset.choices
-        and w.preset.value == name
-    )
+    assert name == "Fibroblast actin" and name in w.preset.choices and w.preset.value == name
     assert (w.window_size.value, w.sigma.value, w.erosion.value) == (
         49,
         2.0,
@@ -131,15 +117,10 @@ def test_preset_import_export(
         and d["aft"]["window_size"] == 49
         and d["preprocessing"]["erosion"] == 8
     )
-    assert (
-        "pixel_size_um" not in d
-        and d["napari_aft_params"] == params_yaml.SCHEMA_VERSION
-    )
+    assert "pixel_size_um" not in d and d["napari_aft_params"] == params_yaml.SCHEMA_VERSION
 
 
-def test_preset_import_version1(
-    make_napari_viewer_proxy, no_companion, tmp_path
-):
+def test_preset_import_version1(make_napari_viewer_proxy, no_companion, tmp_path):
     """Old {px, um} presets import through the widget with their px values (µm ignored)."""
     v = make_napari_viewer_proxy()
     v.add_image(np.zeros((64, 64), np.float32), scale=(0.624, 0.624))
@@ -226,9 +207,7 @@ def test_um_preset_converted_per_pixel_size(
     assert w.window_size.value == 51
     out = w.export_preset(str(tmp_path / "mine_um.yaml"), units="um")
     d = yaml.safe_load(out.read_text())
-    assert d["napari_aft_params"] == 3 and d["aft"][
-        "window_size"
-    ] == pytest.approx(51 * 0.624)
+    assert d["napari_aft_params"] == 3 and d["aft"]["window_size"] == pytest.approx(51 * 0.624)
     out = w.export_preset(str(tmp_path / "mine_px.yaml"))
     assert yaml.safe_load(out.read_text())["aft"]["window_size"] == 51
     _pixel_size(image, None)
@@ -245,9 +224,7 @@ def test_export_preset_dialog_offers_um(
         @staticmethod
         def getSaveFileName(parent, title, start, filters, selected):
             seen.append((filters.split(";;"), selected))
-            return str(tmp_path / f"p{len(seen)}.yaml"), filters.split(";;")[
-                -1
-            ]
+            return str(tmp_path / f"p{len(seen)}.yaml"), filters.split(";;")[-1]
 
     monkeypatch.setattr(parameters_section, "QFileDialog", FakeDialog)
     v = make_napari_viewer_proxy()
@@ -266,17 +243,13 @@ def test_export_preset_dialog_offers_um(
     assert d["length_unit"] == "um" and d["aft"]["window_size"] == 6.6
 
 
-def test_preset_out_of_range_not_applied(
-    make_napari_viewer_proxy, no_companion, tmp_path
-):
+def test_preset_out_of_range_not_applied(make_napari_viewer_proxy, no_companion, tmp_path):
     """A preset with a value outside a control's range sets nothing and is not added."""
     v = make_napari_viewer_proxy()
     v.add_image(np.zeros((64, 64), np.float32))
     w = AFTWidget(v)
     before = (w.params(), w.n_null.value, w.preset.choices)
-    f = params_yaml.save(
-        tmp_path / "bad.yaml", params_yaml.ParamSet("Bad", FIB.params, 5000)
-    )
+    f = params_yaml.save(tmp_path / "bad.yaml", params_yaml.ParamSet("Bad", FIB.params, 5000))
     assert w.import_preset(str(f)) is None
     assert (w.params(), w.n_null.value, w.preset.choices) == before
     assert w.preset.value == "Default" and "Bad" not in w.preset.choices

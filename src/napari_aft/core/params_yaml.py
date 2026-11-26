@@ -77,9 +77,7 @@ class ParamSet:
         if not self.is_um:
             return self
         if not um_per_px:
-            raise ValueError(
-                f"preset '{self.name}' gives lengths in µm: it needs a pixel size"
-            )
+            raise ValueError(f"preset '{self.name}' gives lengths in µm: it needs a pixel size")
         c = conversion(self.lengths_um, um_per_px)
         p = replace(
             self.params,
@@ -182,8 +180,7 @@ def _length_unit(d: dict) -> str:
     unit = d.get("length_unit")
     if unit not in (UNIT_PX, UNIT_UM):
         raise ValueError(
-            f"parameter file version {d[SCHEMA_KEY]} needs length_unit: px or um "
-            f"(got {unit!r})"
+            f"parameter file version {d[SCHEMA_KEY]} needs length_unit: px or um (got {unit!r})"
         )
     return unit
 
@@ -192,9 +189,7 @@ def from_dict(d: dict) -> ParamSet:
     """ParamSet from a schema dict (any version up to ``MAX_SCHEMA_VERSION``). A µm preset
     comes back unconverted: ``to_px`` gives its px lengths for an image."""
     if not isinstance(d, dict) or SCHEMA_KEY not in d:
-        raise ValueError(
-            f"not a napari-aft parameter file (missing '{SCHEMA_KEY}')"
-        )
+        raise ValueError(f"not a napari-aft parameter file (missing '{SCHEMA_KEY}')")
     if int(d[SCHEMA_KEY]) > MAX_SCHEMA_VERSION:
         raise ValueError(
             f"parameter file version {d[SCHEMA_KEY]} is newer than {MAX_SCHEMA_VERSION}"
@@ -221,15 +216,9 @@ def from_dict(d: dict) -> ParamSet:
     p = AFTParams(
         window_size=ws + (ws % 2 == 0),
         overlap=float(aft.get("overlap", ref.overlap)),
-        neighbourhood_radius=int(
-            aft.get("neighbourhood_radius", ref.neighbourhood_radius)
-        ),
-        intensity_thresh=float(
-            aft.get("intensity_threshold", ref.intensity_thresh)
-        ),
-        eccentricity_thresh=float(
-            aft.get("eccentricity_threshold", ref.eccentricity_thresh)
-        ),
+        neighbourhood_radius=int(aft.get("neighbourhood_radius", ref.neighbourhood_radius)),
+        intensity_thresh=float(aft.get("intensity_threshold", ref.intensity_thresh)),
+        eccentricity_thresh=float(aft.get("eccentricity_threshold", ref.eccentricity_thresh)),
         blur_sigma=sigma,
         erosion_px=erosion,
     )
@@ -242,9 +231,7 @@ def from_dict(d: dict) -> ParamSet:
     )
 
 
-def save(
-    path: str | Path, ps: ParamSet, provenance: dict | None = None
-) -> Path:
+def save(path: str | Path, ps: ParamSet, provenance: dict | None = None) -> Path:
     import yaml
 
     path = Path(path)

@@ -92,9 +92,7 @@ def check_output(outdir: str | Path, pairing: Pairing) -> Path:
         pairing.image_dir.resolve(),
         pairing.mask_dir.resolve(),
     }:
-        raise ValueError(
-            "choose an output folder other than the image / mask folder"
-        )
+        raise ValueError("choose an output folder other than the image / mask folder")
     return out
 
 
@@ -163,16 +161,13 @@ def iter_analyse(
     size = pixel_size_of(image, um_per_px)
     stem = output_stem(item.image, ch)
     if taken is not None and stem in taken:
-        raise ValueError(
-            f"output name {stem} is already used by {taken[stem]}; rename one"
-        )
+        raise ValueError(f"output name {stem} is already used by {taken[stem]}; rename one")
     labels, kind = None, None
     if item.mask is not None:
         labels, kind = read_mask(item.mask, plane.shape, mask_type)
     if paramset.is_um and not size.known:
         raise ValueError(
-            f"preset '{paramset.name}' gives lengths in µm and the file has no pixel "
-            "size"
+            f"preset '{paramset.name}' gives lengths in µm and the file has no pixel size"
         )
     paramset = paramset.to_px(size.um)
     p = paramset.params
@@ -215,21 +210,15 @@ def iter_analyse(
         "n_cells": len(run.cells) if run.per_cell else np.nan,
         "n_windows": int(run.result.in_mask.sum()),
         "n_valid_windows": run.result.n_valid,
-        "median_order_parameter": order_parameter(
-            run.result.theta, p.neighbourhood_radius
-        )[0],
-        "median_cell_order_parameter": nan_median(
-            run.cells["order_parameter"]
-        ),
+        "median_order_parameter": order_parameter(run.result.theta, p.neighbourhood_radius)[0],
+        "median_cell_order_parameter": nan_median(run.cells["order_parameter"]),
         "output_stem": stem,
         "pixel_size_um": size.um if size.known else np.nan,
         "pixel_size_source": size.source,
     }
     if channel_b is not None:
         row["channel_b"] = ch_b
-        row["median_cell_agreement_cos2d"] = nan_median(
-            run.cells["agreement_cos2d"]
-        )
+        row["median_cell_agreement_cos2d"] = nan_median(run.cells["agreement_cos2d"])
     return row, run, paths
 
 
@@ -255,9 +244,7 @@ def iter_batch(
     out.mkdir(parents=True, exist_ok=True)
     n = max(len(pairing.items), 1)
     rows, stems = [], {}
-    cols = SUMMARY_COLS + (
-        SUMMARY_COLS_COORIENT if channel_b is not None else []
-    )
+    cols = SUMMARY_COLS + (SUMMARY_COLS_COORIENT if channel_b is not None else [])
     summary = pd.DataFrame(columns=cols)
     for k, item in enumerate(pairing.items):
         row = {
@@ -279,9 +266,7 @@ def iter_batch(
                     channel_b,
                     workers,
                 )
-                res, _run, _paths = yield from scaled(
-                    gen, k * UNITS, UNITS - 1, n * UNITS
-                )
+                res, _run, _paths = yield from scaled(gen, k * UNITS, UNITS - 1, n * UNITS)
                 row.update(res, error="")
             except Exception as e:  # noqa: BLE001 - reported per image
                 row.update(status=ERROR, error=str(e) or type(e).__name__)
@@ -292,9 +277,7 @@ def iter_batch(
     return summary
 
 
-def _summary(
-    rows: list[dict], pairing: Pairing, cols: list[str] = SUMMARY_COLS
-) -> pd.DataFrame:
+def _summary(rows: list[dict], pairing: Pairing, cols: list[str] = SUMMARY_COLS) -> pd.DataFrame:
     extra = [
         {"image": "", "mask": m.name, "status": UNUSED, "error": why}
         for m, why in pairing.unused_masks

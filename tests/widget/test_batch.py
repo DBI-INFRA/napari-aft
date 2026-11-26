@@ -39,10 +39,7 @@ def _batch_folder(folder: Path) -> Path:
 
 def _batch_rows(w) -> list[tuple]:
     t = w.batch_table
-    return [
-        tuple(t.item(i, j).text() for j in range(3))
-        for i in range(t.rowCount())
-    ]
+    return [tuple(t.item(i, j).text() for j in range(3)) for i in range(t.rowCount())]
 
 
 def _run_batch(w, qtbot):
@@ -53,9 +50,7 @@ def _run_batch(w, qtbot):
     assert w.last_batch is not None, w.batch_status.text()
 
 
-def test_batch_pairing_preview(
-    make_napari_viewer_proxy, no_companion, tmp_path, monkeypatch
-):
+def test_batch_pairing_preview(make_napari_viewer_proxy, no_companion, tmp_path, monkeypatch):
     v = make_napari_viewer_proxy()
     w = AFTWidget(v)
     assert w.batch_info.text() == "Choose an image folder."
@@ -162,8 +157,7 @@ def test_batch_run_load_and_equivalence(
         got = out / single[kind].name
         assert got.read_text() == single[kind].read_text(), kind
     ya, yb = (
-        yaml.safe_load(f.read_text())
-        for f in (out / single["params"].name, single["params"])
+        yaml.safe_load(f.read_text()) for f in (out / single["params"].name, single["params"])
     )
     assert ya["provenance"].pop("batch")["mask_file"] == "mask_two.tif"
     assert ya == yb

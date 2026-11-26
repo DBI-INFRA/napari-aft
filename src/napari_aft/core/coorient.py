@@ -63,9 +63,7 @@ def angle_difference(theta_a: np.ndarray, theta_b: np.ndarray) -> np.ndarray:
     return np.angle(np.exp(2j * d)) / 2
 
 
-def agreement(
-    theta_a: np.ndarray, theta_b: np.ndarray
-) -> tuple[int, float, float]:
+def agreement(theta_a: np.ndarray, theta_b: np.ndarray) -> tuple[int, float, float]:
     """(n, mean cos 2(θA − θB), median |axial difference| in degrees) over the windows where
     both angles are finite, exactly as ``cross_channel_agreement.py``; (0, NaN, NaN) if none."""
     a, b = np.asarray(theta_a, float), np.asarray(theta_b, float)
@@ -92,14 +90,7 @@ def agreement_null(
     if n_null <= 0 or m.sum() <= 1:
         return np.nan
     a, b = a[m], b[m]
-    return float(
-        np.median(
-            [
-                np.mean(np.cos(2 * (a - rng.permutation(b))))
-                for _ in range(n_null)
-            ]
-        )
-    )
+    return float(np.median([np.mean(np.cos(2 * (a - rng.permutation(b)))) for _ in range(n_null)]))
 
 
 def coorientation_table(
@@ -133,9 +124,7 @@ def coorientation_table(
             "median_abs_diff_deg": med,
         }
         if n_null > 0:
-            row["agreement_null"] = (
-                agreement_null(ta, tb, n_null, rng) if n > 1 else np.nan
-            )
+            row["agreement_null"] = agreement_null(ta, tb, n_null, rng) if n > 1 else np.nan
             row["agreement_excess"] = cos2d - row["agreement_null"]
         rows.append(row)
     cols = ["label", *CELL_COLS, *(NULL_COLS if n_null > 0 else [])]

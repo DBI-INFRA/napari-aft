@@ -58,8 +58,7 @@ def remove_ours(viewer, name: str):
     for lyr in [
         lyr
         for lyr in viewer.layers
-        if re.fullmatch(rf"{re.escape(name)}( \[\d+\])?", lyr.name)
-        and is_ours(lyr)
+        if re.fullmatch(rf"{re.escape(name)}( \[\d+\])?", lyr.name) and is_ours(lyr)
     ]:
         viewer.layers.remove(lyr)
 
@@ -137,9 +136,7 @@ def op_colormap(
         strict=True,
     ):
         if np.isfinite(op):
-            colors[int(L)] = cm.map(
-                np.clip([(op - clim[0]) / (clim[1] - clim[0])], 0, 1)
-            )[0]
+            colors[int(L)] = cm.map(np.clip([(op - clim[0]) / (clim[1] - clim[0])], 0, 1))[0]
         else:
             colors[int(L)] = np.asarray(NAN_RGBA)
     return DirectLabelColormap(color_dict=colors)
@@ -184,11 +181,7 @@ def recolour_vectors(viewer, mode: str):
     from napari.layers import Vectors
 
     for lyr in viewer.layers:
-        if (
-            isinstance(lyr, Vectors)
-            and is_ours(lyr)
-            and "vector_colour" in lyr.metadata
-        ):
+        if isinstance(lyr, Vectors) and is_ours(lyr) and "vector_colour" in lyr.metadata:
             set_vector_colour(lyr, mode)
 
 
@@ -315,9 +308,7 @@ def scale_shapes(box: tuple[int, int, int, int], p):
     rpos, cpos = window_grid((box[1] - box[0], box[3] - box[2]), p)
     if len(rpos) == 0 or len(cpos) == 0:
         return [], []
-    c = np.array(
-        [box[0] + rpos[len(rpos) // 2], box[2] + cpos[len(cpos) // 2]], float
-    )
+    c = np.array([box[0] + rpos[len(rpos) // 2], box[2] + cpos[len(cpos) // 2]], float)
 
     def rect(half):
         lo, hi = c - half - 0.5, c + half + 0.5  # pixel edges
@@ -397,15 +388,12 @@ def update_preview_layers(
         if "scale" in layers:
             shp = layers["scale"]
             moved = len(shp.data) != len(rects) or any(
-                not np.array_equal(a, b)
-                for a, b in zip(shp.data, rects, strict=True)
+                not np.array_equal(a, b) for a, b in zip(shp.data, rects, strict=True)
             )
             if moved:
                 shp.data = []  # replace all shapes (their count can change)
                 if rects:
-                    shp.add_rectangles(
-                        rects, edge_color=edge, face_color="transparent"
-                    )
+                    shp.add_rectangles(rects, edge_color=edge, face_color="transparent")
             if list(shp.features.get("what", [])) != what:
                 shp.features = {"what": what}
             if moved or np.any(shp.edge_width != width):

@@ -54,12 +54,8 @@ class AFTRun:
     result: AFTResult
     cells: pd.DataFrame
     windows: pd.DataFrame
-    local_order: (
-        np.ndarray
-    )  # (nr, nc) per-window local OP (same-cell neighbours only)
-    labels: np.ndarray | None = (
-        None  # analysed labels (border cells removed if requested)
-    )
+    local_order: np.ndarray  # (nr, nc) per-window local OP (same-cell neighbours only)
+    labels: np.ndarray | None = None  # analysed labels (border cells removed if requested)
     eroded: np.ndarray | None = None
     info: dict = field(default_factory=dict)
     # second channel on the same grid (co-orientation; not in standard AFT), else None
@@ -176,21 +172,15 @@ def iter_run(
     if image_b is not None:
         image_b = np.asarray(image_b)
         if image_b.shape != image.shape:
-            raise ValueError(
-                f"second channel {image_b.shape} != image {image.shape}"
-            )
+            raise ValueError(f"second channel {image_b.shape} != image {image.shape}")
         n = 2
     labE = None
     if labels is not None:
         if np.shape(labels) != image.shape:
-            raise ValueError(
-                f"labels {np.shape(labels)} != image {image.shape}"
-            )
+            raise ValueError(f"labels {np.shape(labels)} != image {image.shape}")
         labels, shape, labE = prepare_labels(labels, params, exclude_border)
     mask = None if labE is None else labE > 0
-    res = yield from _part(
-        iter_aft_local_order(image, params, mask, workers=workers), 0, n
-    )
+    res = yield from _part(iter_aft_local_order(image, params, mask, workers=workers), 0, n)
     if labE is not None:
         cells = cell_table(res, labels, labE, shape, n_null, seed)
     else:
@@ -204,18 +194,12 @@ def iter_run(
             1,
             n,
         )
-        co = coorientation_table(
-            res, res_b, labE, cells["label"].to_numpy(), n_null, seed
-        )
-        cells = cells.assign(
-            **{k: co[k].to_numpy() for k in co.columns if k != "label"}
-        )
+        co = coorientation_table(res, res_b, labE, cells["label"].to_numpy(), n_null, seed)
+        cells = cells.assign(**{k: co[k].to_numpy() for k in co.columns if k != "label"})
         # windows_table rows: the in-mask windows in row-major order
         win = windows_columns(res, res_b, *np.nonzero(res.in_mask))
         windows = windows.assign(**{k: win[k].to_numpy() for k in win})
-    return AFTRun(
-        params, res, cells, windows, local, labels, labE, result_b=res_b
-    )
+    return AFTRun(params, res, cells, windows, local, labels, labE, result_b=res_b)
 
 
 def run(image, labels=None, params: AFTParams | None = None, **kw) -> AFTRun:
@@ -302,9 +286,7 @@ def run_crop(
     box = snap_box(image.shape, box, params, max_px)
     p = params
     sig = p.blur_sigma if p.blur_sigma > 0 else 0.0
-    outer, inner = _pad(
-        box, image.shape, int(4.0 * sig + 0.5) + 1 if sig else 0
-    )
+    outer, inner = _pad(box, image.shape, int(4.0 * sig + 0.5) + 1 if sig else 0)
     crop = preprocess(np.asarray(image[outer]), sig)[inner]
     eroded = None
     if labels is not None:

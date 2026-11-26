@@ -48,17 +48,13 @@ class AFTWidget(QWidget):
         # viewer-level connections, dropped on close (see disconnect_viewer)
         self._connections = Connections()
         self._docked = False
-        self.destroyed.connect(
-            partial(Connections.disconnect_all, self._connections)
-        )
+        self.destroyed.connect(partial(Connections.disconnect_all, self._connections))
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         self.scroll_area = QScrollArea()
         self.scroll_area.setWidgetResizable(True)
-        self.scroll_area.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         content = QWidget()
         layout = QVBoxLayout(content)
@@ -114,9 +110,7 @@ class AFTWidget(QWidget):
         for section in self.__dict__.get("_sections", ()):
             if name in vars(section) or hasattr(type(section), name):
                 return getattr(section, name)
-        raise AttributeError(
-            f"{type(self).__name__!r} object has no attribute {name!r}"
-        )
+        raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
 
     # -- viewer connections -------------------------------------------------------------------
     def disconnect_viewer(self):

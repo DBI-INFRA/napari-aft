@@ -56,9 +56,7 @@ def test_layer_scale_and_length_units():
     s = px.from_layer(L((1, 0.124, 0.124), ("um", "um", "um")))
     assert s.um == pytest.approx(0.124) and s.source == px.LAYER
     assert px.from_layer(L((124, 124), "nm")).um == pytest.approx(0.124)
-    assert px.from_layer(L((2e-7, 2e-7), ("meter",) * 2)).um == pytest.approx(
-        0.2
-    )
+    assert px.from_layer(L((2e-7, 2e-7), ("meter",) * 2)).um == pytest.approx(0.2)
     aniso = px.from_layer(L((0.2, 0.1), ("µm", "µm")))
     assert aniso.um == pytest.approx(0.15) and "anisotropic" in aniso.detail
 
@@ -126,12 +124,8 @@ def test_file_metadata_imagej_ome_and_uncalibrated(tmp_path):
         resolution=(2e4, 2e4),
         resolutionunit="CENTIMETER",
     )
-    tifffile.imwrite(
-        tmp_path / "ij_px.tif", np.zeros((8, 8), np.uint8), imagej=True
-    )
-    imsave(
-        tmp_path / "a.png", np.zeros((8, 8), np.uint8), check_contrast=False
-    )
+    tifffile.imwrite(tmp_path / "ij_px.tif", np.zeros((8, 8), np.uint8), imagej=True)
+    imsave(tmp_path / "a.png", np.zeros((8, 8), np.uint8), check_contrast=False)
     for name in ("plain.tif", "dpi.tif", "cm.tif", "ij_px.tif", "a.png"):
         s = px.from_file(tmp_path / name)
         assert not s.known and s.detail == f"{name} has no pixel size", name
@@ -160,15 +154,11 @@ def test_um_to_px_rules():
         51,
     ]
     assert px.window_px(1.0, 0.624) == px.MIN_WINDOW  # 1.6 px -> at least 5
-    assert (
-        px.window_px(1.0, 1.0, minimum=6) == 7
-    )  # an even minimum is made odd
+    assert px.window_px(1.0, 1.0, minimum=6) == 7  # an even minimum is made odd
     assert px.erosion_px(1.0, 0.124) == 8 and px.erosion_px(1.0, 0.624) == 2
     assert px.erosion_px(2.5, 1.0) == 3 and px.erosion_px(0.0, 0.3) == 0
     assert px.sigma_px(0.25, 0.124) == 2.02 and px.sigma_px(0.25, 0.624) == 0.4
-    um = px.lengths_um(
-        AFTParams(49, 0.5, 2, blur_sigma=2.0, erosion_px=8.0), 0.1
-    )
+    um = px.lengths_um(AFTParams(49, 0.5, 2, blur_sigma=2.0, erosion_px=8.0), 0.1)
     assert um["window_size_um"] == pytest.approx(4.9)
     assert um["step_um"] == pytest.approx(2.4)
     assert um["neighbourhood_extent_um"] == pytest.approx(5 * 2.4)

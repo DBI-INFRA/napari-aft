@@ -41,9 +41,7 @@ from pathlib import Path
 
 MANUAL, LAYER, FILE, NONE = "manual", "layer", "file metadata", "none"
 MIN_WINDOW = 5  # smallest window size (px) of the widget and of µm presets
-ANISOTROPY = (
-    0.01  # y / x pixel sizes differing by more are reported as anisotropic
-)
+ANISOTROPY = 0.01  # y / x pixel sizes differing by more are reported as anisotropic
 # length unit (lower case, as written by napari / pint, ImageJ, OME) -> µm
 UNIT_UM = {
     "m": 1e6,
@@ -89,9 +87,7 @@ class PixelSize:
     def describe(self) -> str:
         """``0.124 µm/px (layer: scale in micrometer)``, or ``none: lengths in px only``."""
         if not self.known:
-            return "none: lengths in px only" + (
-                f" ({self.detail})" if self.detail else ""
-            )
+            return "none: lengths in px only" + (f" ({self.detail})" if self.detail else "")
         where = f"{self.source}: {self.detail}" if self.detail else self.source
         return f"{self.um:.4g} µm/px ({where})"
 
@@ -158,9 +154,7 @@ def quiet_bioio():
     log.setLevel(logging.ERROR)
     try:
         with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore", message="Could not parse tiff pixel size"
-            )
+            warnings.filterwarnings("ignore", message="Could not parse tiff pixel size")
             yield
     finally:
         log.setLevel(level)
@@ -235,9 +229,7 @@ def _from_file_cached(path: str, _mtime: float) -> PixelSize:
         image = open_image(path)
     except Exception as e:  # noqa: BLE001 - unreadable: no pixel size
         return PixelSize(detail=f"{name}: {e}".split("\n")[0][:200])
-    return from_bioimage(image, name) or PixelSize(
-        detail=f"{name} has no pixel size"
-    )
+    return from_bioimage(image, name) or PixelSize(detail=f"{name} has no pixel size")
 
 
 def _from_metadata(md) -> PixelSize | None:
@@ -256,9 +248,7 @@ def _from_metadata(md) -> PixelSize | None:
 def from_layer(layer) -> PixelSize:
     """Detected pixel size of a napari layer (or anything with the same attributes): layer
     scale + units, else a reader object in its metadata, else its source file, else none."""
-    hit = from_layer_units(layer) or _from_metadata(
-        getattr(layer, "metadata", None)
-    )
+    hit = from_layer_units(layer) or _from_metadata(getattr(layer, "metadata", None))
     if hit is not None:
         return hit
     path = getattr(getattr(layer, "source", None), "path", None)

@@ -104,16 +104,10 @@ class ThetaCache:
             and np.array_equal(image, self.image)
             and (
                 (mask is None and self.mask is None)
-                or (
-                    mask is not None
-                    and self.mask is not None
-                    and np.array_equal(mask, self.mask)
-                )
+                or (mask is not None and self.mask is not None and np.array_equal(mask, self.mask))
             )
         )
-        if (
-            not same
-        ):  # copies: the caller's arrays may be edited in place later
+        if not same:  # copies: the caller's arrays may be edited in place later
             self._grids.clear()
             self._pre.clear()
             self.image = np.array(image)
@@ -183,9 +177,7 @@ def _orders(
         }
         if n_null > 0:
             row["order_null"] = (
-                order_null(th, n, n_null, rng)
-                if row["n_valid_windows"] > 1
-                else np.nan
+                order_null(th, n, n_null, rng) if row["n_valid_windows"] > 1 else np.nan
             )
             row["order_excess"] = op - row["order_null"]
         rows.append(row)
@@ -206,26 +198,20 @@ def scan_rows(
     rng = rng if rng is not None else np.random.default_rng(0)
     p = res.params
     if eroded is None:
-        return _orders(
-            res.theta, 0, int(res.in_mask.sum()), p, radii, n_null, rng
-        )
+        return _orders(res.theta, 0, int(res.in_mask.sum()), p, radii, n_null, rng)
     wlab = eroded[np.ix_(res.rpos, res.cpos)]
     rows = []
     for L in cells:
         inc_full = wlab == L
         if not inc_full.any():
-            rows += _orders(
-                np.full((0, 0), np.nan), int(L), 0, p, radii, n_null, rng
-            )
+            rows += _orders(np.full((0, 0), np.nan), int(L), 0, p, radii, n_null, rng)
             continue
 
         def crop(n, inc_full=inc_full):
             sl = _cell_crop(inc_full, n)
             return np.where(inc_full[sl], res.theta[sl], np.nan)
 
-        rows += _orders(
-            None, int(L), int(inc_full.sum()), p, radii, n_null, rng, crop
-        )
+        rows += _orders(None, int(L), int(inc_full.sum()), p, radii, n_null, rng, crop)
     return rows
 
 
@@ -258,9 +244,7 @@ def iter_scan(
     eroded = cells = None
     if labels is not None:
         if np.shape(labels) != image.shape:
-            raise ValueError(
-                f"labels {np.shape(labels)} != image {image.shape}"
-            )
+            raise ValueError(f"labels {np.shape(labels)} != image {image.shape}")
         _, shape, eroded = prepare_labels(labels, params, exclude_border)
         cells = shape["label"].to_numpy()
     mask = None if eroded is None else eroded > 0
@@ -272,9 +256,7 @@ def iter_scan(
     total = len(windows) * UNITS
     rows = []
     for k, ws in enumerate(windows):
-        res = yield from scaled(
-            cache.iter_get(ws, params.blur_sigma), k * UNITS, UNITS - 1, total
-        )
+        res = yield from scaled(cache.iter_get(ws, params.blur_sigma), k * UNITS, UNITS - 1, total)
         rows += scan_rows(res, radii, eroded, cells, n_null, rng)
         yield (k + 1) * UNITS, total
     return pd.DataFrame(rows, columns=SCAN_COLS)
@@ -303,7 +285,5 @@ def scan_matrix(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(window sizes, radii, values[window, radius]) of a one-row-per-(window, radius)
     table."""
-    m = summary.pivot(
-        index="window_size", columns="neighbourhood_radius", values=value
-    )
+    m = summary.pivot(index="window_size", columns="neighbourhood_radius", values=value)
     return m.index.to_numpy(), m.columns.to_numpy(), m.to_numpy(float)

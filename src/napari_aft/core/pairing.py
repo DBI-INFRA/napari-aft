@@ -35,9 +35,7 @@ from .reading import image_extensions, is_image_name
 
 MASK_PREFIX = "mask_"
 CP_MASK = re.compile(r"^(?P<image>.+)_cp_masks(?:_(?P<n>\d+))?$")
-SIDE_OUTPUT = re.compile(
-    r"_(?:cp_outlines(?:_\d+)?|cp_output|outlines|flows)$"
-)
+SIDE_OUTPUT = re.compile(r"_(?:cp_outlines(?:_\d+)?|cp_output|outlines|flows)$")
 
 RULE_AUTO, RULE_PREFIX, RULE_CELLPOSE, RULE_SAME, RULE_NONE = (
     "auto",
@@ -48,8 +46,7 @@ RULE_AUTO, RULE_PREFIX, RULE_CELLPOSE, RULE_SAME, RULE_NONE = (
 )
 # rule -> the names it pairs, for ``name.tif``
 RULES = {
-    RULE_AUTO: "mask_name.*, else name_cp_masks[_NNN].*, else name.* "
-    "in a separate mask folder",
+    RULE_AUTO: "mask_name.*, else name_cp_masks[_NNN].*, else name.* in a separate mask folder",
     RULE_PREFIX: "mask_name.*",
     RULE_CELLPOSE: "name_cp_masks.* or name_cp_masks_NNN.* (Cellpose; highest NNN)",
     RULE_SAME: "name.* in a separate mask folder",
@@ -60,9 +57,7 @@ AUTO_ORDER = (RULE_PREFIX, RULE_CELLPOSE, RULE_SAME)
 
 def natural_key(name: str) -> list:
     """Sort key: digit runs as numbers (``img2`` before ``img10``)."""
-    return [
-        int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", name)
-    ]
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", name)]
 
 
 def scan_folder(
@@ -92,9 +87,7 @@ def base_name(name: str, exts: tuple[str, ...]) -> str:
     """``name`` without its reader extension from ``exts`` (longest first), e.g. ``a`` for
     ``a.ome.tif``; without the last suffix if none matches."""
     low = name.lower()
-    return next(
-        (name[: -len(e)] for e in exts if low.endswith(e)), Path(name).stem
-    )
+    return next((name[: -len(e)] for e in exts if low.endswith(e)), Path(name).stem)
 
 
 def mask_kind(stem: str) -> str | None:
@@ -167,9 +160,7 @@ def pair_folder(
     """Pair the images of ``image_dir`` with masks from ``mask_dir`` (None = the image folder)
     by ``rule`` (see the module docstring)."""
     if rule not in RULES:
-        raise ValueError(
-            f"unknown pairing rule {rule!r}; one of {list(RULES)}"
-        )
+        raise ValueError(f"unknown pairing rule {rule!r}; one of {list(RULES)}")
     image_dir = Path(image_dir)
     mask_dir = Path(mask_dir) if mask_dir else image_dir
     files, unreadable = scan_folder(image_dir)
@@ -194,9 +185,7 @@ def pair_folder(
         masks = [f for f in mask_files if mask_kind(f.stem) != "side"]
         unreadable += other
     # candidates per image stem and rule
-    found: dict[str, dict[str, list[Path]]] = defaultdict(
-        lambda: defaultdict(list)
-    )
+    found: dict[str, dict[str, list[Path]]] = defaultdict(lambda: defaultdict(list))
     for m in masks:
         kind = mask_kind(m.stem)
         base = base_name(m.name, exts)
@@ -207,9 +196,7 @@ def pair_folder(
         if separate:
             found[RULE_SAME][base].append(m)
     # names an image matches by; a mask has one name per rule, so it is found once
-    keys = {
-        f: dict.fromkeys((base_name(f.name, exts), f.stem)) for f in images
-    }
+    keys = {f: dict.fromkeys((base_name(f.name, exts), f.stem)) for f in images}
     stems = defaultdict(list)
     for f in images:
         for k in keys[f]:
@@ -243,9 +230,7 @@ def pair_folder(
                         superseded[m] = "superseded by a higher _cp_masks_NNN"
                 cands = [m for m in cands if n[m] == top]
             if len(cands) > 1:
-                item.skip = "several masks: " + ", ".join(
-                    m.name for m in cands
-                )
+                item.skip = "several masks: " + ", ".join(m.name for m in cands)
                 used.update(cands)
             else:
                 item.mask, item.rule = cands[0], r

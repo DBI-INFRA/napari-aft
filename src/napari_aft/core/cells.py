@@ -82,15 +82,10 @@ def label_shape(labels: np.ndarray) -> pd.DataFrame:
                 "centroid_x_px": cx,
                 "centroid_y_px": cy,
                 "touches_border": int(
-                    x.min() == 0
-                    or y.min() == 0
-                    or x.max() == W - 1
-                    or y.max() == H - 1
+                    x.min() == 0 or y.min() == 0 or x.max() == W - 1 or y.max() == H - 1
                 ),
                 "cell_long_axis_deg": float(np.degrees(axis)),
-                "cell_aspect_ratio": float(np.sqrt(l1 / l2))
-                if l2 > 0
-                else np.inf,
+                "cell_aspect_ratio": float(np.sqrt(l1 / l2)) if l2 > 0 else np.inf,
             }
         )
     cols = [
@@ -105,9 +100,7 @@ def label_shape(labels: np.ndarray) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=cols)
 
 
-def prepare_labels(
-    labels: np.ndarray, params: AFTParams, exclude_border: bool = False
-):
+def prepare_labels(labels: np.ndarray, params: AFTParams, exclude_border: bool = False):
     """(labels, shape table, eroded labels) as used by ``per_cell_aft``: shape from the
     un-eroded labels, border cells optionally dropped, then per-label erosion."""
     labels = np.asarray(labels).astype(np.int32)
@@ -205,9 +198,7 @@ def cell_table(
             "order_parameter_mean": opm,
         }
         if n_null > 0:
-            row["order_null"] = (
-                order_null(th, n, n_null, rng) if nvalid > 1 else np.nan
-            )
+            row["order_null"] = order_null(th, n, n_null, rng) if nvalid > 1 else np.nan
             row["order_excess"] = op - row["order_null"]
         row.update(
             director_angle_deg=dirn,
@@ -222,9 +213,7 @@ def cell_table(
             cell_long_axis_deg=g.cell_long_axis_deg,
             cell_aspect_ratio=g.cell_aspect_ratio,
             director_vs_long_axis_cos2dtheta=(
-                float(np.cos(2 * (np.radians(dirn) - ax)))
-                if nvalid
-                else np.nan
+                float(np.cos(2 * (np.radians(dirn) - ax))) if nvalid else np.nan
             ),
             mean_window_vs_long_axis_cos2dtheta=(
                 float(np.mean(np.cos(2 * (fin - ax)))) if nvalid else np.nan
@@ -265,9 +254,7 @@ def per_cell_aft(
     (``scipy.fft``; -1 = all cores).
     """
     if np.shape(labels) != np.shape(image):
-        raise ValueError(
-            f"labels {np.shape(labels)} != image {np.shape(image)}"
-        )
+        raise ValueError(f"labels {np.shape(labels)} != image {np.shape(image)}")
     labels, shape, labE = prepare_labels(labels, params, exclude_border)
     res = aft_local_order(
         image,
@@ -281,15 +268,11 @@ def per_cell_aft(
     return (df, res, labE) if return_result else df
 
 
-def field_table(
-    res: AFTResult, n_null: int = 0, seed: int = 0
-) -> pd.DataFrame:
+def field_table(res: AFTResult, n_null: int = 0, seed: int = 0) -> pd.DataFrame:
     """One-row table for a whole-field run (label 0 = the whole image): same columns as
     ``cell_table``; the shape columns are NaN."""
     # cell_table reads the labels at the window centres only, so label the window grid
-    grid = replace(
-        res, rpos=np.arange(len(res.rpos)), cpos=np.arange(len(res.cpos))
-    )
+    grid = replace(res, rpos=np.arange(len(res.rpos)), cpos=np.arange(len(res.cpos)))
     ones = np.ones((len(res.rpos) + 1, len(res.cpos) + 1), np.int32)
     shape = pd.DataFrame(
         [
@@ -310,14 +293,10 @@ def field_table(
     return df
 
 
-def windows_table(
-    res: AFTResult, labels: np.ndarray | None = None
-) -> pd.DataFrame:
+def windows_table(res: AFTResult, labels: np.ndarray | None = None) -> pd.DataFrame:
     """One row per window: label, row, col, x, y, theta_rad, theta_deg, eccentricity,
     window_mean."""
-    I, J = np.meshgrid(
-        np.arange(len(res.rpos)), np.arange(len(res.cpos)), indexing="ij"
-    )
+    I, J = np.meshgrid(np.arange(len(res.rpos)), np.arange(len(res.cpos)), indexing="ij")
     x = res.cpos[J.ravel()]
     y = res.rpos[I.ravel()]
     df = pd.DataFrame(
@@ -354,9 +333,7 @@ def local_order_grid(
     for L in np.unique(wl[wl > 0]):
         inc = wl == L
         sl = _cell_crop(inc, n)
-        loc = order_parameter(
-            np.where(inc[sl], res.theta[sl], np.nan), n, return_map=True
-        )[3]
+        loc = order_parameter(np.where(inc[sl], res.theta[sl], np.nan), n, return_map=True)[3]
         sub = out[sl]
         sub[inc[sl]] = loc[inc[sl]]
     return out

@@ -9,9 +9,7 @@ import numpy as np
 
 def yx_transform(layer) -> tuple[np.ndarray, np.ndarray]:
     """(scale, translate) of the last two axes of a layer."""
-    return np.asarray(layer.scale[-2:], float), np.asarray(
-        layer.translate[-2:], float
-    )
+    return np.asarray(layer.scale[-2:], float), np.asarray(layer.translate[-2:], float)
 
 
 def camera_canvas(viewer):
@@ -51,9 +49,7 @@ def focus_cell(
     if sl is None:
         return False
     scale, translate = (
-        yx_transform(image_layer)
-        if image_layer is not None
-        else (np.ones(2), np.zeros(2))
+        yx_transform(image_layer) if image_layer is not None else (np.ones(2), np.zeros(2))
     )
     lo = np.array([sl[0].start, sl[1].start], float)
     hi = np.array([sl[0].stop, sl[1].stop], float)

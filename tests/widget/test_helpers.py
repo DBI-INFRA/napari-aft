@@ -48,9 +48,7 @@ def test_connections_and_layer_events(make_napari_viewer_proxy):
     v = make_napari_viewer_proxy()
     a = v.add_image(np.zeros((4, 4)))
     b = v.add_image(np.zeros((4, 4)))
-    follow = LayerEvents(
-        lambda *_: calls.append("x"), "scale", "no_such_event"
-    )
+    follow = LayerEvents(lambda *_: calls.append("x"), "scale", "no_such_event")
     follow.follow(a)
     a.scale = (2, 2)
     follow.follow(b)
@@ -62,9 +60,7 @@ def test_connections_and_layer_events(make_napari_viewer_proxy):
 
 
 def test_tables(qtbot):
-    t = make_table(
-        [("A", "a"), ("B", "")], [Stretch, Stretch], (10, 20), "tip"
-    )
+    t = make_table([("A", "a"), ("B", "")], [Stretch, Stretch], (10, 20), "tip")
     qtbot.addWidget(t)
     fill(t, [("1", "2"), ("3", "4")], tooltips=True)
     assert t.rowCount() == 2 and t.item(1, 0).toolTip() == "3"

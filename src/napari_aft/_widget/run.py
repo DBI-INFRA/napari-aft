@@ -36,9 +36,7 @@ def _header(cols: dict) -> list[tuple[str, str]]:
 
 def _cell_text(v) -> str:
     """A results-table value: 3 decimals, integers as such, blank if missing or NaN."""
-    if v is None or (
-        isinstance(v, float | np.floating) and not np.isfinite(v)
-    ):
+    if v is None or (isinstance(v, float | np.floating) and not np.isfinite(v)):
         return ""
     if isinstance(v, float | np.floating):
         return f"{v:.3f}"
@@ -70,8 +68,7 @@ class RunSection:
         self.export_button = PushButton(
             text="Export results…",
             enabled=False,
-            tooltip="<image>_AFT_cells.csv (all columns), _AFT_windows.csv, "
-            "_AFT_params.yaml",
+            tooltip="<image>_AFT_cells.csv (all columns), _AFT_windows.csv, _AFT_params.yaml",
         )
         self.export_status = info_label()
         self.run_task = BackgroundTask(
@@ -173,12 +170,9 @@ class RunSection:
         df = run.cells
         set_header(self.table, _header(TABLE_COLS))
         columns = [
-            df[col].to_numpy() if col in df.columns else [None] * len(df)
-            for col in TABLE_COLS
+            df[col].to_numpy() if col in df.columns else [None] * len(df) for col in TABLE_COLS
         ]
-        rows = [
-            [_cell_text(v) for v in row] for row in zip(*columns, strict=True)
-        ]
+        rows = [[_cell_text(v) for v in row] for row in zip(*columns, strict=True)]
         fill(self.table, rows, align=RIGHT)
 
     def _on_table_click(self, row: int, _col: int = 0):
@@ -186,9 +180,7 @@ class RunSection:
         if run is None or not run.per_cell:
             return
         label = int(run.cells["label"].iloc[row])
-        focus_cell(
-            self.viewer, run.labels, label, self._run_ctx.get("image_layer")
-        )
+        focus_cell(self.viewer, run.labels, label, self._run_ctx.get("image_layer"))
 
     def export(self, outdir: str | None = None) -> dict | None:
         """Write <image>_AFT_cells.csv, <image>_AFT_windows.csv, <image>_AFT_params.yaml

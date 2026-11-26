@@ -151,9 +151,7 @@ def test_cell_at_grid_edge_is_nan():
     lab[:30, :] = 1  # only first grid row -> no OP centre
     lab[60:140, 60:140] = 2
     df = per_cell_aft(im, lab, AFTParams(33, 0.5, 2)).set_index("label")
-    assert df.loc[1, "n_windows"] > 0 and np.isnan(
-        df.loc[1, "order_parameter"]
-    )
+    assert df.loc[1, "n_windows"] > 0 and np.isnan(df.loc[1, "order_parameter"])
     assert df.loc[2, "order_parameter"] > 0.99
 
 
@@ -195,10 +193,7 @@ def test_per_cell_columns_and_values():
     assert list(df.columns) == cols
     d = df.set_index("label")
     for L, a in QUADRANT_ANGLES.items():
-        assert (
-            abs(d.loc[L, "director_angle_deg"] - (28.5 if a == 30 else a))
-            < 0.5
-        )
+        assert abs(d.loc[L, "director_angle_deg"] - (28.5 if a == 30 else a)) < 0.5
         assert d.loc[L, "order_parameter"] > 0.99
     # a uniform grating is unchanged by permutation: null ~ OP, excess ~ 0
     assert np.allclose(d.order_excess, d.order_parameter - d.order_null)
@@ -231,10 +226,7 @@ def test_exclude_border_and_shape():
     lab[40:60, 30:80] = 2
     s = label_shape(lab).set_index("label")
     assert s.loc[1, "touches_border"] == 1 and s.loc[2, "touches_border"] == 0
-    assert (
-        abs(s.loc[2, "cell_long_axis_deg"]) < 1e-9
-        and s.loc[2, "cell_aspect_ratio"] > 2
-    )
+    assert abs(s.loc[2, "cell_long_axis_deg"]) < 1e-9 and s.loc[2, "cell_aspect_ratio"] > 2
     df = per_cell_aft(
         np.random.default_rng(0).random((100, 100)),
         lab,
@@ -250,9 +242,7 @@ def test_all_cells_excluded_keeps_columns(n_null):
     lab = np.zeros((100, 100), np.int32)
     lab[0:20, 10:30] = 1  # touches the border
     full = per_cell_aft(im, lab, AFTParams(15), n_null=n_null)
-    empty = per_cell_aft(
-        im, lab, AFTParams(15), n_null=n_null, exclude_border=True
-    )
+    empty = per_cell_aft(im, lab, AFTParams(15), n_null=n_null, exclude_border=True)
     assert empty.empty and list(empty.columns) == list(full.columns)
     assert run(im, lab, AFTParams(15), exclude_border=True).cells.empty
 
@@ -260,9 +250,7 @@ def test_all_cells_excluded_keeps_columns(n_null):
 def test_progress_and_cancel():
     im = grating((300, 300), 10)
     calls = []
-    aft_local_order(
-        im, AFTParams(21), batch=50, progress=lambda d, t: calls.append((d, t))
-    )
+    aft_local_order(im, AFTParams(21), batch=50, progress=lambda d, t: calls.append((d, t)))
     assert len(calls) > 1 and calls[-1][0] == calls[-1][1]
 
     def stop(d, t):
@@ -276,16 +264,11 @@ def test_run_field_and_cells():
     im, lab = make_sample(256)
     r = run(im, None, AFTParams(33))
     assert r.cells.shape[0] == 1 and r.cells.label[0] == 0 and not r.per_cell
-    assert np.isclose(
-        r.cells.order_parameter[0], order_parameter(r.result.theta, 2)[0]
-    )
+    assert np.isclose(r.cells.order_parameter[0], order_parameter(r.result.theta, 2)[0])
     r2 = run(im, lab, AFTParams(33))
     assert r2.per_cell and len(r2.cells) == 4
     rec = params_record(r2.params, image="test")
-    assert (
-        rec["params_px"]["step_px"] == 16
-        and rec["params_px"]["neighbourhood_extent_px"] == 80
-    )
+    assert rec["params_px"]["step_px"] == 16 and rec["params_px"]["neighbourhood_extent_px"] == 80
     assert rec["image"] == "test" and set(rec) == {"params_px", "image"}
 
 

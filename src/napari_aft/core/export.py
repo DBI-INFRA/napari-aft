@@ -98,9 +98,7 @@ def export_run(
         "windows": out / f"{stem}_AFT_windows.csv",
         "params": out / f"{stem}_AFT_params.yaml",
     }
-    cells_frame(run, file or stem, channel, um_per_px).to_csv(
-        paths["cells"], index=False
-    )
+    cells_frame(run, file or stem, channel, um_per_px).to_csv(paths["cells"], index=False)
     windows_frame(run, um_per_px).to_csv(paths["windows"], index=False)
     params_yaml.save(paths["params"], paramset, provenance)
     return paths

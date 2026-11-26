@@ -16,9 +16,7 @@ def _scan(widget, qtbot):
     assert widget.last_scan is not None, widget.scan_status.text()
 
 
-def test_scan_per_cell_plot_and_cache(
-    make_napari_viewer_proxy, no_companion, qtbot
-):
+def test_scan_per_cell_plot_and_cache(make_napari_viewer_proxy, no_companion, qtbot):
     from napari_aft.core import per_cell_aft
     from napari_aft.core.scan import scan_summary
 
@@ -50,9 +48,9 @@ def test_scan_per_cell_plot_and_cache(
         fig.axes[0].lines[0].get_ydata(),
         one[one.neighbourhood_radius == 1].order_parameter,
     )
-    ref = per_cell_aft(
-        w.image_plane()[0], w.labels_plane(), AFTParams(33, 0.5, 2)
-    ).set_index("label")["order_parameter"]
+    ref = per_cell_aft(w.image_plane()[0], w.labels_plane(), AFTParams(33, 0.5, 2)).set_index(
+        "label"
+    )["order_parameter"]
     got = df[(df.window_size == 33) & (df.neighbourhood_radius == 2)]
     np.testing.assert_array_equal(got.set_index("label").order_parameter, ref)
     # new radii reuse the cached θ grids; another overlap clears them
@@ -74,9 +72,7 @@ def test_scan_per_cell_plot_and_cache(
     assert w.canvas.figure.get_facecolor()[0] > 0.5
 
 
-def test_scan_whole_field_errors_and_cancel(
-    make_napari_viewer_proxy, no_companion, qtbot
-):
+def test_scan_whole_field_errors_and_cancel(make_napari_viewer_proxy, no_companion, qtbot):
     v = make_napari_viewer_proxy()
     w = AFTWidget(v)
     assert w.plot_scan() is None  # nothing scanned yet

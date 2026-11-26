@@ -58,15 +58,9 @@ def sort_labels_layers(layers) -> list:
     labs = [
         (i, lyr)
         for i, lyr in enumerate(layers)
-        if isinstance(lyr, Labels)
-        and not CP_OUTLINES.search(lyr.name)
-        and not is_ours(lyr)
+        if isinstance(lyr, Labels) and not CP_OUTLINES.search(lyr.name) and not is_ours(lyr)
     ]
-    cp = [
-        (int(m.group(1)), i, lyr)
-        for i, lyr in labs
-        if (m := CP_MASKS.search(lyr.name))
-    ]
+    cp = [(int(m.group(1)), i, lyr) for i, lyr in labs if (m := CP_MASKS.search(lyr.name))]
     cp.sort(key=lambda t: (t[0], t[1]), reverse=True)
     other = [lyr for i, lyr in reversed(labs) if not CP_MASKS.search(lyr.name)]
     return [lyr for _, _, lyr in cp] + other
@@ -78,17 +72,12 @@ class InputSection:
     def __init__(self, shared):
         self.shared = shared
         self.viewer = shared.viewer
-        self._detected = (
-            pxs.NO_PIXEL_SIZE
-        )  # pixel size detected for the image layer
-        self._pixel_events = LayerEvents(
-            self._detect_pixel_size, "scale", "units"
-        )
+        self._detected = pxs.NO_PIXEL_SIZE  # pixel size detected for the image layer
+        self._pixel_events = LayerEvents(self._detect_pixel_size, "scale", "units")
         self.image_combo = ComboBox(choices=self._image_choices, nullable=True)
         self.channel_axis = ComboBox(
             choices=[("current slice", -1)],
-            tooltip="Axis holding the channels; other leading axes use the "
-            "viewer's current slice",
+            tooltip="Axis holding the channels; other leading axes use the viewer's current slice",
         )
         self.channel = SpinBox(
             min=0,
@@ -139,9 +128,7 @@ class InputSection:
             self.cellpose_button.setIcon(
                 svg_icon(
                     "new_labels",
-                    self.cellpose_button.palette()
-                    .color(QPalette.ColorRole.ButtonText)
-                    .name(),
+                    self.cellpose_button.palette().color(QPalette.ColorRole.ButtonText).name(),
                 )
             )
 
@@ -186,16 +173,10 @@ class InputSection:
             and (CP_MASKS.search(lyr.name) or had_labels is None)
         ):
             self.labels_combo.value = lyr  # newest cp_masks wins
-        if (
-            isinstance(lyr, Image)
-            and not is_ours(lyr)
-            and self.image_combo.value is None
-        ):
+        if isinstance(lyr, Image) and not is_ours(lyr) and self.image_combo.value is None:
             self.image_combo.value = lyr
 
-    def select_batch_image(
-        self, image, channel_axis: int | None, channel: int | None
-    ):
+    def select_batch_image(self, image, channel_axis: int | None, channel: int | None):
         """Choose a layer opened from a batch row: the image, its channel axis and
         channel."""
         self.image_combo.value = image
@@ -280,9 +261,7 @@ class InputSection:
                 idx.append(int(step[k]) if 0 <= k < len(step) else 0)
         return tuple(idx)
 
-    def image_plane(
-        self, layer=None, lazy: bool = False
-    ) -> tuple[np.ndarray, int | None]:
+    def image_plane(self, layer=None, lazy: bool = False) -> tuple[np.ndarray, int | None]:
         """(2D image, 1-based channel or None) of the chosen image layer (or of ``layer``,
         with the same channel axis / channel and the current slice). With ``lazy`` the plane
         keeps the layer's array type (e.g. dask), so a caller reading only a crop does not
@@ -318,14 +297,11 @@ class InputSection:
         image, ch = self.image_plane(lazy=lazy)
         if image.ndim != 2:
             raise ValueError(
-                f"analysed plane has shape {image.shape}. "
-                "Choose the channel axis or RGB channel."
+                f"analysed plane has shape {image.shape}. Choose the channel axis or RGB channel."
             )
         labels = self.labels_plane(copy=copy)
         if labels is not None and labels.shape != image.shape:
-            raise ValueError(
-                f"labels {labels.shape} != image plane {image.shape}"
-            )
+            raise ValueError(f"labels {labels.shape} != image plane {image.shape}")
         return image, ch, labels
 
     def _current_plane(self, layer):
@@ -335,19 +311,14 @@ class InputSection:
             step = tuple(self.viewer.dims.current_step)
             off = len(step) - data.ndim
             data = data[
-                tuple(
-                    int(step[off + i]) if off + i >= 0 else 0
-                    for i in range(data.ndim - 2)
-                )
+                tuple(int(step[off + i]) if off + i >= 0 else 0 for i in range(data.ndim - 2))
             ]
         return data
 
     # -- pixel size ---------------------------------------------------------------------------
     def _detect_pixel_size(self, *_):
         lyr = self.image_layer
-        self._detected = (
-            pxs.from_layer(lyr) if lyr is not None else pxs.NO_PIXEL_SIZE
-        )
+        self._detected = pxs.from_layer(lyr) if lyr is not None else pxs.NO_PIXEL_SIZE
         self.shared.pixel_size_changed.emit()
 
     def pixel_size(self) -> pxs.PixelSize:

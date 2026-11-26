@@ -39,9 +39,7 @@ HSPACE = 6
 FIELD_MIN_W = 70
 POPUP_MAX_W = 600  # combo popups widen to their longest item, up to this
 NOT_STANDARD = "Not in standard AFT."
-NOT_STANDARD_UM = (
-    "µm values: not in standard AFT; the analysis itself runs in px."
-)
+NOT_STANDARD_UM = "µm values: not in standard AFT; the analysis itself runs in px."
 
 
 class Form(QObject):
@@ -119,9 +117,7 @@ class Form(QObject):
             cell = fw
             if lead is not None:
                 self._lead += (
-                    [lead]
-                    if isinstance(lead, QToolButton)
-                    else lead.findChildren(QToolButton)
+                    [lead] if isinstance(lead, QToolButton) else lead.findChildren(QToolButton)
                 )
                 cell = pair(lead, fw, spacing=HSPACE)
             if trail and trail[0] is not None:
@@ -142,12 +138,7 @@ class Form(QObject):
         """Same label-column width in every section (re-run on show / style changes, because
         napari's stylesheet sets the font only once the widget is docked)."""
         labs = [r[0] for rows in self.rows.values() for r in rows]
-        lw = (
-            max(
-                lab.fontMetrics().horizontalAdvance(lab.text()) for lab in labs
-            )
-            + 6
-        )
+        lw = max(lab.fontMetrics().horizontalAdvance(lab.text()) for lab in labs) + 6
         for lab in labs:
             lab.setFixedWidth(lw)
 
@@ -167,13 +158,9 @@ class Form(QObject):
         """Long names: the combo fills its field cell without widening the dock, the text is
         elided (paint filter), the tooltip shows the full current text and the popup is as wide
         as the longest item."""
-        cb.setSizeAdjustPolicy(
-            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-        )
+        cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         cb.setMinimumContentsLength(6)
-        cb.setSizePolicy(
-            QSizePolicy.Policy.Expanding, cb.sizePolicy().verticalPolicy()
-        )
+        cb.setSizePolicy(QSizePolicy.Policy.Expanding, cb.sizePolicy().verticalPolicy())
         cb.installEventFilter(self)
         self._combos[id(cb)] = (cb, cb.toolTip())
         m = cb.model()
@@ -194,17 +181,10 @@ class Form(QObject):
         # popup items use either, style-dependent
         fms = (cb.fontMetrics(), cb.view().fontMetrics())
         w = max(
-            (
-                fm.horizontalAdvance(cb.itemText(i))
-                for fm in fms
-                for i in range(cb.count())
-            ),
+            (fm.horizontalAdvance(cb.itemText(i)) for fm in fms for i in range(cb.count())),
             default=0,
         )
-        pad = (
-            2 * fms[0].averageCharWidth()
-            + cb.view().verticalScrollBar().sizeHint().width()
-        )
+        pad = 2 * fms[0].averageCharWidth() + cb.view().verticalScrollBar().sizeHint().width()
         cb.view().setMinimumWidth(min(w + pad, POPUP_MAX_W))
 
     def combo_tip(self, widget, base: str | None):
@@ -215,11 +195,7 @@ class Form(QObject):
         self._fit_combo(cb)
 
     def eventFilter(self, obj, event):
-        if (
-            event.type() == QEvent.Type.Paint
-            and id(obj) in self._combos
-            and not obj.isEditable()
-        ):
+        if event.type() == QEvent.Type.Paint and id(obj) in self._combos and not obj.isEditable():
             _paint_elided(obj)
             return True
         return super().eventFilter(obj, event)
@@ -248,9 +224,7 @@ class Tabs(QTabWidget):
         return self._fit(super().sizeHint(), lambda p: p.sizeHint())
 
     def minimumSizeHint(self) -> QSize:
-        return self._fit(
-            super().minimumSizeHint(), lambda p: p.minimumSizeHint()
-        )
+        return self._fit(super().minimumSizeHint(), lambda p: p.minimumSizeHint())
 
     def hasHeightForWidth(self) -> bool:
         page = self.currentWidget()
@@ -331,9 +305,7 @@ def readout() -> QLabel:
     return lab
 
 
-def info_label(
-    text: str = "", tooltip: str | None = None, hidden=True
-) -> QLabel:
+def info_label(text: str = "", tooltip: str | None = None, hidden=True) -> QLabel:
     """A word-wrapped line under a control: a status line or a note (hidden while empty
     if ``hidden``)."""
     lab = QLabel(text)

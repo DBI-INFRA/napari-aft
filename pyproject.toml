@@ -119,7 +119,7 @@ source = ["napari_aft"]
 omit = ["*/_version.py"]
 
 [tool.ruff]
-line-length = 79
+line-length = 99
 fix = true
 target-version = "py311"
 src = ["src", "tests"]

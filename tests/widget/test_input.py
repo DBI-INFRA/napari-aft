@@ -12,9 +12,7 @@ from napari_aft._widget.input import sort_labels_layers
 from .helpers import _add_sample, _aligned, _edges, _shown, _x
 
 
-def test_labels_combo_prefers_newest_cp_masks(
-    make_napari_viewer_proxy, no_companion
-):
+def test_labels_combo_prefers_newest_cp_masks(make_napari_viewer_proxy, no_companion):
     v = make_napari_viewer_proxy()
     v.add_image(np.zeros((32, 32)), name="img")
     w = AFTWidget(v)
@@ -36,9 +34,7 @@ def test_labels_plane_is_a_copy(make_napari_viewer_proxy, no_companion):
     v = make_napari_viewer_proxy()
     _add_sample(v)
     w = AFTWidget(v)
-    assert not np.shares_memory(
-        w.labels_plane(), v.layers["aft_gratings_quadrants"].data
-    )
+    assert not np.shares_memory(w.labels_plane(), v.layers["aft_gratings_quadrants"].data)
 
 
 def test_channel_axis_selection(make_napari_viewer_proxy, no_companion, qtbot):
@@ -57,9 +53,7 @@ def test_channel_axis_selection(make_napari_viewer_proxy, no_companion, qtbot):
 
 
 @pytest.mark.parametrize("installed", [True, False])
-def test_cellpose_companion_detection(
-    make_napari_viewer_proxy, monkeypatch, qtbot, installed
-):
+def test_cellpose_companion_detection(make_napari_viewer_proxy, monkeypatch, qtbot, installed):
     calls = []
     monkeypatch.setattr(
         input_section,
@@ -78,27 +72,19 @@ def test_cellpose_companion_detection(
     assert _x(lab, w) + lab.width() == _x(img, w) + img.width()
     if installed:
         btn = w.cellpose_button
-        assert (
-            btn is not None
-            and w.rows["Input"][3][2] is btn
-            and not btn.icon().isNull()
-        )
+        assert btn is not None and w.rows["Input"][3][2] is btn and not btn.icon().isNull()
         # an icon button in front of the labels combo, sized like the preset buttons
         assert (
             _x(btn, w) == _x(img, w) < _x(btn, w) + btn.width() < _x(lab, w)
             and lab.width() < img.width()
         )
         assert btn.width() == w.import_button.width()
-        monkeypatch.setattr(
-            v.window, "add_plugin_dock_widget", lambda *a, **k: calls.append(a)
-        )
+        monkeypatch.setattr(v.window, "add_plugin_dock_widget", lambda *a, **k: calls.append(a))
         w.cellpose_button.clicked.emit()
         assert calls == [("napari-cellposesam", "cellpose")]
     else:
         assert w.cellpose_button is None and w.rows["Input"][3][2] is None
-        assert (
-            _x(lab, w) == _x(img, w) and lab.width() == img.width()
-        )  # no blank gap
+        assert _x(lab, w) == _x(img, w) and lab.width() == img.width()  # no blank gap
 
 
 def test_cellpose_companion_npe2(monkeypatch):
@@ -114,16 +100,12 @@ def test_cellpose_companion_npe2(monkeypatch):
         def get_manifest(self, name):
             raise KeyError(name)
 
-    monkeypatch.setattr(
-        npe2.PluginManager, "instance", classmethod(lambda cls: PM())
-    )
+    monkeypatch.setattr(npe2.PluginManager, "instance", classmethod(lambda cls: PM()))
     assert input_section.cellpose_companion() is None
     assert "napari_cellposesam" not in sys.modules
 
 
-def test_pixel_size_detected_and_readouts(
-    make_napari_viewer_proxy, no_companion
-):
+def test_pixel_size_detected_and_readouts(make_napari_viewer_proxy, no_companion):
     """No pixel size: px only (no readouts, the fields fill their row). Layer scale + length
     units: µm readouts beside σ, erosion and window, followed while the layer is chosen."""
     v = make_napari_viewer_proxy()
@@ -145,9 +127,7 @@ def test_pixel_size_detected_and_readouts(
     assert not w.pixel_size().known and not _shown(w.readouts["window"])
 
 
-def test_pixel_size_from_the_opened_file(
-    make_napari_viewer_proxy, no_companion, tmp_path
-):
+def test_pixel_size_from_the_opened_file(make_napari_viewer_proxy, no_companion, tmp_path):
     """An ImageJ TIFF opened with napari's reader: the pixel size of the file (bioio)."""
     f = tmp_path / "cal.tif"
     tifffile.imwrite(

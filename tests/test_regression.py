@@ -64,9 +64,7 @@ def test_per_cell_matches_per_label_masks():
     including NaN for cells whose windows are all within n of the grid edge."""
     d = _load("mask_ws41")
     df = per_cell_aft(d["image"], d["labels"], _params(d))
-    got = (
-        df.set_index("label").loc[d["label_ids"], "order_parameter"].to_numpy()
-    )
+    got = df.set_index("label").loc[d["label_ids"], "order_parameter"].to_numpy()
     ref = d["label_order_parameter"]
     np.testing.assert_array_equal(np.isnan(got), np.isnan(ref))
     ok = np.isfinite(ref)
@@ -76,9 +74,7 @@ def test_per_cell_matches_per_label_masks():
 def test_disk_masks():
     d = np.load(FIX / "ref_disk_masks.npz")
     for k in d.files:
-        np.testing.assert_array_equal(
-            _disk_window_mask(int(k[2:])), d[k], err_msg=k
-        )
+        np.testing.assert_array_equal(_disk_window_mask(int(k[2:])), d[k], err_msg=k)
 
 
 def test_max_deviation_report(capsys):
@@ -93,8 +89,7 @@ def test_max_deviation_report(capsys):
         dop = max(
             dop,
             abs(
-                order_parameter(res.theta, p.neighbourhood_radius)[0]
-                - float(d["order_parameter"])
+                order_parameter(res.theta, p.neighbourhood_radius)[0] - float(d["order_parameter"])
             ),
         )
     print(f"max |dtheta| {dth:.3g} deg, max |dOP| {dop:.3g}")

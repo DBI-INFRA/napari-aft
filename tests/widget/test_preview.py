@@ -21,9 +21,7 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
     w = AFTWidget(v)
     w.labels_combo.value = None
     assert w.update_preview() is None  # off
-    w.live.value = (
-        True  # first preview immediately: the vectors on the current view
-    )
+    w.live.value = True  # first preview immediately: the vectors on the current view
     prev = w.preview
     assert prev is not None and w.preview_status.text() == ""
     # the debounce follows the preview's duration, within bounds
@@ -54,18 +52,11 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
     full = w.last_run.result
     ri = np.searchsorted(full.rpos, prev.result.rpos + prev.box[0])
     ci = np.searchsorted(full.cpos, prev.result.cpos + prev.box[2])
-    np.testing.assert_allclose(
-        full.theta[np.ix_(ri, ci)], prev.result.theta, atol=1e-9
-    )
+    np.testing.assert_allclose(full.theta[np.ix_(ri, ci)], prev.result.theta, atol=1e-9)
     run_vec = v.layers["aft_gratings_AFT_vectors"]
-    at = {
-        (r, c): k
-        for k, (r, c) in enumerate(run_vec.features[["row", "col"]].to_numpy())
-    }
+    at = {(r, c): k for k, (r, c) in enumerate(run_vec.features[["row", "col"]].to_numpy())}
     k = [at[ri[r], ci[c]] for r, c in vec.features[["row", "col"]].to_numpy()]
-    np.testing.assert_allclose(
-        vec.edge_color, run_vec.edge_color[k], atol=1e-6
-    )
+    np.testing.assert_allclose(vec.edge_color, run_vec.edge_color[k], atol=1e-6)
     # the run switched the previews off; on again
     assert not w.live.value and not w.preview_layers
     w.live.value = w.param_preview.value = True
@@ -75,14 +66,10 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
     cam.center, cam.zoom = (110.0, 100.0), 4.0
     prev = w.update_preview()
     assert prev.box[1] - prev.box[0] < 128
-    assert [lyr.name for lyr in v.layers].count(
-        "aft_gratings_AFT_preview"
-    ) == 1
+    assert [lyr.name for lyr in v.layers].count("aft_gratings_AFT_preview") == 1
     # a parameter re-runs the preview, debounced
     w.window_size.value = 17
-    qtbot.waitUntil(
-        lambda: w.preview.result.params.window_size == 17, timeout=5000
-    )
+    qtbot.waitUntil(lambda: w.preview.result.params.window_size == 17, timeout=5000)
     assert _scale_rects(scale)[0] == (17.0, 17.0)
     assert len(vec.data) == w.preview.result.n_valid
     w.window_size.value = 99  # larger than the view
@@ -97,19 +84,14 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
     assert "aft_gratings_AFT_scale" not in v.layers and not w.preview_layers
 
 
-def test_live_preview_cells_and_recolour(
-    make_napari_viewer_proxy, no_companion
-):
+def test_live_preview_cells_and_recolour(make_napari_viewer_proxy, no_companion):
     v = make_napari_viewer_proxy()
     _add_sample(v)
     w = AFTWidget(v)
     w.erosion.value = 10
     w.live.value = True
     prev = w.preview
-    assert (
-        prev is not None
-        and prev.result.in_mask.sum() < prev.result.in_mask.size
-    )
+    assert prev is not None and prev.result.in_mask.sum() < prev.result.in_mask.size
     vec = w.preview_layers["preview"]
     w.vector_colour.value = "local order"
     assert vec.metadata["vector_colour"] == "local order"

@@ -44,9 +44,7 @@ class PreviewSection:
         self._preview_timer.setSingleShot(True)
         self._preview_timer.setInterval(PREVIEW_DEBOUNCE_MS[0])
         self._preview_timer.timeout.connect(self.update_preview)
-        self.vector_colour = ComboBox(
-            choices=list(VECTOR_COLOURS), value=shared.vector_colour
-        )
+        self.vector_colour = ComboBox(choices=list(VECTOR_COLOURS), value=shared.vector_colour)
         self.live = CheckBox(
             text="Live preview",
             value=False,

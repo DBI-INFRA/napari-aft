@@ -33,8 +33,7 @@ PRESET_FILTERS = {
 WARN_STYLE = "QAbstractSpinBox { color: #e6a000; border: 1px solid #e6a000; }"
 CUSTOM_TIP = "Edited parameters (not a saved preset)"
 NO_PIXEL_SIZE = (
-    "the image has no pixel size (a layer scale with length units, or the file's "
-    "metadata)"
+    "the image has no pixel size (a layer scale with length units, or the file's metadata)"
 )
 
 
@@ -44,9 +43,7 @@ class ParametersSection:
 
     def __init__(self, shared):
         self.shared = shared
-        self.presets: dict[str, dict] = {
-            DEFAULT: params_yaml.DEFAULT_PRESET_DICT
-        }
+        self.presets: dict[str, dict] = {DEFAULT: params_yaml.DEFAULT_PRESET_DICT}
         self.warnings: dict[str, bool] = {}
         self._tips: dict = {}
         self._applying = False
@@ -183,11 +180,7 @@ class ParametersSection:
         for w in (self.overlap, self.ethr, self.nrad, self.window_size):
             self._tips[id(w)] = w.tooltip
         self.preset.changed.connect(
-            lambda v: (
-                self.apply_preset(v)
-                if v != CUSTOM and not self._applying
-                else None
-            )
+            lambda v: self.apply_preset(v) if v != CUSTOM and not self._applying else None
         )
         self.import_button.clicked.connect(lambda: self.import_preset())
         self.export_preset_button.clicked.connect(lambda: self.export_preset())
@@ -239,9 +232,7 @@ class ParametersSection:
         """µm lengths that window / σ / erosion follow (from the last µm preset), or None
         (px preset, or a length edited since)."""
         f = self._um_follow
-        return (
-            f[0] if f is not None and self._length_values() == f[1] else None
-        )
+        return f[0] if f is not None and self._length_values() == f[1] else None
 
     def _lengths(self, window: int, sigma: float, erosion: int) -> list:
         """(name, control, value) of the lengths, for ``_range_error`` and setting."""
@@ -360,13 +351,10 @@ class ParametersSection:
             self.preset.value = name
         finally:
             self._applying = False
-        self._um_follow = (
-            (ps.lengths_um, self._length_values()) if ps.is_um else None
-        )
+        self._um_follow = (ps.lengths_um, self._length_values()) if ps.is_um else None
         self.shared.form.combo_tip(
             self.preset,
-            "Parameter preset (Default = standard AFT); Import… / Export… read and "
-            "write YAML",
+            "Parameter preset (Default = standard AFT); Import… / Export… read and write YAML",
         )
         self.update_info()
         return True
@@ -413,9 +401,7 @@ class ParametersSection:
         ps = self.paramset(name)
         size = self.shared.inputs.pixel_size()
         if path is None:
-            filters = [PRESET_FILTERS["px"]] + (
-                [PRESET_FILTERS["um"]] if size.known else []
-            )
+            filters = [PRESET_FILTERS["px"]] + ([PRESET_FILTERS["um"]] if size.known else [])
             path, chosen = QFileDialog.getSaveFileName(
                 self.shared.dialog_parent,
                 "Export AFT preset",
@@ -435,11 +421,7 @@ class ParametersSection:
         elif units == "px":
             ps = replace(ps, lengths_um=None)
         if name is None:
-            name = (
-                self.preset.value
-                if self.preset.value != CUSTOM
-                else Path(path).stem
-            )
+            name = self.preset.value if self.preset.value != CUSTOM else Path(path).stem
         return params_yaml.save(path, replace(ps, name=name))
 
     # -- changes ------------------------------------------------------------------------------

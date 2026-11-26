@@ -34,11 +34,7 @@ def image_extensions() -> tuple[str, ...]:
     so a reader plugin installed later is picked up without a code change."""
     from bioio.plugins import get_plugins
 
-    return tuple(
-        sorted({e.lower() for e in get_plugins(use_cache=False)}, key=len)[
-            ::-1
-        ]
-    )
+    return tuple(sorted({e.lower() for e in get_plugins(use_cache=False)}, key=len)[::-1])
 
 
 def is_image_name(name: str, exts: tuple[str, ...] | None = None) -> bool:
@@ -72,9 +68,7 @@ def plane_selection(image, channel: int = 0) -> tuple[dict, int | None, str]:
     scenes, T or Z > 1 (stacks and time series are not analysed), any other axis > 1, both C
     and S > 1, or a channel out of range."""
     if len(getattr(image, "scenes", ())) > 1:
-        raise ValueError(
-            f"{len(image.scenes)} scenes: only single-scene files are analysed"
-        )
+        raise ValueError(f"{len(image.scenes)} scenes: only single-scene files are analysed")
     sizes = _sizes(image)
     for d, n in sizes.items():
         if d in "YXCS" or n == 1:
@@ -87,9 +81,7 @@ def plane_selection(image, channel: int = 0) -> tuple[dict, int | None, str]:
         raise ValueError(f"axis {d}={n} not supported ({_dims_text(sizes)})")
     multi = [d for d in "CS" if sizes.get(d, 1) > 1]
     if len(multi) > 1:
-        raise ValueError(
-            f"both channels and RGB samples ({_dims_text(sizes)}): not supported"
-        )
+        raise ValueError(f"both channels and RGB samples ({_dims_text(sizes)}): not supported")
     sel = {d: 0 for d in sizes if d not in "YX"}
     if not multi:
         return sel, None, ""
@@ -110,9 +102,7 @@ def image_plane(image, channel: int = 0) -> tuple[np.ndarray, int | None]:
         return np.asarray(image.get_image_data("YX", **sel)), ch
 
 
-def coorientation_plane(
-    image, channel_b: int, channel: int | None
-) -> tuple[np.ndarray, int]:
+def coorientation_plane(image, channel_b: int, channel: int | None) -> tuple[np.ndarray, int]:
     """(2D plane, 1-based channel) of the co-orientation channel ``channel_b`` (0-based) of a
     bioio image whose analysed channel is ``channel`` (1-based, None for a single-channel
     file). ValueError if the file has a single channel, ``channel_b`` is out of range or is
@@ -122,20 +112,14 @@ def coorientation_plane(
     except ValueError as e:
         raise ValueError(f"co-orientation {e}") from None
     if not ax:
-        raise ValueError(
-            f"co-orientation channel {int(channel_b)}: the file has a single channel"
-        )
+        raise ValueError(f"co-orientation channel {int(channel_b)}: the file has a single channel")
     if ch_b == channel:
-        raise ValueError(
-            f"co-orientation channel {int(channel_b)} is the analysed channel"
-        )
+        raise ValueError(f"co-orientation channel {int(channel_b)} is the analysed channel")
     with px.quiet_bioio():
         return np.asarray(image.get_image_data("YX", **sel)), ch_b
 
 
-def viewer_data(
-    image, channel: int = 0
-) -> tuple[np.ndarray, str | None, bool]:
+def viewer_data(image, channel: int = 0) -> tuple[np.ndarray, str | None, bool]:
     """(data, channel axis, RGB) to show a bioio image in napari so that the widget's plane
     with ``channel`` is the one ``image_plane`` gives: a channel stack (C, Y, X; axis
     ``C``), an RGB(A) image (Y, X, S; axis ``S``, RGB True), else the plane itself (a single
@@ -153,9 +137,7 @@ def viewer_data(
     return data, ax, rgb
 
 
-def mask_labels(
-    m: np.ndarray, shape: tuple, mask_type: str = MASK_AUTO
-) -> tuple[np.ndarray, str]:
+def mask_labels(m: np.ndarray, shape: tuple, mask_type: str = MASK_AUTO) -> tuple[np.ndarray, str]:
     """(int32 labels, ``labels`` / ``binary``) of mask pixel data for an image plane of
     ``shape``. ``binary``: every non-zero pixel is one region, label 1; ``labels``: the values are the cells; ``auto``: binary iff the mask has one
     non-zero value. ValueError for a mask of another shape, empty, negative or not
@@ -176,9 +158,7 @@ def mask_labels(
     values = np.unique(m[m != 0])
     if values.size == 0:
         raise ValueError("mask is empty (no non-zero pixel)")
-    if mask_type == MASK_BINARY or (
-        mask_type == MASK_AUTO and values.size == 1
-    ):
+    if mask_type == MASK_BINARY or (mask_type == MASK_AUTO and values.size == 1):
         return (m != 0).astype(np.int32), MASK_BINARY
     if values[-1] > np.iinfo(np.int32).max:
         raise ValueError("mask labels exceed int32")

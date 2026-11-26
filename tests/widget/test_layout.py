@@ -32,9 +32,7 @@ def test_defaults_empty_viewer(make_napari_viewer_proxy, no_companion):
     assert w.tabs.currentIndex() == 0 and w.tabs.tabText(0) == "AFT"
 
 
-def test_layout_aligned_grid_and_scroll(
-    make_napari_viewer_proxy, no_companion, qtbot
-):
+def test_layout_aligned_grid_and_scroll(make_napari_viewer_proxy, no_companion, qtbot):
     """Input and Preprocessing above the tabs AFT, Parameter search, Results, Batch. One
     2-column grid row per control (label | field); every visible field (combo, spin box,
     checkbox) shares one left and one right edge across all sections and tabs (within a few
@@ -82,9 +80,7 @@ def test_layout_aligned_grid_and_scroll(
         "Channel",
         "Output folder",
     ]
-    assert not any(
-        isinstance(r[1], QLabel) for rows in w.rows.values() for r in rows
-    )
+    assert not any(isinstance(r[1], QLabel) for rows in w.rows.values() for r in rows)
     for i in range(w.tabs.count()):
         w.tabs.setCurrentIndex(i)
         qtbot.wait(10)
@@ -94,9 +90,7 @@ def test_layout_aligned_grid_and_scroll(
     qtbot.wait(10)
     lefts, rights = _edges(w)
     preset, imp, exp = w.preset.native, w.import_button, w.export_preset_button
-    assert w.rows["AFT"][0][2] is not None and all(
-        r[2] is None for r in w.rows["AFT"][1:]
-    )
+    assert w.rows["AFT"][0][2] is not None and all(r[2] is None for r in w.rows["AFT"][1:])
     # the tabs are as tall as the current one
     heights, shown = {}, {}
     for i in range(w.tabs.count()):
@@ -115,26 +109,18 @@ def test_layout_aligned_grid_and_scroll(
     qtbot.wait(10)
     assert _aligned(lefts | {_x(imp, w)})
     assert _x(imp, w) < _x(exp, w) < _x(preset, w)
-    assert (
-        _x(exp, w) + exp.width() < _x(preset, w)
-        and imp.width() == exp.width() <= 32
-    )
+    assert _x(exp, w) + exp.width() < _x(preset, w) and imp.width() == exp.width() <= 32
     # spin boxes stretch to the shared right edge
     assert _x(w.window_size.native, w) == _x(imp, w)
     assert (
-        abs(w.window_size.native.width() - w.image_combo.native.width())
-        <= 2 * EDGE_TOL
+        abs(w.window_size.native.width() - w.image_combo.native.width()) <= 2 * EDGE_TOL
         and preset.width() < w.window_size.native.width()
     )
     sa = w.findChild(QScrollArea)
     assert sa is w.scroll_area and sa.widgetResizable()
     # the dock can be shorter than its content, which then scrolls (size hints, not resize():
     # a tiling window manager, as on CI, keeps the window at screen size)
-    assert (
-        w.minimumSizeHint().height()
-        < 400
-        < sa.widget().minimumSizeHint().height()
-    )
+    assert w.minimumSizeHint().height() < 400 < sa.widget().minimumSizeHint().height()
     assert w.table.columnCount() == 4
     assert [w.table.horizontalHeaderItem(j).text() for j in range(4)] == [
         "Cell",
@@ -144,9 +130,7 @@ def test_layout_aligned_grid_and_scroll(
     ]
 
 
-def test_combo_long_name_tooltip_and_popup(
-    make_napari_viewer_proxy, no_companion, qtbot
-):
+def test_combo_long_name_tooltip_and_popup(make_napari_viewer_proxy, no_companion, qtbot):
     """Long layer names: the combo fills its field cell (dock not widened), its tooltip
     shows the full name (plus any explanation) and the popup fits the longest item."""
     v = make_napari_viewer_proxy()
@@ -165,11 +149,7 @@ def test_combo_long_name_tooltip_and_popup(
     assert w.labels_combo.native.toolTip().startswith(
         long + "_cp_masks_000\n\nOptional cell labels"
     )
-    assert (
-        cb.view().minimumWidth()
-        > cb.fontMetrics().horizontalAdvance(long)
-        > cb.width()
-    )
+    assert cb.view().minimumWidth() > cb.fontMetrics().horizontalAdvance(long) > cb.width()
     lw, pw = w.labels_combo.native.width(), w.preset.native.width()
     assert (
         cb.width() == lw > pw > form_module.FIELD_MIN_W
@@ -186,15 +166,11 @@ def test_combo_long_name_tooltip_and_popup(
     cb.grab()  # elided paint path runs
 
 
-def test_close_disconnects_viewer(
-    make_napari_viewer_proxy, no_companion, qtbot, monkeypatch
-):
+def test_close_disconnects_viewer(make_napari_viewer_proxy, no_companion, qtbot, monkeypatch):
     """After the widget is closed (or removed from its dock), panning, zooming, changing the
     slice or the theme and adding layers neither raise nor reach the widget."""
     calls = []
-    monkeypatch.setattr(
-        ScanSection, "plot_scan", lambda self: calls.append("scan")
-    )
+    monkeypatch.setattr(ScanSection, "plot_scan", lambda self: calls.append("scan"))
     v = make_napari_viewer_proxy()
     v.add_image(np.random.default_rng(0).random((4, 96, 96)), name="stack")
     w = AFTWidget(v)
