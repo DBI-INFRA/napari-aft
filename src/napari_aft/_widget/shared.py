@@ -41,7 +41,7 @@ class Shared(QObject):
         self.form = form
         self.inputs = None  # set once the Input section exists
         self.parameters = None  # set once the parameter sections exist
-        self.vector_colour = "orientation"
+        self.vector_colour = "local order"
 
     @property
     def dialog_parent(self):

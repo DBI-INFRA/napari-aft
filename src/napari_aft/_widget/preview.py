@@ -1,7 +1,8 @@
 """Vector colour, live preview and parameter preview, in the AFT tab.
 
 *Vector colour* colours every AFT vectors layer (runs and the preview) and recolours existing
-ones. *Live preview* re-runs AFT on the current view, cut to its central ``preview_side`` px,
+ones. A colour feature picked in napari's layer controls of such a layer sets *Vector colour*.
+*Live preview* re-runs AFT on the current view, cut to its central ``preview_side`` px,
 whenever a parameter, the input or the view changes. The crop sits on the full image's window
 grid, so its vectors equal those of a full run (``core.run.run_crop``). *Show window to
 scale* draws one window and one neighbourhood block to scale on the same crop, without an AFT
@@ -23,6 +24,7 @@ from .._layers import (
     recolour_vectors,
     remove_layers,
     update_preview_layers,
+    vector_colour_mode,
 )
 from .._viewport import view_box
 from ..core.run import CropPreview, run_crop, snap_box
@@ -88,6 +90,13 @@ class PreviewSection:
         """Recolour every AFT vectors layer in the viewer (no re-run)."""
         self.shared.vector_colour = mode
         recolour_vectors(self.viewer, mode)
+
+    def on_layer_colour(self, event):
+        """An AFT vectors layer changed colour: follow a feature picked in napari's layer
+        controls, so its colormap and limits match the feature."""
+        mode = vector_colour_mode(event.source)
+        if mode and mode != self.vector_colour.value:
+            self.vector_colour.value = mode
 
     # -- live preview -------------------------------------------------------------------------
     @property

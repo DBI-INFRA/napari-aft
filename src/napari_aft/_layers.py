@@ -40,9 +40,11 @@ SCALE_COLOURS = {"window": "#c98500", "neighbourhood": "#3987e5"}
 # vector colouring: mode -> (feature, colormap, contrast limits). Local order is NaN at grid
 # edges and outside cells.
 VECTOR_COLOURS = {
-    "orientation": ("theta_deg", VECTOR_CMAP, (-90.0, 90.0)),
     "local order": ("local_order", OP_CMAP, (0.0, 1.0)),
+    "orientation": ("theta_deg", VECTOR_CMAP, (-90.0, 90.0)),
+    "eccentricity": ("eccentricity", ECC_CMAP, (0.0, 1.0)),
 }
+VECTOR_COLOUR_MODES = {feat: mode for mode, (feat, _, _) in VECTOR_COLOURS.items()}
 
 
 # -- lifecycle --------------------------------------------------------------------------------
@@ -175,6 +177,14 @@ def set_vector_colour(layer, mode: str):
     layer.metadata = {**layer.metadata, "vector_colour": mode}
 
 
+def vector_colour_mode(layer) -> str | None:
+    """The ``VECTOR_COLOURS`` mode of the feature ``layer`` is coloured by (None if it has no
+    mode, e.g. a feature picked in napari's layer controls that the plugin does not map)."""
+    # napari has no public getter for the colour feature
+    prop = getattr(getattr(layer, "_edge", None), "color_properties", None)
+    return VECTOR_COLOUR_MODES.get(getattr(prop, "name", None))
+
+
 def recolour_vectors(viewer, mode: str):
     """Recolour every AFT vectors layer in the viewer (run and preview: those whose metadata
     has a ``vector_colour``)."""
@@ -203,7 +213,7 @@ def add_run_layers(
     image_layer,
     metadata: dict,
     stem: str | None = None,
-    vector_colour: str = "orientation",
+    vector_colour: str = "local order",
 ) -> dict:
     """Add (or replace) the output layers of ``run`` and return {kind: layer}.
     ``vector_colour`` is a ``VECTOR_COLOURS`` key."""
@@ -330,7 +340,7 @@ def update_preview_layers(
     prev: CropPreview | None = None,
     scale: bool = True,
     stem: str | None = None,
-    vector_colour: str = "orientation",
+    vector_colour: str = "local order",
     layers: dict | None = None,
 ) -> dict:
     """Show the preview Vectors of ``prev`` (if given) and, if ``scale``, the Shapes with one

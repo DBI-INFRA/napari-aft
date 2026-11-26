@@ -89,6 +89,7 @@ class AFTWidget(QWidget):
         connect(ev.moved, self._refresh_choices)
         for lyr in self.viewer.layers:
             connect(lyr.events.name, self._refresh_choices)
+            self._follow_vector_colour(lyr)
         camera, _ = camera_canvas(self.viewer)
         connect(camera.events.center, self.preview_section.on_view)
         connect(camera.events.zoom, self.preview_section.on_view)
@@ -143,11 +144,16 @@ class AFTWidget(QWidget):
     def _on_layer_inserted(self, event):
         lyr = event.value
         if is_ours(lyr):  # outputs are never inputs
+            self._follow_vector_colour(lyr)
             return
         self._connections.connect(lyr.events.name, self._refresh_choices)
         had_labels = self.input_section.labels_layer
         self._refresh_choices()
         self.input_section.layer_added(lyr, had_labels)
+
+    def _follow_vector_colour(self, lyr):
+        if is_ours(lyr) and "vector_colour" in lyr.metadata:
+            self._connections.connect(lyr.events.edge_color, self.preview_section.on_layer_colour)
 
     # -- layout -------------------------------------------------------------------------------
     def _align_columns(self):

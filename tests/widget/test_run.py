@@ -104,7 +104,8 @@ def test_vector_colour_live_and_new_runs(make_napari_viewer_proxy, no_companion,
     w = AFTWidget(v)
     _run(w, qtbot)
     vec = v.layers["aft_gratings_AFT_vectors"]
-    assert vec.metadata["vector_colour"] == "orientation" and vec.edge_color_mode == "colormap"
+    assert vec.metadata["vector_colour"] == "local order" and vec.edge_color_mode == "colormap"
+    w.vector_colour.value = "orientation"
     before = vec.edge_color.copy()
     lo = vec.features["local_order"].to_numpy()
     nan = ~np.isfinite(lo)
@@ -128,6 +129,17 @@ def test_vector_colour_live_and_new_runs(make_napari_viewer_proxy, no_companion,
     vec.edge_color_mode = "cycle"  # user fiddled with the layer controls
     w.vector_colour.value = "local order"
     np.testing.assert_allclose(vec.edge_color[nan], np.tile(NAN_RGBA, (nan.sum(), 1)))
+    # a feature picked in napari's layer controls sets the plugin's mode (and its colormap)
+    for feat, mode in (("theta_deg", "orientation"), ("local_order", "local order")):
+        old_mode = vec.edge_color_mode
+        vec.edge_color = feat  # what napari's colour-feature combo does
+        vec.edge_color_mode = old_mode
+        assert w.vector_colour.value == mode and vec.metadata["vector_colour"] == mode
+    np.testing.assert_allclose(
+        vec.edge_color[~nan],
+        ensure_colormap("viridis").map(np.clip(lo[~nan], 0, 1)),
+        atol=1e-6,
+    )
     _run(w, qtbot)  # new layers honour the setting
     vec = v.layers["aft_gratings_AFT_vectors"]
     assert vec.metadata["vector_colour"] == "local order"

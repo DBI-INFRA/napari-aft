@@ -71,8 +71,9 @@ their µm value beside the field.
 - With a pixel size, the window size shows its µm value.
 - A spinbox turns orange for an eccentricity threshold ≥ 0.4 (which inflates the OP by
   selection) and for radius 1 (inflated by window overlap). Its tooltip explains why.
-- *Vector colour*: the vectors coloured by angle (cyclic colormap) or by local order. It
-  also recolours existing vectors layers.
+- *Vector colour*: the vectors coloured by local order, angle (cyclic colormap) or
+  eccentricity. It also recolours existing vectors layers. Picking a colour feature in
+  napari's layer controls of a vectors layer sets *Vector colour* too.
 - *Live preview*: tick it to re-run AFT on the current view every time a parameter, the input
   or the view changes. `*_AFT_preview` shows the vectors, coloured as *Vector colour* says.
   Views larger than 1024 × 1024 px are cut to their centre (to 128 × 128 windows for dense

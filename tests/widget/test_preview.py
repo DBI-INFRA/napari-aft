@@ -47,7 +47,9 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
     side = 2 * p.neighbourhood_radius * p.step + p.window_size
     assert _scale_rects(scale) == [(33.0, 33.0), (side, side)]
     assert list(scale.features["what"]) == ["window", "neighbourhood"]
-    # the preview equals a full run in the region, coloured as its vectors
+    # the preview equals a full run in the region, coloured as its vectors (by angle: local
+    # order is computed within the crop)
+    w.vector_colour.value = "orientation"
     _run(w, qtbot)
     full = w.last_run.result
     ri = np.searchsorted(full.rpos, prev.result.rpos + prev.box[0])
@@ -93,8 +95,9 @@ def test_live_preview_cells_and_recolour(make_napari_viewer_proxy, no_companion)
     prev = w.preview
     assert prev is not None and prev.result.in_mask.sum() < prev.result.in_mask.size
     vec = w.preview_layers["preview"]
-    w.vector_colour.value = "local order"
     assert vec.metadata["vector_colour"] == "local order"
+    w.vector_colour.value = "orientation"
+    assert vec.metadata["vector_colour"] == "orientation"
     # no hover text on these two
     assert w.vector_colour.native.toolTip() == "" and not w.n_null.tooltip
     v.layers.remove(vec)  # the user deletes the preview: it comes back
