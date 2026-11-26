@@ -128,7 +128,7 @@ def run_record(
         labels=labels,
         exclude_border=bool(exclude_border),
         n_null=int(n_null),
-        standard_aft=p.is_standard,
+        preprocessing_off=p.preprocessing_off,
         **co,
         **extra,
     )
@@ -219,11 +219,6 @@ class CropPreview:
     @property
     def offset(self) -> np.ndarray:
         return np.array([self.box[0], self.box[2]], float)
-
-    @property
-    def median_local_order(self) -> float:
-        v = self.local_order[np.isfinite(self.local_order)]
-        return float(np.median(v)) if v.size else np.nan
 
 
 def preview_side(params: AFTParams) -> int:

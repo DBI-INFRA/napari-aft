@@ -76,8 +76,8 @@ class AFTParams:
         return int(self.window_size * self.overlap)
 
     @property
-    def is_standard(self) -> bool:
-        """True if none of the additions to standard AFT is active."""
+    def preprocessing_off(self) -> bool:
+        """True if the pre-blur and the erosion are off."""
         return self.blur_sigma == 0 and self.erosion_px == 0
 
     @property

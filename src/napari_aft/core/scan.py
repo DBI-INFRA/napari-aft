@@ -280,12 +280,3 @@ def scan_summary(df: pd.DataFrame, label: int | None = None) -> pd.DataFrame:
     out = g[METRICS].median()
     out["n_cells"] = g["order_parameter"].count()
     return out.reset_index()
-
-
-def scan_matrix(
-    summary: pd.DataFrame, value: str = "order_parameter"
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(window sizes, radii, values[window, radius]) of a one-row-per-(window, radius)
-    table."""
-    m = summary.pivot(index="window_size", columns="neighbourhood_radius", values=value)
-    return m.index.to_numpy(), m.columns.to_numpy(), m.to_numpy(float)

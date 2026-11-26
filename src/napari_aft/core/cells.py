@@ -222,8 +222,8 @@ def cell_table(
             ),
         )
         rows.append(row)
-    # no cells left (e.g. all excluded): keep the columns so callers can still index them
-    df = pd.DataFrame(rows, columns=None if rows else _cell_cols(n_null))
+    # fixed columns, so a table with no cells (e.g. all excluded) can still be indexed
+    df = pd.DataFrame(rows, columns=_cell_cols(n_null))
     for k, v in asdict(p).items():
         df[k] = v
     return df

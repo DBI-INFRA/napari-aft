@@ -63,7 +63,7 @@ def test_params_and_warnings(make_napari_viewer_proxy, no_companion):
     w.ethr.value = 0.2
     assert not w.warnings["eccentricity"] and "⚠" not in w.ethr.tooltip
     w.apply_preset("Default")
-    assert w.params().is_standard and w.window_size.value == 33
+    assert w.params().preprocessing_off and w.window_size.value == 33
 
 
 def test_typed_values_apply_when_entry_is_finished(make_napari_viewer_proxy, no_companion, qtbot):
