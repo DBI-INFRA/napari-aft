@@ -294,6 +294,7 @@ def add_run_layers(
                 opacity=0.3,
                 features=_cell_features(run.cells),
                 colormap=op_colormap(run.cells),
+                visible=False,
                 metadata=md,
                 **on_image,
             ),

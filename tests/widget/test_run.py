@@ -34,6 +34,8 @@ def test_run_sample_layers_table_export(make_napari_viewer_proxy, no_companion, 
     assert len(vec.data) == w.last_run.result.n_valid
     cell = v.layers["aft_gratings_AFT_cell_OP"]
     assert list(cell.features["index"]) == [1, 2, 3, 4]
+    # only the vectors are shown
+    assert [lyr.name for lyr in v.layers if lyr.visible and "_AFT_" in lyr.name] == [vec.name]
     d = w.last_run.cells.set_index("label")
     assert d.loc[1, "order_parameter"] > 0.99 and d.loc[4, "order_parameter"] < 0.3
     assert w.table.rowCount() == 4 and w.table.columnCount() == 4

@@ -82,7 +82,8 @@ their µm value beside the field.
 - *Show window to scale*: tick it to show one window and one neighbourhood block to scale on
   the current view (`*_AFT_scale`). It works with or without the live preview.
 
-*Run AFT* runs in the background and can be cancelled. It adds these layers:
+*Run AFT* runs in the background and can be cancelled. It adds these layers, all hidden but
+the vectors:
 
 - `*_AFT_vectors`: one segment per window, coloured as *Vector colour* says.
 - `*_AFT_local_order`: the per-window local OP on the window grid.
