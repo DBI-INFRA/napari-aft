@@ -31,10 +31,20 @@ napari-aft allows you to:
 
 ## Installation
 
-napari-aft needs Python 3.11 or later. Install it using:
+napari-aft needs Python 3.11 or later. If you already have napari installed,
+install the plugin using:
 
 ```bash
 pip install git+https://github.com/DBI-INFRA/napari-aft
+```
+
+If you don't yet have napari installed, or if you also want to use
+[Cellpose-SAM](https://github.com/DBI-INFRA/napari-cellposesam) for
+segmentation, use:
+
+```bash
+# Also install napari:
+pip install "napari-aft[all] @ git+https://github.com/DBI-INFRA/napari-aft"
 
 # If you want to use Cellpose-SAM for segmentation:
 pip install "napari-aft[cellpose] @ git+https://github.com/DBI-INFRA/napari-aft"
