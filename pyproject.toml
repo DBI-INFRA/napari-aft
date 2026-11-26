@@ -93,7 +93,7 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-"*" = ["*.yaml"]
+"*" = ["*.yaml", "*.tif"]
 
 [tool.setuptools_scm]
 version_file = "src/napari_aft/_version.py"

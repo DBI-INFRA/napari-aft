@@ -1,14 +1,21 @@
-"""Synthetic sample: four quadrants with known fibre angles plus isotropic noise.
+"""Sample data: synthetic gratings, and a real actin-stained cell.
 
-Angles use the AFT convention (degrees counter-clockwise from +x, y UP on screen). Generated
-locally (no download), plain px (no scale or units). Expected AFT output with the default
-parameters (33 px window): the 0° and -45° quadrants are exact, +30° reads about +28.5° (the
-estimator's known bias toward the image axes), the noise quadrant has an order parameter near 0.
+Synthetic sample: four quadrants with known fibre angles plus isotropic noise. Angles use the
+AFT convention (degrees counter-clockwise from +x, y UP on screen). Generated locally (no
+download), plain px (no scale or units). Expected AFT output with the default parameters
+(33 px window): the 0° and -45° quadrants are exact, +30° reads about +28.5° (the estimator's
+known bias toward the image axes), the noise quadrant has an order parameter near 0.
+
+Cell sample: two bundled TIFF files (``make_cell_sample``).
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+
+DATA = Path(__file__).parent / "data"
 
 QUADRANT_ANGLES = {
     1: 0.0,
@@ -56,4 +63,25 @@ def make_gratings_sample():
     return [
         (im, {"name": "aft_gratings", "colormap": "gray"}, "image"),
         (lab, {"name": "aft_gratings_quadrants", "opacity": 0.3}, "labels"),
+    ]
+
+
+def make_cell_sample():
+    """napari sample-data contribution: a fibroblast stained for actin and its mask, with the
+    file's pixel size as the layer scale.
+
+    The two files are from Marcotti et al. (2021),
+    Front. Comput. Sci. 3:745831 (figure 7E), doi:10.6084/m9.figshare.15326472, licensed
+    CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+    """
+    from .core.reading import image_plane, open_image, pixel_size_of, read_mask
+
+    image = open_image(DATA / "actin_single_cell.tif")
+    plane, _ = image_plane(image)
+    um = pixel_size_of(image).um
+    mask, _ = read_mask(DATA / "mask_actin_single_cell.tif", plane.shape)
+    kw = {"scale": (um, um), "units": "µm"}
+    return [
+        (plane, {"name": "actin_single_cell", "colormap": "gray", **kw}, "image"),
+        (mask, {"name": "actin_single_cell_mask", "opacity": 0.3, **kw}, "labels"),
     ]

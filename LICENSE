@@ -48,3 +48,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+The sample images in src/napari_aft/data are from the supplementary material
+of Marcotti S, et al. (2021), A Workflow for Rapid Unbiased Quantification of
+Fibrillar Feature Alignment in Biological Images, Front. Comput. Sci. 3:745831,
+https://doi.org/10.6084/m9.figshare.15326472. They are licensed under the
+Creative Commons Attribution 4.0 International licence (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/.

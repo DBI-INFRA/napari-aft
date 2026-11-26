@@ -201,3 +201,19 @@ def test_export_after_cancel_keeps_last_run(
     rec = yaml.safe_load(paths["params"].read_text())
     assert rec["aft"]["window_size"] == 33
     assert rec["provenance"]["labels"] == "aft_gratings_quadrants"
+
+
+def test_cell_sample(make_napari_viewer_proxy, no_companion, qtbot):
+    """The bundled cell: its mask is picked as labels and its pixel size comes from the file."""
+    from napari_aft._sample_data import make_cell_sample
+
+    v = make_napari_viewer_proxy()
+    for data, kw, kind in make_cell_sample():
+        getattr(v, f"add_{kind}")(data, **kw)
+    w = AFTWidget(v)
+    assert w.labels_layer.name == "actin_single_cell_mask"
+    assert w.pixel_size().source == "layer"
+    assert abs(w.pixel_size().um - 0.2306) < 1e-3
+    _run(w, qtbot)
+    cells = w.last_run.cells
+    assert list(cells.label) == [1] and 0.3 < cells.order_parameter[0] < 1
