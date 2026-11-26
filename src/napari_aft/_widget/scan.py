@@ -1,7 +1,9 @@
 """Parameter search tab: the order parameter vs window size, one line per neighbourhood
-radius (``core.scan``), on the analysed plane with the other parameters of the AFT tab, in a
-background job; θ grids are cached across scans. With labels the plot shows the median over
-cells or one cell (the *Plot* row appears once there is that choice).
+radius (``core.scan``).
+
+The scan runs in a background job on the analysed plane, with the other parameters of the AFT
+tab. θ grids are cached across scans. With labels the plot shows the median over cells or one
+cell, and the *Plot* row appears once there is that choice.
 """
 
 from __future__ import annotations
@@ -23,7 +25,8 @@ from .tasks import BackgroundTask
 
 
 def parse_ints(text: str, what: str, lo: int, most: int | None = None) -> list[int]:
-    """Comma/space-separated integers >= ``lo`` (sorted, unique); ValueError otherwise."""
+    """Comma- or space-separated integers >= ``lo``, sorted and unique. Raises ValueError
+    otherwise."""
     try:
         vals = sorted({int(t) for t in re.split(r"[,;\s]+", text.strip()) if t})
     except ValueError:
@@ -45,28 +48,24 @@ class ScanSection:
         self._theta_cache: ThetaCache | None = None
         self.scan_windows = LineEdit(
             value=", ".join(map(str, DEFAULT_WINDOWS)),
-            tooltip="Window sizes to scan (px), separated by commas; even sizes are "
-            "made odd. The other parameters are those of the AFT tab.",
+            tooltip="Separated by commas. Even sizes are made odd. The other parameters come "
+            "from the AFT tab.",
         )
         self.scan_radii = LineEdit(
             value=", ".join(map(str, DEFAULT_RADII)),
-            tooltip="Neighbourhood radii n to scan, up to 8: the order parameter of a "
-            "window compares it with the (2n+1)×(2n+1) windows around it. One line "
-            "per radius; AFT runs once per window size and every radius reuses it.",
+            tooltip="Up to 8, separated by commas. The plot has one line per radius. AFT runs "
+            "once per window size for all radii.",
         )
         self.scan_button = PushButton(
             text="Scan",
-            tooltip="Order parameter vs window size, one line per radius, on the "
-            "analysed plane (per cell with labels). With null permutations > 0, "
-            "the permutation null (dashed) is added (not in standard AFT).",
+            tooltip="Plots the order parameter against window size on the analysed plane, "
+            "per cell with labels. With null permutations above 0, the plot adds the "
+            "permutation null as dashed lines.",
         )
         self.scan_cancel_button = PushButton(text="Cancel", enabled=False)
         self.scan_status = info_label()
         self.scan_progress = progress_bar()
-        self.scan_show = ComboBox(
-            choices=[],
-            tooltip="Plot the median over cells or one cell",
-        )
+        self.scan_show = ComboBox(choices=[])
         self.scan_plot = PlotArea(PLOT_H)
         self.plot_box = self.scan_plot.box
         self.scan_task = BackgroundTask(

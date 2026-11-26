@@ -1,36 +1,33 @@
-"""Batch over a folder of image / mask pairs; napari-free.
+"""Batch over a folder of image / mask pairs (napari-free).
 
-The pairs come from ``core.pairing`` (``pair_folder``) and the files are read with
-``core.reading`` (bioio). Every image is analysed as one 2D plane by the widget's code path:
-``iter_run`` on the plane (per cell with a mask, else the whole field: rule ``none``, or no
-mask found for the image), then ``export_run``.
-A batch result is therefore the same as opening that image (and its mask as labels) in the
-widget, running it with the same parameters and exporting: the same ``*_AFT_cells.csv``,
-``*_AFT_windows.csv`` and ``*_AFT_params.yaml`` (whose provenance adds the batch's file names
-under ``batch``).
+``core.pairing`` (``pair_folder``) gives the pairs and ``core.reading`` reads the files with
+bioio. Each image is analysed as one 2D plane by the widget's code path: ``iter_run``, then
+``export_run``. An image with a mask gets per-cell results. An image without one (rule
+``none``, or no mask found) is analysed as a whole field. The outputs equal a run and export
+in the widget with the same image, mask and parameters. The provenance adds the batch's file
+names under ``batch``.
 
-Outputs go to a separate folder (default ``<image folder>/output``),
-never into the image or mask folder. ``AFT_batch_summary.csv`` has one row per image
-(``SUMMARY_COLS``; rewritten after every image, so a cancelled batch keeps what is done) plus
-one row per unused mask. Its ``median_order_parameter`` is the order parameter of the
-image's window grid, every window
-whose centre lies in the mask (with labels: in any cell) analysed, neighbours across cells
-included. ``median_cell_order_parameter`` (not in standard AFT) is the median of the cells'
-order parameters (NaN cells ignored).
+Outputs go to a separate folder (default ``<image folder>/output``), never into the image or
+mask folder. ``AFT_batch_summary.csv`` has one row per image (``SUMMARY_COLS``) plus one row
+per unused mask. It is rewritten after every image, so a cancelled batch keeps what is done.
 
-Co-orientation (``core.coorient``, not in standard AFT): with a second channel index
-(``channel_b``, 0-based along C or S like ``channel``) every image is also analysed on that
-channel with the same parameters and mask, and the per-cell co-orientation columns are
-appended to its cells and windows CSVs; the summary then adds ``SUMMARY_COLS_COORIENT``
-(the second channel and the median of the cells' ``agreement_cos2d``). An image without that
-channel (single-channel file, index out of range, or the analysed channel itself) is an
-error for that image.
+* ``median_order_parameter``: the order parameter of the image's window grid. Every window
+  whose centre lies in the mask (with labels: in any cell) is analysed, and neighbours across
+  cells count.
+* ``median_cell_order_parameter``: the median of the cells' order parameters (NaN cells
+  ignored). NaN for an image analysed as a whole field.
 
-Pixel size (``core.pixel_size``): per image, the file's bioio ``physical_pixel_sizes``
-(``file metadata``), unless ``um_per_px`` gives one for all images (from Python). With a pixel size
-the exports get their µm columns, and a preset in µm (``ParamSet.lengths_um``) is converted
-to px for every image; a µm preset and an image without a pixel size is an error for that
-image (never silently px). The summary lists each image's pixel size and its source.
+With a second channel index (``channel_b``, 0-based along C or S like ``channel``), every
+image is also analysed on that channel with the same parameters and mask (``core.coorient``).
+Its cells and windows CSVs get the co-orientation columns, and the summary adds
+``SUMMARY_COLS_COORIENT``. An image without that channel (single-channel file, index out of
+range, or the analysed channel itself) is an error for that image.
+
+Pixel size (``core.pixel_size``): each file's bioio ``physical_pixel_sizes``, unless
+``um_per_px`` gives one for all images (from Python). With a pixel size the exports get their
+µm columns, and a µm preset (``ParamSet.lengths_um``) is converted to px for every image. A µm
+preset on an image without a pixel size is an error for that image. The summary lists each
+image's pixel size and its source.
 """
 
 from __future__ import annotations
@@ -76,7 +73,7 @@ SUMMARY_COLS = [
     "pixel_size_um",
     "pixel_size_source",
 ]
-# appended to the summary with a co-orientation channel (not in standard AFT)
+# appended to the summary with a co-orientation channel
 SUMMARY_COLS_COORIENT = ["channel_b", "median_cell_agreement_cos2d"]
 
 
@@ -85,8 +82,8 @@ def default_output(image_dir: str | Path) -> Path:
 
 
 def check_output(outdir: str | Path, pairing: Pairing) -> Path:
-    """The output folder; ValueError if it is the image or the mask folder (inputs are never
-    overwritten, and the outputs stay apart from them)."""
+    """The output folder. ValueError if it is the image or the mask folder, so inputs are never
+    overwritten."""
     out = Path(outdir)
     if out.resolve() in {
         pairing.image_dir.resolve(),
@@ -147,12 +144,12 @@ def iter_analyse(
     workers: int = -1,
 ) -> Iterator[tuple[int, int]]:
     """One image: read its plane, pixel size and mask, ``iter_run``, ``export_run``. Yields the
-    run's (done, total); returns (summary row, AFTRun, {kind: path}). ``taken`` maps the output
-    stems already written in this batch to their image; a clash is an error (nothing is
-    replaced) and the new stem is added. ``um_per_px``: manual pixel size for every image
-    (None = each file's metadata); a µm preset is converted with the image's pixel size.
-    ``channel_b``: 0-based co-orientation channel (``coorientation_plane``), None = off.
-    ``workers``: threads per FFT (``scipy.fft``; -1 = all cores)."""
+    run's (done, total) and returns (summary row, AFTRun, {kind: path}). ``taken`` maps the
+    output stems already written in this batch to their image. A clash is an error (nothing is
+    replaced). Otherwise the stem is added to ``taken``. ``um_per_px``: manual pixel size for
+    every image (None = each file's metadata). A µm preset is converted with the image's pixel
+    size. ``channel_b``: 0-based co-orientation channel (``coorientation_plane``), None = off.
+    ``workers``: threads per FFT (``scipy.fft``, -1 = all cores)."""
     image = open_image(item.image)
     plane, ch = image_plane(image, channel)
     plane_b, ch_b = None, None
@@ -235,13 +232,13 @@ def iter_batch(
     workers: int = -1,
 ) -> Iterator[tuple[int, int]]:
     """Analyse every image of ``pairing``. Yields (done, total) progress (``UNITS`` per
-    image); returns the summary table (``SUMMARY_COLS``), which is also written to
+    image) and returns the summary table (``SUMMARY_COLS``). The table is also written to
     ``outdir/AFT_batch_summary.csv`` after every image. An error in one image (no reader,
     not one 2D plane, mask of another shape, µm preset without a pixel size, ...) is
     reported in its row and the batch goes on. ``um_per_px``: manual pixel size for every
     image (None = each file's metadata). ``channel_b``: 0-based co-orientation channel
-    (None = off); adds ``SUMMARY_COLS_COORIENT`` to the summary. ``workers``: threads per
-    FFT (``scipy.fft``; -1 = all cores)."""
+    (None = off), which adds ``SUMMARY_COLS_COORIENT`` to the summary. ``workers``: threads per
+    FFT (``scipy.fft``, -1 = all cores)."""
     out = check_output(outdir, pairing)
     out.mkdir(parents=True, exist_ok=True)
     n = max(len(pairing.items), 1)

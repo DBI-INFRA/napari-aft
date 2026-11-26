@@ -1,32 +1,33 @@
-"""Pixel size (µm per px) of an analysed image, with its source, and the µm -> px rules for
-presets; napari-free. The analysis itself always runs in px; the pixel size only adds µm
-readouts and µm export columns, and converts presets defined in µm (not in standard AFT).
+"""Pixel size (µm per px) of an analysed image with its source, and the µm -> px rules for
+presets (napari-free). The analysis always runs in px. The pixel size adds µm readouts and µm
+export columns, and converts presets defined in µm.
 
 Sources, in order of precedence (the first that gives a value is used):
 
-1. ``manual``: a value given from Python (``batch``'s ``um_per_px``); the widget only
+1. ``manual``: a value given from Python (``batch``'s ``um_per_px``). The widget only
    detects.
 2. ``layer``: a napari layer's y/x ``scale`` whose ``units`` (napari >= 0.6) are a length.
-   napari's default unit is ``pixel``, which is not a length, so an uncalibrated layer is
-   skipped; a scale without a length unit is never taken as µm, and a scale of exactly 1 is
-   napari's default and is not taken as a calibration either (pass 1 from Python if it is).
+   napari's default unit is ``pixel``, which is not a length, so a scale without a length
+   unit is never taken as µm. A scale of exactly 1 is napari's default and is not taken as a
+   calibration either (pass 1 from Python if it is one).
 3. ``file metadata``: ``physical_pixel_sizes`` of the file read by bioio (OME metadata, ImageJ
-   calibration, the vendor formats of the bioio plugins), from a reader object in the
-   layer's ``metadata`` or from the file a layer was opened from (``layer.source.path``).
-   bioio returns these numbers without units: µm, except for OME metadata, whose
-   ``PhysicalSize*Unit`` is applied here.
-   bioio-tifffile reports the TIFF resolution tags as µm even when the file only has a
-   default (1 px per unit, 72 dpi), so a TIFF without OME metadata counts only with ImageJ
-   metadata that gives a length unit.
-4. ``none``: no pixel size; everything stays in px.
+   calibration, the vendor formats of the bioio plugins). For a layer, it comes from a reader
+   object in the layer's ``metadata`` or from the file it was opened from
+   (``layer.source.path``). bioio returns these numbers without units. They are µm, except
+   for OME metadata, whose ``PhysicalSize*Unit`` is applied here. bioio-tifffile reports the
+   TIFF resolution tags as µm even when the file only has a default (1 px per unit, 72 dpi).
+   A TIFF without OME metadata therefore counts only with ImageJ metadata that gives a length
+   unit.
+4. ``none``: no pixel size, and everything stays in px.
 
 A pixel that is not square (y and x differ by more than 1 %) uses the mean of the two, and
 ``detail`` says so.
 
 µm -> px (``window_px``, ``sigma_px``, ``erosion_px``): the window size is the nearest odd
-integer (``2 * floor(x / 2) + 1``; an exact even value goes up) and at least ``MIN_WINDOW``;
-the pre-blur σ is rounded to 0.01 px (the widget's precision); the erosion to whole px
-(halves up). Neighbourhood radius (windows) and overlap (a fraction) have no unit.
+integer (``2 * floor(x / 2) + 1``, so an exact even value goes up) and at least
+``MIN_WINDOW``. The pre-blur σ is rounded to 0.01 px (the widget's precision) and the erosion
+to whole px (halves up). The neighbourhood radius (windows) and overlap (a fraction) have no
+unit.
 """
 
 from __future__ import annotations
@@ -104,7 +105,7 @@ NO_PIXEL_SIZE = PixelSize()
 
 
 def length_um(value: float, unit) -> float | None:
-    """``value`` in ``unit`` (a pint unit, as napari's layer units, or a string) in µm; None
+    """``value`` in ``unit`` (a pint unit, as napari's layer units, or a string) in µm. None
     if the unit is not a length (e.g. ``pixel``) or unknown."""
     if unit is None:
         return None
@@ -130,7 +131,7 @@ def manual(um: float) -> PixelSize:
 # detection
 # ---------------------------------------------------------------------------------------------
 def from_layer_units(layer) -> PixelSize | None:
-    """Layer y/x ``scale`` with length ``units`` (napari >= 0.6); None otherwise."""
+    """Layer y/x ``scale`` with length ``units`` (napari >= 0.6). None otherwise."""
     units, scale = getattr(layer, "units", None), getattr(layer, "scale", None)
     if units is None or scale is None or len(scale) < 2:
         return None
@@ -147,8 +148,8 @@ def from_layer_units(layer) -> PixelSize | None:
 @contextlib.contextmanager
 def quiet_bioio():
     """bioio logs every reader that declines a file and warns about TIFF resolution tags it
-    cannot read; both are expected here (the next reader takes the file, or the file has no
-    pixel size)."""
+    cannot read. Both are expected here: the next reader takes the file, or the file has no
+    pixel size."""
     log = logging.getLogger("bioio.bio_image")
     level = log.level
     log.setLevel(logging.ERROR)
@@ -179,7 +180,7 @@ def _tiff_untrusted(image) -> bool:
 
 def _ome_units(image) -> tuple | None:
     """(y unit, x unit) of the current scene's OME ``Pixels``, if the reader's metadata is
-    OME (ome-types); bioio returns OME physical sizes in the file's unit, not in µm."""
+    OME (ome-types). bioio returns OME physical sizes in the file's unit, not in µm."""
     with quiet_bioio():
         images = getattr(getattr(image, "metadata", None), "images", None)
     if not images:
@@ -190,7 +191,7 @@ def _ome_units(image) -> tuple | None:
 
 def from_bioimage(image, name: str = "") -> PixelSize | None:
     """``physical_pixel_sizes`` (Y, X) of a bioio ``BioImage`` (or any object with that
-    attribute) in µm; None if missing, not positive, or an uncalibrated TIFF. bioio gives
+    attribute) in µm. None if missing, not positive, or an uncalibrated TIFF. bioio gives
     the values without units: µm, except OME metadata in its own unit (converted here)."""
     try:
         with quiet_bioio():
@@ -211,7 +212,7 @@ def from_bioimage(image, name: str = "") -> PixelSize | None:
 
 
 def from_file(path: str | Path) -> PixelSize:
-    """Pixel size from a file's metadata (bioio); ``none`` (with the reason) otherwise."""
+    """Pixel size from a file's metadata (bioio), else ``none`` with the reason."""
     p = Path(path)
     try:
         mtime = p.stat().st_mtime

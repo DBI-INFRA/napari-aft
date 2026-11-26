@@ -1,15 +1,15 @@
-"""One complete AFT run (per cell or whole field) as a progress generator; napari-free.
+"""One complete AFT run (per cell or whole field) as a progress generator (napari-free).
 
-``iter_run`` is what the widget's thread worker drives; ``run`` drains it. The returned
-``AFTRun`` holds everything the layers and the exports need.
+The widget's thread worker drives ``iter_run``, and ``run`` drains it. The returned ``AFTRun``
+holds everything the layers and the exports need.
 
-With a second channel (``image_b``, co-orientation; not in standard AFT) AFT also runs on
-that channel with identical parameters and mask, and the per-cell co-orientation columns
-(``core.coorient``) are appended to the cells and windows tables.
+With a second channel (``image_b``), AFT also runs on that channel with the same parameters
+and mask. The per-cell co-orientation columns (``core.coorient``) are appended to the cells
+and windows tables.
 
 ``run_crop`` is the live window preview: AFT on a crop whose origin is snapped to the full
-image's window grid, so its θ equal those of a full run (the pre-blur and the erosion see a
-margin around the crop, so they are not cut at its edge either).
+image's window grid, so its θ equal those of a full run. The pre-blur and the erosion see a
+margin around the crop, so they are not cut at its edge either.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ class AFTRun:
     labels: np.ndarray | None = None  # analysed labels (border cells removed if requested)
     eroded: np.ndarray | None = None
     info: dict = field(default_factory=dict)
-    # second channel on the same grid (co-orientation; not in standard AFT), else None
+    # second channel on the same grid (co-orientation), else None
     result_b: AFTResult | None = None
 
     @property
@@ -81,7 +81,7 @@ def params_record(
 ) -> dict:
     """Parameters (px) plus derived lengths, for layer metadata and the params YAML provenance.
     With a known ``pixel_size``: ``pixel_size`` (µm per px, source, detail) and the lengths in
-    µm (``params_um``); ``lengths_um``: the µm lengths of the preset the px values were
+    µm (``params_um``). ``lengths_um``: the µm lengths of the preset the px values were
     converted from. Without a pixel size the record is px only."""
     d = asdict(p)
     d.update(
@@ -112,9 +112,9 @@ def run_record(
 ) -> dict:
     """Provenance of one run, as the layer metadata and the params YAML's ``provenance``
     hold it (widget and batch alike): ``params_record`` with the plugin version, the input
-    names (image, 1-based channel, labels), the run options and whether the parameters are
-    standard AFT (no additions); then ``coorientation`` ({image, channel} of a second channel)
-    if given, then ``extra`` (e.g. the batch's file names)."""
+    names (image, 1-based channel, labels), the run options and ``preprocessing_off`` (True
+    if the pre-blur and the erosion are off). Then ``coorientation`` ({image, channel} of a second
+    channel) if given, then ``extra`` (e.g. the batch's file names)."""
     from .. import __version__
 
     co = {"coorientation": coorientation} if coorientation is not None else {}
@@ -136,7 +136,7 @@ def run_record(
 
 def _part(gen, k: int, n: int):
     """Progress of the k-th of ``n`` runs over the same windows: (done, total) of ``gen``
-    yielded as (k * total + done, n * total); returns its return value."""
+    yielded as (k * total + done, n * total), and returns its return value."""
     while True:
         try:
             done, total = next(gen)
@@ -155,17 +155,17 @@ def iter_run(
     image_b: np.ndarray | None = None,
     workers: int = -1,
 ) -> Iterator[tuple[int, int]]:
-    """Yields (done, total) window batches; returns an ``AFTRun``.
+    """Yields (done, total) window batches and returns an ``AFTRun``.
 
-    With labels: identical to ``per_cell_aft`` (erode, AFT on the union of eroded labels, per-cell
-    table). Without: whole-field AFT and a one-row table with label 0.
+    With labels it equals ``per_cell_aft`` (erode, AFT on the union of eroded labels, per-cell
+    table). Without labels it is whole-field AFT with a one-row table, label 0.
 
-    ``image_b`` (co-orientation, not in standard AFT): a second channel of the same shape,
-    analysed with the same parameters and mask; ``coorient.CELL_COLS`` (and, with ``n_null``,
-    ``NULL_COLS``) are appended to the cells table and ``coorient.WINDOW_COLS`` to the windows
-    table. Without it the tables are exactly those of a single-channel run.
+    ``image_b`` (co-orientation): a second channel of the same shape, analysed with the same
+    parameters and mask. ``coorient.CELL_COLS`` (and, with ``n_null``, ``NULL_COLS``) are
+    appended to the cells table and ``coorient.WINDOW_COLS`` to the windows table. Without it
+    the tables are those of a single-channel run.
 
-    ``workers``: threads per FFT (``scipy.fft``; -1 = all cores), for both channels.
+    ``workers``: threads per FFT (``scipy.fft``, -1 = all cores), for both channels.
     """
     image = np.asarray(image)
     n = 1
@@ -209,7 +209,7 @@ def run(image, labels=None, params: AFTParams | None = None, **kw) -> AFTRun:
 
 @dataclass
 class CropPreview:
-    """Result of ``run_crop``: the window grid in crop px (``result.rpos`` / ``cpos``);
+    """Result of ``run_crop``: the window grid in crop px (``result.rpos`` / ``cpos``).
     ``box`` = (row0, row1, col0, col1) of the crop in image px."""
 
     result: AFTResult

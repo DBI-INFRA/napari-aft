@@ -1,13 +1,14 @@
 """Vector colour, live preview and parameter preview, in the AFT tab.
 
 *Vector colour* colours every AFT vectors layer (runs and the preview) and recolours existing
-ones. *Live preview*: AFT re-run on the current view (cut to its central ``preview_side`` px)
-whenever a parameter, the input or the view changes, debounced; the crop sits on the full
-image's window grid, so its vectors equal those of a full run (``core.run.run_crop``).
-*Parameter preview*: one window and one neighbourhood block to scale on the same crop (no AFT
-run needed). The preview runs on the GUI thread, so the debounce follows its duration: twice
-the last update, within ``PREVIEW_DEBOUNCE_MS`` (fast previews follow at once, slow ones
-don't stall panning).
+ones. *Live preview* re-runs AFT on the current view, cut to its central ``preview_side`` px,
+whenever a parameter, the input or the view changes. The crop sits on the full image's window
+grid, so its vectors equal those of a full run (``core.run.run_crop``). *Show window to
+scale* draws one window and one neighbourhood block to scale on the same crop, without an AFT
+run.
+The preview runs on the GUI thread, so its debounce is twice the last update's duration,
+within ``PREVIEW_DEBOUNCE_MS``. Fast previews follow at once and slow ones do not stall
+panning.
 """
 
 from __future__ import annotations
@@ -31,8 +32,8 @@ PREVIEW_DEBOUNCE_MS = (40, 250)  # min, max
 
 
 class PreviewSection:
-    """*Vector colour* and the *Live preview* / *Parameter preview* rows of the AFT tab; holds
-    the preview layers."""
+    """*Vector colour* and the *Live preview* / *Show window to scale* rows of the AFT tab. It
+    holds the preview layers."""
 
     def __init__(self, shared):
         self.shared = shared
@@ -48,17 +49,14 @@ class PreviewSection:
         self.live = CheckBox(
             text="Live preview",
             value=False,
-            tooltip="Re-run AFT on the current view (debounced) whenever a parameter, "
-            "the input or the view changes; adds *_AFT_preview vectors. Larger views "
-            "are cut to their centre (1024 px per side, less for dense grids). The crop "
-            "sits on the full image's window grid, so its vectors equal those of a "
-            "full run.",
+            tooltip="Re-runs AFT on the current view after each change and shows "
+            "*_AFT_preview vectors. Larger views are cut to their centre (1024 px per side, "
+            "less for dense grids). The preview vectors equal those of a full run.",
         )
         self.param_preview = CheckBox(
-            text="Parameter preview",
+            text="Show window to scale",
             value=False,
-            tooltip="Show one window and one neighbourhood block to scale on the "
-            "current view (*_AFT_scale)",
+            tooltip="Also draws one neighbourhood block (*_AFT_scale).",
         )
         self.preview_status = info_label()
         shared.form.add_rows(
@@ -128,9 +126,9 @@ class PreviewSection:
 
     def update_preview(self) -> CropPreview | None:
         """Update the preview layers on the current view: the vectors (AFT re-run on the crop)
-        if *Live preview* is ticked, the window and neighbourhood if *Parameter preview* is.
+        if *Live preview* is ticked, the window and neighbourhood if *Show window to scale* is.
         Synchronous: the crop is at most ``preview_side`` px per side. Only
-        problems are reported. Returns the AFT preview, None without one."""
+        problems are reported. Returns the AFT preview, or None without one."""
         if not self.previewing:
             return None
         t0 = time.perf_counter()

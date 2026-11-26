@@ -1,14 +1,12 @@
 """The widget's layout: group boxes above a tab widget, one aligned grid row per control.
 
-``Form.add_section`` adds a group box (the inputs above the tabs), ``Form.add_page`` a tab;
-``Form.add_rows`` appends rows to either later. Rows sit on a two-column grid (label | field)
-whose label width is shared by all sections and tabs (``Form.align_labels``), so every field
-has the same left and right edge; icon buttons in front of a field share one width
-(``Form.align_fields``). Combo
-boxes with long items keep their field width: the text is elided, the tooltip shows the full
-current text (``Form.combo_tip`` sets the explanation after it) and the popup is as wide as the
-longest item. Small factories for the recurring pieces (icon buttons, packed cells, µm
-readouts, status lines) live here too, so a layout change is made in one place.
+``Form.add_section`` adds a group box above the tabs and ``Form.add_page`` adds a tab.
+``Form.add_rows`` appends rows to either. Rows sit on a two-column grid (label | field). All
+sections and tabs share one label width (``Form.align_labels``), so every field has the same
+left and right edge. Icon buttons in front of a field share one width (``Form.align_fields``).
+A combo box with long items keeps its field width. It elides the text, its tooltip shows the
+full current text and its popup is as wide as the longest item. The module also has small
+factories for icon buttons, packed cells, µm readouts and status lines.
 """
 
 from __future__ import annotations
@@ -38,13 +36,11 @@ from qtpy.QtWidgets import (
 HSPACE = 6
 FIELD_MIN_W = 70
 POPUP_MAX_W = 600  # combo popups widen to their longest item, up to this
-NOT_STANDARD = "Not in standard AFT."
-NOT_STANDARD_UM = "µm values: not in standard AFT; the analysis itself runs in px."
 
 
 class Form(QObject):
-    """Sections, tabs, grid rows and combo boxes of the widget. ``layout``: the scroll area's
-    vertical layout the group boxes and then the tab widget go into."""
+    """Sections, tabs, grid rows and combo boxes of the widget. ``layout`` is the scroll area's
+    vertical layout, which takes the group boxes and then the tab widget."""
 
     def __init__(self, layout: QVBoxLayout, parent: QObject):
         super().__init__(parent)
@@ -70,7 +66,7 @@ class Form(QObject):
         return box
 
     def add_page(self, title: str, rows: list) -> QWidget:
-        """A tab with ``rows`` (see ``add_rows``); the first page creates the tab widget below
+        """A tab with ``rows`` (see ``add_rows``). The first page creates the tab widget below
         the group boxes and is the current tab."""
         if self.tabs is None:
             self.tabs = Tabs()
@@ -96,11 +92,9 @@ class Form(QObject):
 
     def add_rows(self, title: str, rows: list):
         """Append ``rows`` = [(label, field, leading buttons or None[, trailing readout])] to
-        section or tab ``title``, on its 2-column grid (label | field) whose label width is
-        shared by all sections, so every field has the same left and right edge. Leading icon
-        buttons sit in front of their field in its cell, a trailing readout (e.g. the µm
-        value) behind it. A row whose label is None spans both columns (status lines,
-        buttons, plots)."""
+        section or tab ``title``. Leading icon buttons sit in front of the field in its cell,
+        and a trailing readout (e.g. the µm value) sits behind it. A row whose label is None
+        spans both columns (status lines, buttons, plots)."""
         g = self.grids[title]
         for label, field, lead, *trail in rows:
             i = self._n_rows[title]
@@ -143,7 +137,7 @@ class Form(QObject):
             lab.setFixedWidth(lw)
 
     def align_fields(self):
-        """One size for all leading icon buttons; a minimum width for every field."""
+        """One size for all leading icon buttons and a minimum width for every field."""
         bw = max(b.sizeHint().width() for b in self._lead)
         for b in self._lead:
             b.setFixedWidth(bw)
@@ -188,8 +182,8 @@ class Form(QObject):
         cb.view().setMinimumWidth(min(w + pad, POPUP_MAX_W))
 
     def combo_tip(self, widget, base: str | None):
-        """Set the explanation part of a combo tooltip (the full current text is prepended);
-        None: no tooltip (short items)."""
+        """Set the explanation part of a combo tooltip, shown after the full current text.
+        With None the combo has no tooltip (for short items)."""
         cb = widget.native
         self._combos[id(cb)] = (cb, base)
         self._fit_combo(cb)
@@ -202,9 +196,9 @@ class Form(QObject):
 
 
 class Tabs(QTabWidget):
-    """A tab widget as tall as its current page (QTabWidget, and its stack for word-wrapped
-    labels, take the tallest page, which would leave short tabs with empty space below);
-    scroll buttons if the tabs are wider than the dock."""
+    """A tab widget as tall as its current page, with scroll buttons if the tabs are wider than
+    the dock. QTabWidget, and its stack for word-wrapped labels, take the height of the
+    tallest page, which leaves empty space below short tabs."""
 
     def __init__(self):
         super().__init__()
@@ -240,7 +234,8 @@ class Tabs(QTabWidget):
 
 
 def _paint_elided(cb: QComboBox):
-    """QComboBox::paintEvent with the current text middle-elided to the edit field (Qt clips it)."""
+    """QComboBox::paintEvent with the current text middle-elided to the edit field (Qt clips
+    it)."""
     p = QStylePainter(cb)
     p.setPen(cb.palette().color(cb.foregroundRole()))
     opt = QStyleOptionComboBox()
@@ -261,7 +256,7 @@ def _paint_elided(cb: QComboBox):
 
 # -- small pieces ---------------------------------------------------------------------------------
 def tool_button(text: str, tooltip: str, icon=None) -> QToolButton:
-    """An icon button (a standard ``QStyle`` icon); the text is the fallback."""
+    """An icon button with a standard ``QStyle`` icon. The text is the fallback."""
     b = QToolButton()
     b.setText(text)
     if icon is not None:
@@ -298,9 +293,9 @@ def pair(*ws, spacing: int = 2) -> QWidget:
 
 
 def readout() -> QLabel:
-    """Trailing µm readout of a length field; hidden without a pixel size."""
+    """Trailing µm readout of a length field, hidden without a pixel size."""
     lab = QLabel("")
-    lab.setToolTip(NOT_STANDARD_UM)
+    lab.setToolTip("Length in µm. The analysis runs in px.")
     lab.setVisible(False)
     return lab
 
@@ -318,7 +313,7 @@ def info_label(text: str = "", tooltip: str | None = None, hidden=True) -> QLabe
 
 
 def show_text(label: QLabel, text: str):
-    """Set a status line; it is shown only while it has text."""
+    """Set a status line. It is visible only while it has text."""
     label.setText(text)
     label.setVisible(bool(text))
 

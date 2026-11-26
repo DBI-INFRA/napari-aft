@@ -1,6 +1,7 @@
-"""napari-aft: AFT (Alignment by Fourier Transform; Marcotti et al. 2021) in napari.
+"""napari-aft: AFT (Alignment by Fourier Transform, Marcotti et al. 2021) in napari.
 
-The widget lives in ``napari_aft._widget`` (napari/Qt); ``napari_aft.core`` is napari-free.
+The widget lives in ``napari_aft._widget`` (napari and Qt). ``napari_aft.core`` does not
+import napari.
 """
 
 try:

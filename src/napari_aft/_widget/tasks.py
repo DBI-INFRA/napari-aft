@@ -3,10 +3,10 @@ start button, a Cancel button, a progress bar and a status line.
 
 The job is a ``core`` progress generator (yields ``(done, total)``, returns its result), so
 the worker reports progress and can be cancelled between steps. Its result arrives on the
-GUI thread (``on_done``); only errors and cancellation go to the status line. While it runs the
-start button is disabled and Cancel enabled; when it ends the progress bar shows 1 of 1 if
-the section has a result (``has_result``), else 0, and ``on_finished`` runs (the section
-re-enables its start button there).
+GUI thread (``on_done``). Only errors and cancellation go to the status line. While it runs,
+the start button is disabled and Cancel enabled. When it ends, the progress bar shows 1 of 1
+if the section has a result (``has_result``), else 0. Then ``on_finished`` runs, where the
+section re-enables its start button.
 """
 
 from __future__ import annotations
@@ -15,8 +15,9 @@ from collections.abc import Callable, Generator
 
 
 class BackgroundTask:
-    """``button`` / ``cancel_button``: magicgui buttons; ``progress``: a QProgressBar;
-    ``set_status``: the section's status line; ``cancelled``: its text after Cancel."""
+    """``button`` and ``cancel_button`` are magicgui buttons, ``progress`` a QProgressBar.
+    ``set_status`` sets the section's status line, and ``cancelled`` is its text after
+    Cancel."""
 
     def __init__(
         self,
@@ -48,8 +49,8 @@ class BackgroundTask:
         job: Callable[[], Generator],
         on_done: Callable,
     ):
-        """Run ``job()`` (a progress generator) in a thread worker; returns the worker. The
-        status line is cleared: the progress bar shows the job."""
+        """Run ``job()`` (a progress generator) in a thread worker and return the worker. The
+        status line is cleared while the progress bar shows the job."""
         from napari.qt.threading import thread_worker
 
         @thread_worker(start_thread=False)

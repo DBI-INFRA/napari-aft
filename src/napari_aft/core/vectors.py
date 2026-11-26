@@ -1,4 +1,4 @@
-"""AFT windows as line segments (napari Vectors data); napari-free.
+"""AFT windows as line segments (napari Vectors data, napari-free).
 
 ``vectors_data`` turns a run's window grid into the (N, 2, 2) array and the per-segment
 features that the widget's ``*_AFT_vectors`` layer shows. It needs only numpy / pandas, so a
@@ -31,7 +31,7 @@ def vectors_data(
     both in (row, col) px of the analysed image (a ``CropPreview``'s are in crop px: add its
     ``offset``). The segment is centred on the window centre. θ is CCW from +x with y up, so
     the projection is (-sin θ, cos θ) × L. Every segment has the same length
-    L = ``line_frac`` × step (``params.step``, at least 1 px); the length does not encode
+    L = ``line_frac`` × step (``params.step``, at least 1 px). The length does not encode
     eccentricity (windows below ``eccentricity_thresh`` have no θ and get no segment).
 
     ``features``: one row per segment, ``theta_deg``, ``eccentricity``, ``local_order`` (NaN

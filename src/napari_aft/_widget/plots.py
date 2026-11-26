@@ -1,8 +1,8 @@
 """The plot of the widget (the scan, in the Parameter search tab) and how it looks.
 
 ``PlotArea`` is a matplotlib canvas (``FigureCanvasQTAgg`` with a ``Figure``, no pyplot)
-below a section's controls; it is created on the first plot (matplotlib is imported then)
-and stays hidden until then. Colours come from the napari theme (``plot_theme``); the
+below a section's controls. It is created on the first plot (matplotlib is imported then)
+and stays hidden until then. Colours come from the napari theme (``plot_theme``). The
 ``draw_*`` functions draw on a cleared figure.
 """
 
@@ -57,7 +57,7 @@ def plot_theme(theme_name: str) -> dict:
 
 
 class PlotArea:
-    """``box``: the widget to put in a section (hidden until the first plot); ``canvas``:
+    """``box`` is the widget to put in a section, hidden until the first plot. ``canvas`` is
     None until then. ``on_click(event)`` receives matplotlib button-press events."""
 
     def __init__(self, height: int, on_click=None):
@@ -68,7 +68,7 @@ class PlotArea:
         self.canvas = None
 
     def figure(self, theme_name: str):
-        """(cleared figure coloured for the theme, theme colours); shows the box."""
+        """Return (cleared figure coloured for the theme, theme colours) and show the box."""
         if self.canvas is None:  # matplotlib is imported on the first plot
             from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
             from matplotlib.figure import Figure

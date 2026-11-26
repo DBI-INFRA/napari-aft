@@ -94,7 +94,7 @@ def test_default_and_invalid(tmp_path):
         )
 
 
-# -- presets in µm (schema version 3; not in standard AFT) ----------------------------------
+# -- presets in µm (schema version 3) --------------------------------------------------------
 UM = py.ParamSet(
     "Fibroblast µm",
     AFTParams(overlap=0.5, neighbourhood_radius=2, eccentricity_thresh=0.1),
@@ -161,7 +161,7 @@ def test_px_to_um_export_roundtrip(tmp_path):
 
 
 def test_schema_versions_and_um_errors():
-    # version 3 must say its length unit; px in version 3 is read as version 2
+    # version 3 must say its length unit. px in version 3 is read as version 2.
     v3px = {**py.to_dict(FIB), "napari_aft_params": 3, "length_unit": "px"}
     assert py.from_dict(v3px).params == FIB.params and not py.from_dict(v3px).is_um
     assert py.to_dict(py.from_dict(v3px))["napari_aft_params"] == 2

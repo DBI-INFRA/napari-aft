@@ -1,6 +1,7 @@
-"""AFT parameter sets as YAML (presets and the parameters written next to each run's results).
+"""AFT parameter sets as YAML: presets, and the parameters written next to each run's
+results (napari-free).
 
-Schema version 2, lengths in px (written for every px preset; unchanged)::
+Schema version 2, lengths in px, written for every px preset::
 
     napari_aft_params: 2
     name: Default
@@ -15,11 +16,11 @@ Schema version 2, lengths in px (written for every px preset; unchanged)::
       intensity_threshold: 0.0
       eccentricity_threshold: 0.0
       null_permutations: 20
-    provenance: {...}               # optional (run metadata); ignored on import
+    provenance: {...}               # optional run metadata, ignored on import
 
-Schema version 3 (``UM_SCHEMA_VERSION``) is version 2 plus a required ``length_unit``
-(``px`` or ``um``). It is written for presets whose lengths are in µm (not in standard AFT),
-so older plugin versions refuse them instead of reading µm as px::
+Schema version 3 (``UM_SCHEMA_VERSION``) is version 2 plus a required ``length_unit`` (``px``
+or ``um``). It is written for presets whose lengths are in µm, so older plugin versions refuse
+them instead of reading µm as px::
 
     napari_aft_params: 3
     name: Fibroblast actin
@@ -27,11 +28,10 @@ so older plugin versions refuse them instead of reading µm as px::
     preprocessing: {blur_sigma: 0.25, erosion: 1.0, exclude_border: false}
     aft: {window_size: 6.05, overlap: 0.5, neighbourhood_radius: 2, ...}
 
-The lengths of a µm preset (``ParamSet.lengths_um``) are converted to px for each image
-(``ParamSet.to_px``, rules in ``core.pixel_size``: window to the nearest odd integer >=
-``MIN_WINDOW``, σ to 0.01 px, erosion to whole px); neighbourhood radius (windows) and overlap
-have no unit. Version 1 files (lengths as ``{px: .., um: ..}``, plus ``pixel_size_um``) are
-still read: the ``px`` value is used and everything else is ignored. napari-free.
+``ParamSet.to_px`` converts the lengths of a µm preset (``ParamSet.lengths_um``) to px for
+each image by the rules of ``core.pixel_size``. Version 1 files (lengths as
+``{px: .., um: ..}``, plus ``pixel_size_um``) are still read: the ``px`` value is used and
+everything else is ignored.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ from . import pixel_size as px
 from .aft import AFTParams
 
 SCHEMA_KEY = "napari_aft_params"
-SCHEMA_VERSION = 2  # written for px presets (the format is unchanged)
+SCHEMA_VERSION = 2  # written for px presets
 UM_SCHEMA_VERSION = 3  # written for µm presets: version 2 + length_unit
 MAX_SCHEMA_VERSION = UM_SCHEMA_VERSION
 UNIT_PX, UNIT_UM = "px", "um"
@@ -55,7 +55,7 @@ LENGTHS = ("window_size", "blur_sigma", "erosion")
 class ParamSet:
     """Everything a preset sets: AFT + preprocessing parameters and the null repeats.
 
-    ``lengths_um`` (``LENGTHS`` -> µm) is set for a preset defined in µm; ``params`` then
+    ``lengths_um`` (``LENGTHS`` -> µm) is set for a preset defined in µm. ``params`` then
     holds its lengths converted at ``um_per_px`` (``to_px``), or the default lengths
     while it has not been converted (``um_per_px`` None)."""
 
@@ -72,7 +72,7 @@ class ParamSet:
 
     def to_px(self, um_per_px: float | None) -> ParamSet:
         """This preset for an image of ``um_per_px``: a µm preset gets its lengths in px
-        (``conversion``); a px preset is returned as it is. ValueError for a µm preset
+        (``conversion``). A px preset is returned as it is. ValueError for a µm preset
         without a pixel size."""
         if not self.is_um:
             return self
@@ -174,7 +174,7 @@ def _px(v, default: float) -> float:
 
 
 def _length_unit(d: dict) -> str:
-    """``px`` for versions 1-2; versions >= 3 must give ``length_unit`` (px or um)."""
+    """``px`` for versions 1-2. Versions >= 3 must give ``length_unit`` (px or um)."""
     if int(d[SCHEMA_KEY]) < UM_SCHEMA_VERSION:
         return UNIT_PX
     unit = d.get("length_unit")
@@ -276,7 +276,7 @@ def _plain(v):
     return str(v)
 
 
-DEFAULT_PRESET = ParamSet("Default", AFTParams(), n_null=20)  # standard AFT
+DEFAULT_PRESET = ParamSet("Default", AFTParams(), n_null=20)  # pre-blur and erosion off
 DEFAULT_PRESET_DICT = to_dict(DEFAULT_PRESET)
 __all__ = [
     "DEFAULT_PRESET",

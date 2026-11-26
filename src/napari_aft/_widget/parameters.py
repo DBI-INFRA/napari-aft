@@ -1,14 +1,14 @@
 """Preprocessing section and the AFT tab's parameters: the parameters of every analysis,
 presets, warnings and the µm readouts.
 
-Presets: *Default* (standard AFT) is built in; *Import…* / *Export…* read and write YAML
-(``core.params_yaml``). A preset in µm is converted to px for the image's pixel size, and
-again whenever it changes, while window / σ / erosion still equal the last conversion;
-editing one of them makes the parameters px (*Custom*). Without a pixel size a µm preset is
-not applied. A spin box turns orange (with the reason in its tooltip) for settings that
-inflate the order parameter or give no grid. Typed values apply when the entry is finished
-(Enter or leaving the box), so an even window size is made odd only then. Label erosion and
-*Exclude border cells* are shown only with a labels layer.
+*Default* is the built-in preset. *Import…* and *Export…* read and write YAML
+(``core.params_yaml``). A preset in µm is converted to px for the image's pixel size. It is
+converted again whenever the pixel size changes, while window, σ and erosion still equal the
+last conversion. Editing one of them makes the parameters px (*Custom*). Without a pixel size
+a µm preset is not applied. A spin box turns orange, with the reason in its tooltip, for
+settings that inflate the order parameter or give no grid. Typed values apply when the entry
+is finished (Enter or leaving the box), so an even window size is made odd only then. Label
+erosion and *Exclude cells touching edge* are shown only with a labels layer.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from qtpy.QtWidgets import QFileDialog, QStyle
 from ..core import params_yaml
 from ..core import pixel_size as pxs
 from ..core.aft import AFTParams
-from .form import NOT_STANDARD, info_label, pair, readout, tool_button
+from .form import info_label, pair, readout, tool_button
 
 DEFAULT = "Default"
 CUSTOM = "Custom"
@@ -38,8 +38,8 @@ NO_PIXEL_SIZE = (
 
 
 class ParametersSection:
-    """The *Preprocessing* group box and the parameters of the *AFT* tab; provides
-    ``params()`` / ``paramset()``."""
+    """The *Preprocessing* group box and the parameters of the *AFT* tab. It provides
+    ``params()`` and ``paramset()``."""
 
     def __init__(self, shared):
         self.shared = shared
@@ -65,24 +65,22 @@ class ParametersSection:
             min=0.0,
             max=100.0,
             step=0.5,
-            tooltip=f"Gaussian pre-blur σ in px; 0 = off. {NOT_STANDARD}",
+            tooltip="0 = off.",
         )
         self.erosion = SpinBox(
             value=0,
             min=0,
             max=500,
-            tooltip="Per-label erosion (px) before windows are assigned to cells; "
-            f"0 = off. {NOT_STANDARD}",
+            tooltip="Erodes each label before windows are assigned to cells. 0 = off.",
         )
         self.exclude_border = CheckBox(
-            text="Exclude border cells",
+            text="Exclude cells touching edge",
             value=False,
-            tooltip=f"Drop labels touching the image edge. {NOT_STANDARD}",
         )
         self.shared.form.add_section(
             "Preprocessing",
             [
-                ("Pre-blur σ (px)", self.sigma, None, self.readouts["sigma"]),
+                ("Gaussian blur σ (px)", self.sigma, None, self.readouts["sigma"]),
                 (
                     "Label erosion (px)",
                     self.erosion,
@@ -112,7 +110,7 @@ class ParametersSection:
             min=pxs.MIN_WINDOW,
             max=2001,
             step=2,
-            tooltip="AFT window (px); an even value is made odd",
+            tooltip="An even value is made odd.",
         )
         self.overlap = FloatSpinBox(
             value=0.5,
@@ -124,21 +122,21 @@ class ParametersSection:
             value=2,
             min=1,
             max=50,
-            tooltip="Order-parameter neighbourhood in windows: (2n+1)² block",
+            tooltip="In windows: the order parameter compares each window with its (2n+1)² block.",
         )
         self.ithr = FloatSpinBox(
             value=0.0,
             min=-1e12,
             max=1e12,
             step=1.0,
-            tooltip="Window analysed iff mean(window) > this",
+            tooltip="A window is analysed only if its mean intensity is above this.",
         )
         self.ethr = FloatSpinBox(
             value=0.0,
             min=0.0,
             max=1.0,
             step=0.05,
-            tooltip="Windows with eccentricity < this are discarded (0 = off)",
+            tooltip="Windows with an eccentricity below this are discarded. 0 = off.",
         )
         self.n_null = SpinBox(value=20, min=0, max=1000)
         self.preset_info = info_label()
@@ -187,7 +185,7 @@ class ParametersSection:
             w.changed.connect(self._on_param)
 
     def _on_selection(self, *_):
-        """Label erosion and Exclude border cells only apply to labels."""
+        """Label erosion and Exclude cells touching edge only apply to labels."""
         on = self.shared.inputs.labels_layer is not None
         self.shared.form.set_row_visible(self.erosion, on)
         self.shared.form.set_row_visible(self.exclude_border, on)
@@ -205,8 +203,8 @@ class ParametersSection:
         )
 
     def paramset(self, name: str | None = None) -> params_yaml.ParamSet:
-        """The current parameters; with lengths that follow a µm preset and a pixel size,
-        also those µm lengths (a batch converts them per image)."""
+        """The current parameters. With a pixel size and lengths that follow a µm preset, it
+        also holds those µm lengths, which a batch converts per image."""
         ps = params_yaml.ParamSet(
             name or self.preset.value,
             self.params(),
@@ -249,14 +247,14 @@ class ParametersSection:
         return None
 
     def on_pixel_size(self):
-        """The pixel size may have changed: convert µm-preset lengths again, update the
+        """The pixel size may have changed: convert µm-preset lengths again and update the
         readouts."""
         self._reconvert_um()
         self.update_info()
 
     def _reconvert_um(self):
-        """Lengths that follow a µm preset are converted again for the pixel size (the
-        preset stays selected); without a pixel size the last px values are kept."""
+        """Convert lengths that follow a µm preset again for the pixel size. The preset stays
+        selected. Without a pixel size the last px values stay."""
         um, size = self.um_lengths(), self.shared.inputs.pixel_size()
         if um is None or not size.known:
             return
@@ -295,7 +293,7 @@ class ParametersSection:
         text = ""
         if self.um_lengths() is not None and not on:
             text = (
-                f"⚠ µm preset not converted: {NO_PIXEL_SIZE}; the px values are from "
+                f"⚠ µm preset not converted: {NO_PIXEL_SIZE}. The px values are from "
                 "the last conversion."
             )
         self.preset_info.setText(text)
@@ -313,10 +311,10 @@ class ParametersSection:
         self._applying = False
 
     def apply_preset(self, name: str) -> bool:
-        """Set all controls from a preset (px; erosion rounded to whole px). A µm preset is
-        converted for the image's pixel size (and again whenever it changes, until a length
-        is edited); without a pixel size it is not applied. Returns False, with nothing
-        set, if a value is outside its control's range."""
+        """Set all controls from a preset in px, with erosion rounded to whole px. A µm preset
+        is converted for the image's pixel size, and again whenever it changes until a length
+        is edited. Without a pixel size it is not applied. Returns False, with nothing set,
+        if a value is outside its control's range."""
         ps = params_yaml.from_dict(self.presets[name])
         if ps.is_um:
             size = self.shared.inputs.pixel_size()
@@ -350,10 +348,7 @@ class ParametersSection:
         finally:
             self._applying = False
         self._um_follow = (ps.lengths_um, self._length_values()) if ps.is_um else None
-        self.shared.form.combo_tip(
-            self.preset,
-            "Parameter preset (Default = standard AFT); Import… / Export… read and write YAML",
-        )
+        self.shared.form.combo_tip(self.preset, "")
         self.update_info()
         return True
 
@@ -393,9 +388,10 @@ class ParametersSection:
         name: str | None = None,
         units: str | None = None,
     ) -> Path | None:
-        """Write the current parameters as a preset. ``units``: ``px`` or ``um`` (lengths in
-        µm, converted per image on import; needs a pixel size); None = µm if the lengths
-        follow a µm preset, else px. The file dialog offers µm when a pixel size is known."""
+        """Write the current parameters as a preset. ``units`` is ``px`` or ``um``. A µm
+        preset needs a pixel size and is converted per image on import. None means µm if the
+        lengths follow a µm preset, else px. The file dialog offers µm when a pixel size is
+        known."""
         ps = self.paramset(name)
         size = self.shared.inputs.pixel_size()
         if path is None:

@@ -83,7 +83,7 @@ def test_typed_values_apply_when_entry_is_finished(make_napari_viewer_proxy, no_
 
 
 def test_label_rows_only_with_labels(make_napari_viewer_proxy, no_companion):
-    """Label erosion and Exclude border cells are shown only with a labels layer."""
+    """Label erosion and Exclude cells touching edge are shown only with a labels layer."""
     v = make_napari_viewer_proxy()
     v.add_image(np.zeros((64, 64), np.float32))
     w = AFTWidget(v)

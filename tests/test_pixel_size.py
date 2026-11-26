@@ -62,7 +62,7 @@ def test_layer_scale_and_length_units():
 
 
 def test_layer_without_length_units_is_not_a_pixel_size():
-    # napari's default unit is "pixel"; a scale without a length unit is not µm
+    # napari's default unit is "pixel". A scale without a length unit is not µm.
     s = px.from_layer(L((0.624, 0.624), ("pixel", "pixel")))
     assert not s.known and s.source == px.NONE and "no length unit" in s.detail
     assert px.from_layer(L((1, 1), ("µm", "µm"))) == px.NO_PIXEL_SIZE

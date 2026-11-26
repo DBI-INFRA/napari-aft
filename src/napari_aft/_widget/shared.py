@@ -1,21 +1,21 @@
 """What the sections share, and the only way they reach each other.
 
-Two sections provide the analysis inputs; the others consume them:
+Two sections provide the analysis inputs and the others consume them:
 
 * ``inputs`` (``InputSection``): ``image_layer``, ``labels_layer``, ``planes()``,
   ``image_plane()``, ``labels_plane()``, ``pixel_size()``, and ``select_batch_image()`` /
-  ``select_labels()`` for *Batch › Open in viewer*;
+  ``select_labels()`` for *Batch › Open in viewer*.
 * ``parameters`` (``ParametersSection``, Preprocessing and the AFT tab's parameters):
   ``params()``, ``paramset()`` and ``update_info()``.
 
 Signals (all emitted on the GUI thread, so a connected slot runs at once):
 
-* ``params_changed(AFTParams)``: a parameter changed, or a job ended (start buttons are
-  enabled from it; the live preview is scheduled);
+* ``params_changed(AFTParams)``: a parameter changed, or a job ended. Start buttons are
+  enabled from it and the live preview is scheduled.
 * ``selection_changed``: the image, its channel or the labels changed (live preview, the
-  label-only preprocessing rows);
-* ``pixel_size_changed``: the image's pixel size may have changed (µm presets, readouts);
-* ``run_done``: *Run AFT*'s results came in (the previews are switched off);
+  label-only preprocessing rows).
+* ``pixel_size_changed``: the image's pixel size may have changed (µm presets, readouts).
+* ``run_done``: *Run AFT*'s results came in (the previews are switched off).
 * ``status(str)``: a message for the widget's status line (under *Run AFT*).
 
 ``vector_colour`` is the *Vector colour* mode of runs and the live preview.

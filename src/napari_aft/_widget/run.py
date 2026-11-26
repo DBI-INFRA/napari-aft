@@ -20,8 +20,8 @@ from .form import info_label, pair, progress_bar, show_text
 from .tables import RIGHT, TABLE_H, Stretch, fill, make_table, set_header
 from .tasks import BackgroundTask
 
-# results table: column -> short header (full name in the header tooltip); the CSV keeps all
-# columns
+# results table: column -> short header (full name in the header tooltip). The CSV has all
+# columns.
 TABLE_COLS = {
     "label": "Cell",
     "order_parameter": "OP",
@@ -44,7 +44,7 @@ def _cell_text(v) -> str:
 
 
 class RunSection:
-    """The *Run AFT* rows of the AFT tab and the *Results* tab; holds the last run and its
+    """The *Run AFT* rows of the AFT tab and the *Results* tab. It holds the last run and its
     output layers."""
 
     def __init__(self, shared):
@@ -68,7 +68,8 @@ class RunSection:
         self.export_button = PushButton(
             text="Export results…",
             enabled=False,
-            tooltip="<image>_AFT_cells.csv (all columns), _AFT_windows.csv, _AFT_params.yaml",
+            tooltip="Writes <image>_AFT_cells.csv (all columns), _AFT_windows.csv and "
+            "_AFT_params.yaml.",
         )
         self.export_status = info_label()
         self.run_task = BackgroundTask(
@@ -165,7 +166,7 @@ class RunSection:
 
     # -- results ------------------------------------------------------------------------------
     def _fill_table(self, run: AFTRun):
-        """Compact view (4 columns, 3 decimals); missing columns (e.g. no null) stay
+        """Compact view (4 columns, 3 decimals). Missing columns (e.g. no null) stay
         blank."""
         df = run.cells
         set_header(self.table, _header(TABLE_COLS))

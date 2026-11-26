@@ -1,9 +1,6 @@
 """``AFTWidget``: the dock widget. It builds the sections in order, owns what they share
 (``Shared``: the viewer, the layout, signals, the vector colour) and wires them to the
-viewer; the sections hold the controls and the behaviour.
-
-Layout: the *Input* and *Preprocessing* group boxes, then the tabs *AFT* (the default),
-*Parameter search*, *Results* and *Batch*.
+viewer. The sections hold the controls and the behaviour.
 
 Every connection to the viewer (layer list, layers, camera, dims, theme) is made here
 through ``Connections`` and is dropped when the widget is closed, removed from its dock or
@@ -37,10 +34,10 @@ MIN_WIDTH = 340
 
 
 class AFTWidget(QWidget):
-    """Main AFT dock widget (scrollable; one aligned grid row per control). Input and
-    Preprocessing on top, then the tabs AFT (``ParametersSection``, ``PreviewSection``,
-    ``RunSection``), Parameter search (``ScanSection``), Results (``RunSection``) and Batch
-    (``BatchSection``)."""
+    """Main AFT dock widget, scrollable, with one aligned grid row per control. Input and
+    Preprocessing are on top. Below are the tabs AFT, the default (``ParametersSection``,
+    ``PreviewSection``, ``RunSection``), Parameter search (``ScanSection``), Results
+    (``RunSection``) and Batch (``BatchSection``)."""
 
     def __init__(self, napari_viewer, parent=None):
         super().__init__(parent)
@@ -115,7 +112,7 @@ class AFTWidget(QWidget):
     # -- viewer connections -------------------------------------------------------------------
     def disconnect_viewer(self):
         """Drop every connection to the viewer (layer list, layers, camera, dims, theme), stop
-        the preview timer and cancel running workers. Idempotent; called when the widget is
+        the preview timer and cancel running workers. Idempotent. Called when the widget is
         closed, removed from its dock (napari un-parents it) or destroyed."""
         self._connections.disconnect_all()
         for section in self._sections:
@@ -156,7 +153,7 @@ class AFTWidget(QWidget):
     def _align_columns(self):
         """Same label-column width in every section and one size for all leading icon buttons
         (re-run on show / style changes, because napari's stylesheet sets the font only once
-        the widget is docked); the Cellpose icon follows the button text colour."""
+        the widget is docked). The Cellpose icon follows the button text colour."""
         self.form.align_labels()
         self.input_section.update_icon()  # before the button sizes are measured
         self.form.align_fields()

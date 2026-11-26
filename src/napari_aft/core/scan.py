@@ -1,18 +1,17 @@
-"""Length scale (window × neighbourhood radius) of one image: the single-sample scan of the AFT
-order parameter over a grid of window sizes and neighbourhood radii. Pure numpy/scipy; no
+"""Length scale (window × neighbourhood radius) of one image: the single-sample scan of the
+AFT order parameter over a grid of window sizes and neighbourhood radii. Pure numpy/scipy, no
 napari.
 
-The θ grid of an AFT run depends on the window size and the pre-blur σ (and on the overlap,
-the thresholds and the mask, which are fixed for one scan), but not on the neighbourhood
-radius. ``ThetaCache`` therefore runs AFT once per (window, σ) and keeps the ``AFTResult``;
-the order parameter for every radius is then recomputed from the cached grid, which is
-cheap. Every value is exactly what a full run with those parameters gives (same
-``aft_local_order`` / ``order_parameter`` / per-cell crop as ``cell_table``).
+The θ grid of an AFT run depends on the window size and the pre-blur σ, but not on the
+neighbourhood radius. The overlap, the thresholds and the mask are fixed for one scan.
+``ThetaCache`` runs AFT once per (window, σ) and keeps the ``AFTResult``. The order parameter
+for every radius is then computed from the cached grid. Every value equals what a full run
+with those parameters gives (same ``aft_local_order`` / ``order_parameter`` / per-cell crop
+as ``cell_table``).
 
-``iter_scan`` is the single-sample scan (one image, per cell or whole field): a long table
-with one row per (window, radius, cell), plus the permutation null and ``order_excess`` (not
-in standard AFT) when ``n_null`` > 0. ``scan_summary`` reduces it to one cell or to the
-median over cells, ``scan_matrix`` pivots it to a (window × radius) array for a heatmap.
+``iter_scan`` returns a long table with one row per (window, radius, cell). With ``n_null`` >
+0 it adds the permutation null and ``order_excess``. ``scan_summary`` reduces the table to
+one cell or to the median over cells.
 """
 
 from __future__ import annotations
@@ -68,7 +67,7 @@ class ThetaCache:
     """AFT θ grids of one image, keyed by (window size, pre-blur σ).
 
     ``params`` supplies the fixed overlap and thresholds (its window size, σ and radius are
-    ignored); ``mask`` restricts the analysed windows (centre pixel in the mask).
+    ignored). ``mask`` restricts the analysed windows (centre pixel in the mask).
     The pre-blurred image is kept for the latest σ only.
     """
 
@@ -93,7 +92,7 @@ class ThetaCache:
         mask: np.ndarray | None = None,
     ) -> bool:
         """(Re)bind to an image, fixed parameters and mask. The cached grids are kept iff all
-        three are unchanged (compared by value); returns whether they were kept."""
+        three are unchanged (compared by value). Returns whether they were kept."""
         image = np.asarray(image)
         if image.ndim != 2:
             raise ValueError(f"expects a 2D image, got {image.shape}")
@@ -128,7 +127,7 @@ class ThetaCache:
     def iter_get(
         self, window_size: int, blur_sigma: float | None = None
     ) -> Iterator[tuple[int, int]]:
-        """Generator: yields AFT batch progress on a cache miss; returns the AFTResult.
+        """Generator: yields AFT batch progress on a cache miss and returns the AFTResult.
         ``blur_sigma`` None = ``params.blur_sigma``."""
         sigma = self.params.blur_sigma if blur_sigma is None else blur_sigma
         k = self.key(window_size, sigma)
@@ -158,7 +157,7 @@ def _orders(
     crop=None,
 ) -> list[dict]:
     """Rows for one cell (or the field) and every radius. ``crop(n)`` -> (theta, n_windows) of
-    the cell for radius n (the grid crop of ``cell_table``); None = the whole grid."""
+    the cell for radius n (the grid crop of ``cell_table``). None = the whole grid."""
     rows = []
     for n in radii:
         th = theta if crop is None else crop(n)
@@ -229,13 +228,14 @@ def iter_scan(
     seed: int = 0,
     cache: ThetaCache | None = None,
 ) -> Iterator[tuple[int, int]]:
-    """Single-sample scan. Yields (done, total) progress in ``UNITS`` per window size; returns
-    the long table (``SCAN_COLS``, one row per window × radius × cell; label 0 = whole field).
+    """Single-sample scan. Yields (done, total) progress in ``UNITS`` per window size and
+    returns the long table (``SCAN_COLS``, one row per window × radius × cell, label 0 = whole
+    field).
     ``order_null`` / ``order_excess`` stay NaN unless ``n_null`` > 0.
 
     With labels: erosion, border exclusion and the window-to-cell assignment are those of
     ``per_cell_aft`` (AFT on the union of the eroded labels). ``params`` gives the overlap,
-    thresholds, σ and erosion; its window size and radius are replaced by the scanned ones.
+    thresholds, σ and erosion. Its window size and radius are replaced by the scanned ones.
     Window sizes are made odd and de-duplicated. ``cache`` reuses θ grids across scans of the
     same image, mask and fixed parameters (``ThetaCache.bind`` clears it otherwise).
     """
@@ -271,7 +271,7 @@ def scan(image, labels=None, params: AFTParams | None = None, **kw):
 
 def scan_summary(df: pd.DataFrame, label: int | None = None) -> pd.DataFrame:
     """One row per (window, radius): the rows of one cell (``label``), or the median over
-    cells (NaN-ignoring; ``n_cells`` = cells with a finite order parameter)."""
+    cells (NaN-ignoring, ``n_cells`` = cells with a finite order parameter)."""
     key = ["window_size", "neighbourhood_radius"]
     if label is not None:
         out = df[df["label"] == label].sort_values(key)

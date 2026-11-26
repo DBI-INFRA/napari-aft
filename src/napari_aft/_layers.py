@@ -1,17 +1,18 @@
-"""AFTRun -> napari layers (Vectors, local-order and eccentricity Images on the window grid, eroded
-labels, labels coloured by cell OP; with a second channel the co-orientation cos 2(θA − θB) on
-the window grid);
-live preview -> a Vectors layer on the crop and/or (parameter preview) a Shapes layer with one
-window and one neighbourhood block to scale.
+"""Output layers of a run and of the live preview.
 
-All output layers are 2D and take the image layer's y/x ``scale``, ``translate`` (and ``units``),
-so they overlay the analysed plane however it is displayed; the analysis itself is in px. Every
-layer carries ``metadata["napari_aft"]`` (parameters in px, plugin version, input layer names;
-with a pixel size also the pixel size, its source and the lengths in µm).
+A run gives a Vectors layer, local-order and eccentricity Images on the window grid, eroded
+labels and labels coloured by cell OP. With a second channel it also gives the co-orientation
+cos 2(θA − θB) on the window grid. The live preview gives a Vectors layer on the crop, and the
+parameter preview a Shapes layer with one window and one neighbourhood block to scale.
 
-Lifecycle: an output replaces this plugin's earlier layer of its name (``replace_ours``) and
-its napari-renamed copies (``name [k]``, created while a user layer holds the name); layers
-the user made are never removed or changed (``is_ours``).
+All output layers are 2D and take the image layer's y/x ``scale``, ``translate`` (and
+``units``), so they overlay the analysed plane however it is displayed. The analysis itself is
+in px. Every layer carries ``metadata["napari_aft"]``: parameters in px, plugin version and
+input layer names, and with a pixel size also the pixel size, its source and the lengths in µm.
+
+An output replaces this plugin's earlier layer of its name (``replace_ours``) and the copies
+napari names ``name [k]`` while a user layer holds the name. Layers the user made are never
+removed or changed (``is_ours``).
 """
 
 from __future__ import annotations
@@ -32,14 +33,12 @@ VECTOR_CMAP = "twilight"
 OP_CMAP = "viridis"
 ECC_CMAP = "magma"
 COORIENT_CMAP = "PiYG"  # diverging: −1 orthogonal (pink), 0 unrelated, +1 same angle (green)
-COORIENT_NOTE = (
-    "cos 2(θA − θB) per window (1 = same angle, 0 = unrelated, −1 = orthogonal); "
-    "not in standard AFT"
-)
+COORIENT_NOTE = "cos 2(θA − θB) per window (1 = same angle, 0 = unrelated, −1 = orthogonal)"
 NAN_RGBA = (0.5, 0.5, 0.5, 1.0)
 # preview overlay: window and neighbourhood block (categorical slots 4 and 1, dark steps)
 SCALE_COLOURS = {"window": "#c98500", "neighbourhood": "#3987e5"}
-# vector colouring: mode -> (feature, colormap, contrast limits); local order is NaN at grid edges / outside cells
+# vector colouring: mode -> (feature, colormap, contrast limits). Local order is NaN at grid
+# edges and outside cells.
 VECTOR_COLOURS = {
     "orientation": ("theta_deg", VECTOR_CMAP, (-90.0, 90.0)),
     "local order": ("local_order", OP_CMAP, (0.0, 1.0)),
@@ -54,7 +53,7 @@ def is_ours(layer) -> bool:
 
 def remove_ours(viewer, name: str):
     """Remove this plugin's layers named ``name``, or ``name [k]`` as napari renames it when
-    a user layer holds ``name``; user layers are never removed."""
+    a user layer holds ``name``. User layers are never removed."""
     for lyr in [
         lyr
         for lyr in viewer.layers
@@ -64,15 +63,15 @@ def remove_ours(viewer, name: str):
 
 
 def replace_ours(viewer, name: str, add):
-    """Replace this plugin's previous output; a user layer of that name is left alone (the
-    new layer is then auto-renamed)."""
+    """Replace this plugin's previous output. A user layer of that name stays, and napari
+    renames the new layer."""
     remove_ours(viewer, name)
     return add()
 
 
 def _on_image(image_layer) -> dict:
     """Layer kwargs placing px data on the image layer: its y/x scale, translate and units
-    (napari >= 0.6; keeps the units consistent)."""
+    (napari >= 0.6)."""
     scale, translate = yx_transform(image_layer)
     units = getattr(image_layer, "units", None)
     uk = {"units": tuple(units[-2:])} if units is not None else {}
@@ -125,7 +124,7 @@ def op_colormap(
     column: str = "order_parameter",
 ):
     """DirectLabelColormap: label -> colour of its ``column`` value (default the order
-    parameter; NaN grey, 0 transparent)."""
+    parameter). NaN is grey and label 0 transparent."""
     from napari.utils.colormaps import DirectLabelColormap, ensure_colormap
 
     cm = ensure_colormap(cmap)
@@ -161,7 +160,8 @@ def vector_colour_kw(mode: str) -> dict:
 
 
 def set_vector_colour(layer, mode: str):
-    """Recolour an AFT Vectors layer in place (feature colormap; recorded in metadata)."""
+    """Recolour an AFT Vectors layer in place with a feature colormap. The mode is recorded in
+    metadata."""
     kw = vector_colour_kw(mode)
     # cycle mode would map NaN through a categorical map
     if layer.edge_color_mode != "colormap":
@@ -205,8 +205,8 @@ def add_run_layers(
     stem: str | None = None,
     vector_colour: str = "orientation",
 ) -> dict:
-    """Add (or replace) the output layers of ``run``; returns {kind: layer}. ``vector_colour``:
-    a ``VECTOR_COLOURS`` key."""
+    """Add (or replace) the output layers of ``run`` and return {kind: layer}.
+    ``vector_colour`` is a ``VECTOR_COLOURS`` key."""
     stem = stem or image_layer.name
     names = layer_names(stem)
     md = {OURS: metadata}
@@ -334,7 +334,7 @@ def update_preview_layers(
     layers: dict | None = None,
 ) -> dict:
     """Show the preview Vectors of ``prev`` (if given) and, if ``scale``, the Shapes with one
-    window and one neighbourhood block of ``params`` on the crop ``box``; add the layers or
+    window and one neighbourhood block of ``params`` on the crop ``box``. Add the layers or
     update ``layers`` (the dict this returned before) in place, and remove the one not
     shown. The user's active layer stays active, so drawing a rectangle in a Shapes layer is
     not interrupted.

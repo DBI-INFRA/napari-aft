@@ -254,7 +254,7 @@ def test_output_folder_rules(tmp_path):
 
 # -- reading --------------------------------------------------------------------------------
 def test_plane_selection_bioio_dims(tmp_path):
-    """One 2D plane per file from bioio's dims: C or RGB samples select the channel; T or
+    """One 2D plane per file from bioio's dims: C or RGB samples select the channel. T or
     Z > 1 (stacks, time series) is an error, as is a channel out of range."""
     z = np.zeros((3, 16, 20), np.uint8)
     for axes, msg in [
@@ -389,8 +389,8 @@ def _same_files(a: dict, b: dict):
 
 def test_batch_equals_single_run_and_export(tmp_path, sample):
     """Every image's three files are those of a single run + export with the same
-    parameters (only the provenance adds the batch's file names); the summary holds the
-    image OP and the median cell OP."""
+    parameters, except that the provenance adds the batch's file names. The summary holds
+    the image OP and the median cell OP."""
     im, lab = sample
     d = tmp_path / "in"
     d.mkdir()
@@ -546,7 +546,7 @@ def test_batch_progress_and_partial_summary(tmp_path, sample):
 # -- discovery through the installed bioio readers --------------------------------------------
 def test_discovery_asks_bioio_not_a_fixed_list(tmp_path, monkeypatch):
     """Images are the files an installed bioio reader takes (bioio picks readers by
-    extension); other files are listed as not read, with the reason. A reader plugin
+    extension). Other files are listed as not read, with the reason. A reader plugin
     installed later (here: a fake one for .xyz) is picked up without a code change."""
     d = _touch(tmp_path, "a.tif", "mask_a.tif")
     (d / "b.xyz").write_text("x")
@@ -617,8 +617,8 @@ def test_export_um_columns(tmp_path, sample):
 
 def test_batch_pixel_size_per_image_and_um_preset(tmp_path, sample):
     """Each image's pixel size comes from its file (ImageJ 0.124, OME 0.624 µm/px, none for a
-    plain TIFF); the µm preset gives each image its own px; an image without a pixel size
-    is an error with a µm preset; a manual pixel size applies to every image."""
+    plain TIFF). The µm preset gives each image its own px. An image without a pixel size
+    is an error with a µm preset. A manual pixel size applies to every image."""
     im, _ = sample
     d = tmp_path / "in"
     d.mkdir()
@@ -677,9 +677,9 @@ def test_batch_pixel_size_per_image_and_um_preset(tmp_path, sample):
 
 def test_batch_coorientation(tmp_path, sample):
     """A co-orientation channel: every image's files are those of a two-channel run + export
-    (provenance names the channel); the summary adds the second channel and the median cell
-    agreement. Images without that channel are errors; without it, the summary and files
-    are those of a single-channel batch."""
+    (provenance names the channel). The summary adds the second channel and the median cell
+    agreement. Images without that channel are errors. Without a second channel, the
+    summary and files are those of a single-channel batch."""
     im, lab = sample
     d = tmp_path / "in"
     d.mkdir()

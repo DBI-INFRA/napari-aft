@@ -1,14 +1,15 @@
-"""Export of one AFT run (napari-free): ``<stem>_AFT_cells.csv``, ``<stem>_AFT_windows.csv``, ``<stem>_AFT_params.yaml``.
+"""Export of one AFT run (napari-free): ``<stem>_AFT_cells.csv``, ``<stem>_AFT_windows.csv``
+and ``<stem>_AFT_params.yaml``.
 
 The params YAML uses the preset schema (``core.params_yaml``), so a run's parameters can be
-re-imported as a preset; the run metadata goes under ``provenance`` (ignored on import).
+re-imported as a preset. The run metadata goes under ``provenance``, which import ignores.
 
-The cells CSV has the columns of ``per_cell_aft``, with ``file`` and ``channel`` in front. All lengths and areas are in px.
-A run with a second channel (co-orientation, not in standard AFT) has its columns
-(``core.coorient``) appended to the cells and windows tables after these; without one the
-files are exactly those of a single-channel run.
-With a pixel size (``um_per_px``), µm columns are appended after all of these (``UM_CELL_COLS``,
-``UM_WINDOW_COLS``); without one, the files are px only. NaN is written as an empty field.
+The cells CSV has the columns of ``per_cell_aft`` with ``file`` and ``channel`` in front. All
+lengths and areas are in px. A run with a second channel has the co-orientation columns
+(``core.coorient``) appended to the cells and windows tables. With a pixel size
+(``um_per_px``), the µm columns (``UM_CELL_COLS``, ``UM_WINDOW_COLS``) come after all of
+these. Without either, the files are those of a single-channel px run. NaN is written as an
+empty field.
 """
 
 from __future__ import annotations
@@ -89,7 +90,7 @@ def export_run(
     channel: int | None = None,
     um_per_px: float | None = None,
 ) -> dict[str, Path]:
-    """Write the three files; returns {kind: path}. ``um_per_px`` adds the µm columns."""
+    """Write the three files and return {kind: path}. ``um_per_px`` adds the µm columns."""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     stem = safe_stem(stem)

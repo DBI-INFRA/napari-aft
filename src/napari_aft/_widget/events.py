@@ -19,7 +19,7 @@ class Connections:
         self._pairs.append((emitter, callback))
 
     def disconnect_all(self, *_):
-        """Disconnect every pair; errors (emitter already gone) are ignored."""
+        """Disconnect every pair. Errors from an emitter that is gone are ignored."""
         while self._pairs:
             emitter, callback = self._pairs.pop()
             with contextlib.suppress(Exception):  # the emitter may be gone
@@ -30,7 +30,7 @@ class Connections:
 
 
 class LayerEvents:
-    """``callback`` connected to some events (by name) of one layer at a time; ``follow``
+    """``callback`` connected to some events (by name) of one layer at a time. ``follow``
     another layer (or None) drops the old connections. Events a layer lacks (e.g. ``units``
     before napari 0.6) are skipped."""
 

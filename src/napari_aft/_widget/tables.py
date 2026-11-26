@@ -1,6 +1,6 @@
-"""Read-only tables of the widget (parameter-search groups, run results, batch pairs): one
-look (no vertical header, no horizontal scroll bar, no editing, bounded height) and helpers
-to set the header and fill rows."""
+"""Read-only tables of the widget (run results, batch pairs): one look (no vertical header,
+no horizontal scroll bar, no editing, bounded height) and helpers to set the header and fill
+rows."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from qtpy.QtWidgets import (
 
 Stretch = QHeaderView.ResizeMode.Stretch
 ToContents = QHeaderView.ResizeMode.ResizeToContents
-TABLE_H = 150  # px; table heights are given in multiples of it
+TABLE_H = 150  # px, table heights are multiples of it
 RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
 
@@ -26,9 +26,10 @@ def make_table(
     selection=None,
     rows: bool = False,
 ) -> QTableWidget:
-    """A table with ``header`` [(text, tooltip)], ``resize``: one resize mode per column
-    (a list) or one for all columns, also those added later; (min, max) height, a
-    ``selection`` mode (None = Qt's default) and, with ``rows``, whole-row selection."""
+    """A table with ``header`` [(text, tooltip)] and a (min, max) ``height``. ``resize`` is a
+    list with one resize mode per column, or one mode for all columns, including those added
+    later. ``selection`` is a selection mode (None: Qt's default). ``rows`` selects whole
+    rows."""
     t = QTableWidget(0, len(header))
     set_header(t, header)
     hh = t.horizontalHeader()

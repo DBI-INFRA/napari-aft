@@ -1,13 +1,13 @@
-"""Input section: the image layer (and its channel) and the labels layer; the analysed 2D
+"""Input section: the image layer (and its channel) and the labels layer. The analysed 2D
 planes and the pixel size are read here.
 
-One 2D plane is analysed: the chosen channel along the channel axis (or the RGB sample),
+One 2D plane is analysed: the chosen channel along the channel axis (or the RGB sample), and
 the viewer's current slice along any other leading axis. The labels combo prefers the newest
-``*_cp_masks_NNN`` of napari-cellposesam and hides its ``*_cp_outlines_*``; when that
-companion plugin is installed (npe2 discovery, never imported) a button opens it. The pixel
+``*_cp_masks_NNN`` of napari-cellposesam and hides its ``*_cp_outlines_*``. When that
+companion plugin is installed (npe2 discovery, never imported), a button opens it. The pixel
 size is the one detected for the image layer (``core.pixel_size``: layer scale with length
-units, else the file's metadata), whose scale / units events are followed; without one,
-every length is in px.
+units, else the file's metadata). The section follows the layer's scale and units events.
+Without a pixel size, every length is in px.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def _level0(layer):
 
 def sort_labels_layers(layers) -> list:
     """Labels layers for the combo: newest ``*_cp_masks_NNN`` first (highest NNN, then most
-    recently added), then the others in reverse layer order; ``*_cp_outlines_*`` and this
+    recently added), then the others in reverse layer order. ``*_cp_outlines_*`` and this
     plugin's own outputs are hidden."""
     from napari.layers import Labels
 
@@ -67,7 +67,7 @@ def sort_labels_layers(layers) -> list:
 
 
 class InputSection:
-    """The *Input* group box; provides the analysed planes and the pixel size."""
+    """The *Input* group box. It provides the analysed planes and the pixel size."""
 
     def __init__(self, shared):
         self.shared = shared
@@ -77,18 +77,17 @@ class InputSection:
         self.image_combo = ComboBox(choices=self._image_choices, nullable=True)
         self.channel_axis = ComboBox(
             choices=[("current slice", -1)],
-            tooltip="Axis holding the channels; other leading axes use the viewer's current slice",
+            tooltip="Other leading axes use the viewer's current slice.",
         )
         self.channel = SpinBox(
             min=0,
             max=0,
-            tooltip="Index along the channel axis (0-based); RGB: 0 R, 1 G, 2 B",
+            tooltip="0-based index along the channel axis. For RGB: 0 R, 1 G, 2 B.",
         )
         self.labels_combo = ComboBox(
             choices=self._labels_choices,
-            tooltip="Optional cell labels (any Labels layer); without, the whole "
-            "field is analysed. Prefers the newest *_cp_masks_NNN "
-            "(napari-cellposesam); *_cp_outlines_* are hidden.",
+            tooltip="Optional cell labels (any Labels layer). The newest *_cp_masks_NNN "
+            "(napari-cellposesam) comes first and *_cp_outlines_* are hidden.",
         )
         self.companion = cellpose_companion()
         self.cellpose_button = None
@@ -281,9 +280,9 @@ class InputSection:
         return plane, ch
 
     def labels_plane(self, copy: bool = True, layer=None) -> np.ndarray | None:
-        """2D labels of the current slice of the chosen labels layer (or of ``layer``); a
-        copy unless ``copy`` is False (the synchronous preview reads it on the GUI thread, so
-        painting cannot race it)."""
+        """2D labels of the current slice of the chosen labels layer (or of ``layer``). It is
+        a copy unless ``copy`` is False. The synchronous preview reads it on the GUI thread,
+        where painting cannot race it."""
         lyr = self.labels_layer if layer is None else layer
         if lyr is None:
             return None

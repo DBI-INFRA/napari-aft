@@ -1,14 +1,14 @@
 """Batch tab: the current parameters over a folder of images, with their masks where found
 (``core.batch``).
 
-The folders are paired by name as soon as they change (``core.pairing``) and the table lists
-every image with its mask (an image without one is analysed as a whole field) or the reason
-it is skipped, then the unused masks, the ignored files and the files no installed bioio
-reader reads; after a batch, each image's result. Masks are read as labels, or as one region
-if they have a single non-zero value; pixel sizes come from each file's metadata. *Run
-batch* writes the same files as *Export* for every image, in a background job. *Open in
-viewer* adds the selected image (and its mask as labels) and selects them in *Input*, so
-*Run AFT* gives that image's batch result.
+The folders are paired by name whenever they change (``core.pairing``). The table lists every
+image with its mask or the reason it is skipped. An image without a mask is analysed as a whole
+field. After the images come the unused masks, the ignored files and the files no installed
+bioio reader reads. After a batch, the table shows each image's result. Masks are read as
+labels, or as one region if they have a single non-zero value. Pixel sizes come from each
+file's metadata. *Run batch* writes the same files as *Export* for every image, in a
+background job. *Open in viewer* adds the selected image (and its mask as labels) and selects
+them in *Input*, so *Run AFT* gives that image's batch result.
 """
 
 from __future__ import annotations
@@ -85,17 +85,17 @@ class BatchSection:
         self.last_batch = None  # summary table of the last finished batch
         self._batch_ctx: dict = {}
         self.batch_dir = LineEdit(
-            tooltip="Folder of images: every file (not its subfolders) that an installed "
-            "bioio reader plugin reads (TIFF / OME-TIFF, PNG / JPG; more formats with more "
-            "bioio plugins). Files named like masks or Cellpose side outputs are never "
-            "analysed as images."
+            tooltip="Every file in the folder (not its subfolders) that an installed bioio "
+            "reader reads: TIFF, OME-TIFF, PNG, JPG, and more formats with more bioio "
+            "plugins. Files named like masks or Cellpose side outputs are never analysed as "
+            "images."
         )
         self.batch_dir_button = tool_button(
             "Choose…",
             "Choose the image folder",
             QStyle.StandardPixmap.SP_DirOpenIcon,
         )
-        self.batch_mask_dir = LineEdit(tooltip="Folder of the masks; empty = the image folder")
+        self.batch_mask_dir = LineEdit(tooltip="Empty: the image folder.")
         self.batch_mask_dir_button = tool_button(
             "Choose…",
             "Choose the mask folder",
@@ -104,21 +104,17 @@ class BatchSection:
         self.batch_rule = ComboBox(
             choices=BATCH_RULES,
             value=RULE_AUTO,
-            tooltip="How a mask is found for an image (by name; the mask may have "
-            "another extension). An image without a mask is analysed as a whole "
-            "field; 'none' ignores masks.",
         )
         self.batch_channel = SpinBox(
             min=0,
             max=1000,
-            tooltip="Channel (0-based) along the file's C axis, or its RGB sample (0 R, "
-            "1 G, 2 B); ignored for single-channel files. Files with a T or Z axis "
-            "(stacks, time series) are reported, not analysed.",
+            tooltip="0-based index along the file's C axis, or its RGB sample (0 R, 1 G, "
+            "2 B). Single-channel files ignore it. Files with a T or Z axis (stacks, time "
+            "series) are reported, not analysed.",
         )
         self.batch_out = LineEdit(
-            tooltip="Output folder; empty = <image folder>/output. "
-            "Must not be the image or mask folder; earlier results of the same "
-            "names are replaced."
+            tooltip="Empty: <image folder>/output. It must not be the image or mask folder. "
+            "Results replace earlier files of the same names."
         )
         self.batch_out_button = tool_button(
             "Choose…",
@@ -129,7 +125,7 @@ class BatchSection:
             [("Image", ""), ("Mask", ""), ("Result", "")],
             [Stretch] * 3,
             (TABLE_H * 2 // 3, TABLE_H),
-            "Pairs found (unused masks and ignored files at the end); after a batch, "
+            "Images with their masks, then unused masks and ignored files. After a batch, "
             "the result of each image. Select a row and press Open in viewer.",
             selection=QAbstractItemView.SelectionMode.SingleSelection,
             rows=True,
@@ -138,9 +134,9 @@ class BatchSection:
         self.batch_button = PushButton(
             text="Run batch",
             enabled=False,
-            tooltip="Run AFT with the parameters above on every listed image (in the "
-            "background) and write <image>_AFT_cells.csv, _AFT_windows.csv, "
-            f"_AFT_params.yaml per image and {SUMMARY_NAME}",
+            tooltip="Runs AFT with the current parameters on every listed image. Writes "
+            "<image>_AFT_cells.csv, _AFT_windows.csv and _AFT_params.yaml per image, and "
+            f"{SUMMARY_NAME}.",
         )
         self.batch_cancel_button = PushButton(text="Cancel", enabled=False)
         self.batch_status = info_label()
@@ -153,16 +149,16 @@ class BatchSection:
         self.batch_load_button = PushButton(
             text="Open in viewer",
             enabled=False,
-            tooltip="Add the selected image (and its mask as labels) to the viewer and "
-            "select them in Input, with the batch's channel; Run AFT then gives that "
-            "image's batch result",
+            tooltip="Adds the selected image (and its mask as labels) to the viewer and "
+            "selects them in Input with the batch's channel. Run AFT then gives that "
+            "image's batch result.",
         )
         self.batch_task = BackgroundTask(
             self.batch_button,
             self.batch_cancel_button,
             self.batch_progress,
             self._set_batch_status,
-            f"Batch cancelled; {SUMMARY_NAME} lists the images done so far.",
+            f"Batch cancelled. {SUMMARY_NAME} lists the images done so far.",
             has_result=lambda: self.last_batch is not None,
             on_finished=self._on_batch_finished,
         )
@@ -175,7 +171,7 @@ class BatchSection:
                     self.batch_mask_dir,
                     self.batch_mask_dir_button,
                 ),
-                ("Mask names", self.batch_rule, None),
+                ("Pair masks by", self.batch_rule, None),
                 ("Channel", self.batch_channel, None),
                 ("Output folder", self.batch_out, self.batch_out_button),
                 (None, self.batch_table, None),
@@ -260,8 +256,8 @@ class BatchSection:
         return self.batch_pairing
 
     def _fill_batch_table(self, summary=None):
-        """One row per image (mask or reason; with ``summary``, the result), then the unused
-        masks and the ignored files."""
+        """One row per image with its mask or reason (with ``summary``, its result), then the
+        unused masks and the ignored files."""
         pairing = self.batch_pairing
         rows = []
         if pairing is not None:

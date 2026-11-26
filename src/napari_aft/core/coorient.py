@@ -1,23 +1,21 @@
-"""Co-orientation of two channels: window-by-window agreement of their AFT angles. Not in
-standard AFT; napari-free.
+"""Co-orientation of two channels: window-by-window agreement of their AFT angles
+(napari-free).
 
-Both channels are analysed on the same window grid with identical parameters (same image shape, window,
-overlap, pre-blur, thresholds, mask); per cell, over the windows valid in BOTH channels:
+Both channels are analysed on the same window grid with the same parameters and mask. Per
+cell, over the windows valid in both channels:
 
-* ``agreement_cos2d`` = mean cos 2(θA − θB): 1 = identical, 0 = unrelated, −1 = orthogonal;
-* ``median_abs_diff_deg`` = median |axial angle difference| in degrees (0 … 90);
+* ``agreement_cos2d`` = mean cos 2(θA − θB): 1 = identical, 0 = unrelated, −1 = orthogonal.
+* ``median_abs_diff_deg`` = median |axial angle difference| in degrees (0 … 90).
 * ``n_coorient_windows`` = the number of those windows.
 
-Noise in the two channels is independent, so their agreement measures how much of each field
-is signal. A window belongs to a cell as in ``cell_table`` (centre pixel in the eroded label;
-border cells removed before erosion if requested); without labels the whole field is one row
+A window belongs to a cell as in ``cell_table``. Without labels the whole field is one row
 (label 0).
 
-Permutation null (``agreement_null``, with ``n_null`` > 0, as ``order_null``): the median over
-``n_null`` repeats of the agreement after permuting channel B's angles over the cell's windows
-valid in both channels. It keeps both angle distributions and destroys the window-by-window
-correspondence, so it is the agreement two fields reach by sharing a cell-wide direction alone
-(its expectation is Re(z̄_A · conj(z̄_B)) with z̄ = mean exp(2iθ), i.e. R_A R_B cos 2(φA − φB)).
+Permutation null (``agreement_null``, with ``n_null`` > 0): the median over ``n_null`` repeats
+of the agreement after permuting channel B's angles over the cell's windows valid in both. The
+permutation keeps both angle distributions and destroys the window-by-window correspondence.
+The null is the agreement that a shared cell-wide direction alone gives. Its expectation is
+R_A R_B cos 2(φA − φB), with R and φ the resultant length and director of each channel.
 ``agreement_excess`` = agreement − null is the window-level part.
 """
 
@@ -57,7 +55,7 @@ def check_same_grid(a: AFTResult, b: AFTResult):
 
 
 def angle_difference(theta_a: np.ndarray, theta_b: np.ndarray) -> np.ndarray:
-    """Axial (period π) difference θA − θB in radians, wrapped to (−π/2, π/2]; NaN where
+    """Axial (period π) difference θA − θB in radians, wrapped to (−π/2, π/2]. NaN where
     either angle is NaN."""
     d = np.asarray(theta_a, float) - np.asarray(theta_b, float)
     return np.angle(np.exp(2j * d)) / 2
@@ -65,7 +63,7 @@ def angle_difference(theta_a: np.ndarray, theta_b: np.ndarray) -> np.ndarray:
 
 def agreement(theta_a: np.ndarray, theta_b: np.ndarray) -> tuple[int, float, float]:
     """(n, mean cos 2(θA − θB), median |axial difference| in degrees) over the windows where
-    both angles are finite, exactly as ``cross_channel_agreement.py``; (0, NaN, NaN) if none."""
+    both angles are finite. (0, NaN, NaN) if there are none."""
     a, b = np.asarray(theta_a, float), np.asarray(theta_b, float)
     m = np.isfinite(a) & np.isfinite(b)
     if not m.any():
@@ -101,7 +99,7 @@ def coorientation_table(
     n_null: int = 0,
     seed: int = 0,
 ) -> pd.DataFrame:
-    """One row per cell of ``labels`` (in that order; the cell table's labels) with
+    """One row per cell of ``labels`` (in that order, the cell table's labels) with
     ``CELL_COLS`` (plus ``NULL_COLS`` if ``n_null`` > 0). A window belongs to cell L iff its
     centre lies in ``eroded`` label L, as in ``cell_table``. ``eroded`` None = whole field:
     one row, label 0, over every window of the grid."""

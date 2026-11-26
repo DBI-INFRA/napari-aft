@@ -1,10 +1,10 @@
-"""Progress generators: every long computation in ``core`` is a generator that yields
-``(done, total)`` and *returns* its result (``res = yield from ...``), so the widget's thread
-worker can show progress and cancel between steps. napari-free.
+"""Progress generators (napari-free). Every long computation in ``core`` is a generator
+that yields ``(done, total)`` and *returns* its result (``res = yield from ...``). The
+widget's thread worker can then show progress and cancel between steps.
 
-``drain`` runs one to completion (the blocking functions: ``run``, ``scan``, ``batch``, ...);
-``scaled`` nests one inside a larger computation (its steps rescaled into a slice of the
-outer progress).
+``drain`` runs one to completion (the blocking functions: ``run``, ``scan``, ``batch``, ...).
+``scaled`` nests one inside a larger computation, with its steps rescaled into a slice of the
+outer progress.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ Progress = Callable[[int, int], None]
 
 
 def drain(gen: Generator, progress: Progress | None = None):
-    """Run a progress generator to completion; return its return value."""
+    """Run a progress generator to completion and return its return value."""
     while True:
         try:
             done, total = next(gen)
@@ -28,8 +28,8 @@ def drain(gen: Generator, progress: Progress | None = None):
 
 
 def scaled(gen: Generator, offset: int, span: int, total: int):
-    """Run ``gen``, yielding its (done, t) as (offset + span * done // t, total); return
-    its return value."""
+    """Run ``gen``, yielding its (done, t) as (offset + span * done // t, total), and
+    return its return value."""
     while True:
         try:
             done, t = next(gen)

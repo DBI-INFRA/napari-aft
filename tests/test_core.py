@@ -48,7 +48,7 @@ def _axial_diff(a, b):
     ],
 )
 def test_grating_angle_convention(angle, expected, tol):
-    """README "Validation": +30° -> ~+28.5° (bias toward the axes), 0/45/90 exact; y is UP
+    """README "Validation": +30° -> ~+28.5° (bias toward the axes), 0/45/90 exact. y is UP
     (a +30° grating must not come out as -30°). 90° sits on the (-90, 90] wrap, where
     platform round-off picks either side, so angles are compared axially."""
     _, res = field_aft(grating((256, 256), angle), AFTParams(33))
@@ -95,8 +95,8 @@ def test_erosion_image_edge_does_not_erode():
 
 
 def test_order_parameter_grid_edge_nan():
-    """Centres within n of the GRID edge never contribute; a grid with <= 2n rows
-    has no centres; windows at the edge still count as neighbours."""
+    """Centres within n of the GRID edge never contribute, so a grid with <= 2n rows
+    has no centres. Windows at the edge still count as neighbours."""
     th = np.zeros((7, 9))
     med, _, nc, loc = order_parameter(th, 2, return_map=True)
     assert nc == 3 * 5 and med == 1.0

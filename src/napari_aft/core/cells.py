@@ -1,15 +1,14 @@
-"""Labels and the per-cell / per-window tables of an AFT run; napari-free.
+"""Labels and the per-cell / per-window tables of an AFT run (napari-free).
 
-``prepare_labels`` (shape table of the un-eroded labels, optional border-cell exclusion,
-per-label erosion) feeds ``aft_local_order`` with the union of the eroded labels as its mask;
-``cell_table`` then assigns a window to cell L iff its centre lies in eroded label L and
-computes the cell's order parameter on the image grid with every other window NaN (identical
-to a whole-field run masked to ``eroded_labels == L``). ``per_cell_aft`` is the two
-steps in one call, ``field_table`` the one-row table of a whole-field run, ``windows_table``
-one row per window and ``local_order_grid`` the per-window local order.
+``prepare_labels`` builds the shape table of the un-eroded labels, optionally drops border
+cells and erodes each label. ``aft_local_order`` then runs with the union of the eroded labels
+as its mask. ``cell_table`` assigns a window to cell L iff its centre lies in eroded label L.
+It computes the cell's order parameter on the image grid with every other window NaN, which
+equals a whole-field run masked to ``eroded_labels == L``.
 
-Not in standard AFT: per-label erosion, the border flag, the per-cell director / coherence /
-spread, the cell long axis and the alignment to it, and the permutation null columns.
+``per_cell_aft`` does both steps in one call. ``field_table`` is the one-row table of a
+whole-field run, ``windows_table`` has one row per window and ``local_order_grid`` is the
+per-window local order.
 """
 
 from __future__ import annotations
@@ -34,7 +33,7 @@ from .progress import Progress
 
 def erode_labels(labels: np.ndarray, radius_px: float) -> np.ndarray:
     """Per-label erosion: a pixel of label L stays iff no background or other-label pixel lies
-    within ``radius_px`` (EDT(labels == L) > r); the image edge does not erode. Computed per
+    within ``radius_px`` (EDT(labels == L) > r). The image edge does not erode. Computed per
     bounding box plus a margin."""
     from scipy.ndimage import distance_transform_edt, find_objects
 
@@ -243,17 +242,17 @@ def per_cell_aft(
 ):
     """Per-cell AFT on one channel.
 
-    Labels are eroded by params.erosion_px; AFT runs once on the union of the eroded labels;
-    a window belongs to cell L iff its centre lies in eroded label L; the per-cell order
-    parameter uses the image grid with all other windows NaN (identical to a whole-field run
-    masked to eroded_labels == L).
+    Labels are eroded by params.erosion_px, and AFT runs once on the union of the eroded
+    labels. A window belongs to cell L iff its centre lies in eroded label L. The per-cell order
+    parameter uses the image grid with all other windows NaN (equal to a whole-field run masked
+    to eroded_labels == L).
 
     ``n_null`` > 0 adds ``order_null`` (median over n_null repeats of the OP after permuting
     the cell's valid angles over its valid windows) and ``order_excess`` = OP - null.
 
-    Returns a DataFrame (one row per cell, plus the null columns and the parameters); with
-    ``return_result`` also (AFTResult, eroded_labels). ``workers``: threads per FFT
-    (``scipy.fft``; -1 = all cores).
+    Returns a DataFrame (one row per cell, plus the null columns and the parameters). With
+    ``return_result`` it also returns (AFTResult, eroded_labels). ``workers``: threads per FFT
+    (``scipy.fft``, -1 = all cores).
     """
     if np.shape(labels) != np.shape(image):
         raise ValueError(f"labels {np.shape(labels)} != image {np.shape(image)}")
@@ -324,7 +323,7 @@ def local_order_grid(
     res: AFTResult, eroded_labels: np.ndarray | None, neighbourhood_radius: int
 ) -> np.ndarray:
     """Per-window local order parameter (the values whose median is the cell's OP), computed per
-    cell exactly as in per_cell_aft (only same-cell neighbours count). NaN where undefined.
+    cell as in per_cell_aft (only same-cell neighbours count). NaN where undefined.
     ``eroded_labels`` None = whole field (the ``order_parameter`` map)."""
     n = int(neighbourhood_radius)
     if eroded_labels is None:

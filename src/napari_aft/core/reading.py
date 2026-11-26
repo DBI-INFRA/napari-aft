@@ -1,19 +1,21 @@
-"""Reading image and mask files with bioio; napari-free.
+"""Reading image and mask files with bioio (napari-free).
 
 ``open_image`` gives a bioio ``BioImage``, whose reader bioio picks from the installed bioio
-plugins (TIFF / OME-TIFF and PNG / JPG with the required ones, more formats with further
-plugins installed by the user). ``image_extensions`` asks bioio's plugin registry which file
-extensions those plugins read, every time, so a plugin installed later is picked up.
+plugins. The required plugins read TIFF / OME-TIFF and PNG / JPG, and further plugins add
+formats. ``image_extensions`` asks bioio's plugin registry on every call, so a plugin
+installed later is picked up.
 
-Every image is analysed as one 2D plane in bioio's standard dimensions (T, C, Z, Y, X, plus
-S for RGB samples; ``plane_selection`` / ``image_plane``): the channel is taken along C, or
-along S for RGB(A); a T or Z axis longer than 1 (stack or time series), several scenes, any
-other axis longer than 1 or both C and S are an error. ``coorientation_plane`` reads a
-second channel of the same file (co-orientation, not in standard AFT) and ``viewer_data``
-the channel stack or RGB image to show in napari. Masks (``read_mask`` / ``mask_labels``)
-must be one 2D plane; they are labels (one region per value) or binary (every non-zero
-pixel one region, label 1). ``pixel_size_of`` is the pixel
-size of an image: a manual value (from Python), else the file's metadata (``core.pixel_size``).
+Every image is analysed as one 2D plane in bioio's dimensions (T, C, Z, Y, X, plus S for RGB
+samples), selected by ``plane_selection`` / ``image_plane``. The channel is taken along C, or
+along S for RGB(A). These are errors: a T or Z axis longer than 1 (stack or time series),
+several scenes, any other axis longer than 1, or both C and S. ``coorientation_plane`` reads
+a second channel of the same file, and ``viewer_data`` gives the channel stack or RGB image to
+show in napari.
+
+Masks (``read_mask`` / ``mask_labels``) must be one 2D plane. They are labels (one region per
+value) or binary (every non-zero pixel one region, label 1). ``pixel_size_of`` gives the pixel
+size of an image: a manual value (from Python), else the file's metadata
+(``core.pixel_size``).
 """
 
 from __future__ import annotations
@@ -45,8 +47,8 @@ def is_image_name(name: str, exts: tuple[str, ...] | None = None) -> bool:
 
 
 def open_image(path: str | Path):
-    """A bioio ``BioImage`` of ``path`` (the reader is chosen from the installed plugins;
-    bioio's error, e.g. no reader for the format, is raised as it is)."""
+    """A bioio ``BioImage`` of ``path``. The reader is chosen from the installed plugins, and
+    bioio's error (e.g. no reader for the format) is raised as it is."""
     from bioio import BioImage
 
     with px.quiet_bioio():
@@ -64,7 +66,7 @@ def _dims_text(sizes: dict) -> str:
 def plane_selection(image, channel: int = 0) -> tuple[dict, int | None, str]:
     """(index of every dimension except Y and X, 1-based channel or None, channel axis
     ``C`` / ``S`` / "") selecting one 2D plane of a bioio image: the 0-based ``channel``
-    along C, or along S (RGB samples); ignored for a single channel. ValueError for several
+    along C, or along S (RGB samples), ignored for a single channel. ValueError for several
     scenes, T or Z > 1 (stacks and time series are not analysed), any other axis > 1, both C
     and S > 1, or a channel out of range."""
     if len(getattr(image, "scenes", ())) > 1:
@@ -120,10 +122,11 @@ def coorientation_plane(image, channel_b: int, channel: int | None) -> tuple[np.
 
 
 def viewer_data(image, channel: int = 0) -> tuple[np.ndarray, str | None, bool]:
-    """(data, channel axis, RGB) to show a bioio image in napari so that the widget's plane
-    with ``channel`` is the one ``image_plane`` gives: a channel stack (C, Y, X; axis
-    ``C``), an RGB(A) image (Y, X, S; axis ``S``, RGB True), else the plane itself (a single
-    channel, or samples that are not RGB; axis None). ValueError as ``plane_selection``."""
+    """(data, channel axis, RGB) to show a bioio image in napari, so that the widget's plane
+    with ``channel`` is the one ``image_plane`` gives. The data is a channel stack (C, Y, X,
+    axis ``C``), an RGB(A) image (Y, X, S, axis ``S``, RGB True), or else the plane itself
+    (axis None) for a single channel or samples that are not RGB. ValueError as
+    ``plane_selection``."""
     sel, _ch, ax = plane_selection(image, channel)
     rest = {d: i for d, i in sel.items() if d != ax}
     rgb = ax == "S" and image.dims.S in (3, 4)
@@ -139,9 +142,9 @@ def viewer_data(image, channel: int = 0) -> tuple[np.ndarray, str | None, bool]:
 
 def mask_labels(m: np.ndarray, shape: tuple, mask_type: str = MASK_AUTO) -> tuple[np.ndarray, str]:
     """(int32 labels, ``labels`` / ``binary``) of mask pixel data for an image plane of
-    ``shape``. ``binary``: every non-zero pixel is one region, label 1; ``labels``: the values are the cells; ``auto``: binary iff the mask has one
-    non-zero value. ValueError for a mask of another shape, empty, negative or not
-    integer-valued."""
+    ``shape``. ``binary``: every non-zero pixel is one region, label 1. ``labels``: the values
+    are the cells. ``auto``: binary iff the mask has one non-zero value. ValueError for a mask
+    of another shape, empty, negative or not integer-valued."""
     if mask_type not in MASK_TYPES:
         raise ValueError(f"mask type {mask_type!r}; one of {MASK_TYPES}")
     m = np.asarray(m)

@@ -1,6 +1,6 @@
-"""Co-orientation of two channels (not in standard AFT): agreement on known inputs, NaN
-handling, the permutation null, parity with a plain per-label loop, and single-channel outputs
-unchanged. Synthetic data only."""
+"""Co-orientation of two channels: agreement on known inputs, NaN handling, the permutation
+null, parity with a plain per-label loop, and single-channel outputs unchanged. Synthetic data
+only."""
 
 import numpy as np
 import pandas as pd
@@ -52,8 +52,8 @@ def test_identical_channels_agree_exactly(two_channels):
 
 
 def test_orthogonal_gratings():
-    """0° vs 90° fibres: cos 2Δθ = −1 and |Δθ| = 90° in every window (90° may come out as
-    ±90°; the axial difference is 90° either way)."""
+    """0° vs 90° fibres: cos 2Δθ = −1 and |Δθ| = 90° in every window. 90° may come out as
+    ±90°, and the axial difference is 90° either way."""
     a, b = grating((256, 256), 0), grating((256, 256), 90)
     r = run(a, None, AFTParams(33), image_b=b)
     row = r.cells.iloc[0]
@@ -97,7 +97,7 @@ def test_nan_handling():
 
 def test_nan_windows_and_empty_cells(two_channels):
     """Windows rejected in either channel (eccentricity threshold, intensity threshold) are
-    left out; a cell without windows gets n 0 and NaN."""
+    left out. A cell without windows gets n 0 and NaN."""
     im, b, lab = two_channels
     lab = lab.astype(np.int32)
     lab[100:104, 100:104] = 9  # smaller than a window: no window centre in it
@@ -184,9 +184,9 @@ def test_parity_with_per_label_loop(two_channels, params):
 
 def test_permutation_null(two_channels):
     """The null is the agreement of the two angle distributions without window-by-window
-    correspondence: close to Re(z̄_A conj z̄_B) (z̄ = mean exp(2iθ)), so a cell whose fibres
-    are aligned in both channels has a null near its agreement and an excess near 0; in the
-    noise quadrant the excess is large (only window-level co-variation)."""
+    correspondence: close to Re(z̄_A conj z̄_B) (z̄ = mean exp(2iθ)). A cell whose fibres are
+    aligned in both channels has a null near its agreement and an excess near 0. In the noise
+    quadrant the excess is large (only window-level co-variation)."""
     im, b, lab = two_channels
     r = run(im, lab, AFTParams(33, erosion_px=4), n_null=50, image_b=b)
     c = r.cells.set_index("label")

@@ -34,11 +34,11 @@ def test_defaults_empty_viewer(make_napari_viewer_proxy, no_companion):
 
 def test_layout_aligned_grid_and_scroll(make_napari_viewer_proxy, no_companion, qtbot):
     """Input and Preprocessing above the tabs AFT, Parameter search, Results, Batch. One
-    2-column grid row per control (label | field); every visible field (combo, spin box,
-    checkbox) shares one left and one right edge across all sections and tabs (within a few
-    px: group box and tab pane frames differ by style); the preset
-    import / export icon buttons sit in front of the preset combo; no info rows; the content
-    scrolls vertically."""
+    2-column grid row per control (label | field). Every visible field (combo, spin box,
+    checkbox) shares one left and one right edge across all sections and tabs, within a few
+    px because group box and tab pane frames differ by style. The preset import / export icon
+    buttons sit in front of the preset combo. There are no info rows, and the content scrolls
+    vertically."""
     v = make_napari_viewer_proxy()
     v.add_image(np.zeros((64, 64), np.float32))
     w = AFTWidget(v)
@@ -76,7 +76,7 @@ def test_layout_aligned_grid_and_scroll(make_napari_viewer_proxy, no_companion, 
     assert [r[0].text() for r in w.rows["Batch"]] == [
         "Image folder",
         "Mask folder",
-        "Mask names",
+        "Pair masks by",
         "Channel",
         "Output folder",
     ]
@@ -160,7 +160,7 @@ def test_combo_long_name_tooltip_and_popup(make_napari_viewer_proxy, no_companio
     v.layers[long].name = "renamed"
     w.image_combo.value = v.layers["renamed"]
     assert cb.toolTip() == "renamed"
-    assert w.preset.tooltip.startswith("Default\n\n")
+    assert w.preset.tooltip == "Default"
     w.nrad.value = 3
     assert w.preset.tooltip.startswith("Custom\n\n")
     cb.grab()  # elided paint path runs

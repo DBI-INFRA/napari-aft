@@ -14,20 +14,20 @@ QUADRANT_ANGLES = {
     1: 0.0,
     2: 30.0,
     3: -45.0,
-}  # label -> fibre angle (deg); label 4 = noise
+}  # label -> fibre angle (deg), label 4 is noise
 
 
 def grating(shape: tuple[int, int], angle_deg: float, period: float = 8.0) -> np.ndarray:
     """Cosine grating whose stripes (fibres) run at ``angle_deg`` (AFT convention): along
-    (cos a, -sin a) in (x, y-down) image coordinates; intensity varies along the normal."""
+    (cos a, -sin a) in (x, y-down) image coordinates. Intensity varies along the normal."""
     a = np.radians(angle_deg)
     yy, xx = np.mgrid[0 : shape[0], 0 : shape[1]].astype(np.float64)
     return 100 + 50 * np.cos(2 * np.pi * (xx * np.sin(a) + yy * np.cos(a)) / period)
 
 
 def make_sample(n: int = 512, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
-    """(image float32 (n, n), labels uint16): quadrants 1-3 gratings, 4 smoothed noise; labels
-    are the quadrants with a 12 px gap (not touching each other)."""
+    """(image float32 (n, n), labels uint16): quadrants 1-3 are gratings, 4 is smoothed noise.
+    The labels are the quadrants with a 12 px gap (not touching each other)."""
     from scipy.ndimage import gaussian_filter
 
     rng = np.random.default_rng(seed)

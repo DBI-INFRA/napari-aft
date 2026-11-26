@@ -1,26 +1,27 @@
-"""Pairing the images of a folder with their masks, by file name; napari-free.
+"""Pairing the images of a folder with their masks by file name (napari-free).
 
 ``pair_folder`` pairs by name, not by sorted order. Rules for an image ``name.tif``:
 
 * ``prefix``: the mask is ``mask_name.*``.
 * ``cellpose``: ``name_cp_masks.*`` or ``name_cp_masks_NNN.*`` (Cellpose /
-  napari-cellposesam); with several NNN the highest is used.
+  napari-cellposesam). With several NNN the highest is used.
 * ``same``: ``name.*`` in a separate mask folder.
 * ``auto``: the first of prefix, cellpose, same that finds a mask.
-* ``none``: no masks; every image is analysed as a whole field.
+* ``none``: no masks. Every image is analysed as a whole field.
 
 Masks are looked up in the mask folder (default: the image folder) and may have another
 extension than their image. Names are compared without the reader extension, so ``a.ome.tif``
 is ``a``. An image also matches by its name without the last suffix (``a.ome``), as
-Cellpose names the mask of ``a.ome.tif`` ``a.ome_cp_masks.png``. With a mask rule, an image
-for which no mask is found is analysed as a whole field (``mask`` None, listed as such); an
+Cellpose names the mask of ``a.ome.tif`` ``a.ome_cp_masks.png``.
+
+With a mask rule, an image without a mask is analysed as a whole field (``mask`` None). An
 image whose name is ambiguous (several images of that name, or several masks for it) is
 skipped and listed. Files named like masks (``mask_*``, ``*_cp_masks*``) or like Cellpose
 side outputs (``*_cp_outlines*``, ``*_cp_output``, ``*_outlines``, ``*_flows``) are never
-analysed as images; masks that no image uses are listed as unused.
+analysed as images. Masks that no image uses are listed as unused.
 
 The images of a folder are its files (and directories, e.g. ``.ome.zarr``) whose extension an
-installed bioio plugin reads (``core.reading.image_extensions``); other files are listed as
+installed bioio plugin reads (``core.reading.image_extensions``). Other files are listed as
 not readable, with the reason.
 """
 
@@ -65,8 +66,8 @@ def scan_folder(
 ) -> tuple[list[Path], list[tuple[Path, str]]]:
     """(images, other files with the reason) directly in ``folder``, natural order: images
     are the files (and directories, e.g. ``.ome.zarr``) whose extension an installed bioio
-    reader plugin reads, any case; other files are listed as not readable (subfolders and
-    hidden files are skipped)."""
+    reader plugin reads, in any case. Other files are listed as not readable. Subfolders and
+    hidden files are skipped."""
     folder = Path(folder)
     if not folder.is_dir():
         raise ValueError(f"not a folder: {folder}")
@@ -85,7 +86,7 @@ def scan_folder(
 
 def base_name(name: str, exts: tuple[str, ...]) -> str:
     """``name`` without its reader extension from ``exts`` (longest first), e.g. ``a`` for
-    ``a.ome.tif``; without the last suffix if none matches."""
+    ``a.ome.tif``. Without the last suffix if none matches."""
     low = name.lower()
     return next((name[: -len(e)] for e in exts if low.endswith(e)), Path(name).stem)
 
@@ -124,7 +125,7 @@ class Pairing:
     items: list[BatchItem] = field(default_factory=list)
     unused_masks: list[tuple[Path, str]] = field(default_factory=list)
     ignored: list[tuple[Path, str]] = field(default_factory=list)
-    # files no installed bioio reader reads (e.g. notes, tables; or a format whose bioio
+    # files no installed bioio reader reads (e.g. notes, tables, or a format whose bioio
     # plugin is not installed)
     unreadable: list[tuple[Path, str]] = field(default_factory=list)
 
@@ -195,7 +196,7 @@ def pair_folder(
             found[RULE_CELLPOSE][CP_MASK.match(m.stem)["image"]].append(m)
         if separate:
             found[RULE_SAME][base].append(m)
-    # names an image matches by; a mask has one name per rule, so it is found once
+    # names an image matches by (a mask has one name per rule, so it is found once)
     keys = {f: dict.fromkeys((base_name(f.name, exts), f.stem)) for f in images}
     stems = defaultdict(list)
     for f in images:

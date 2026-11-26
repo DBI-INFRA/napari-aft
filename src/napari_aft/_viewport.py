@@ -25,7 +25,7 @@ def camera_canvas(viewer):
 
 def view_box(viewer, image_layer) -> tuple[float, float, float, float]:
     """(row0, row1, col0, col1) of the current field of view in the image layer's px (pixel
-    edges; ``run_crop`` clips it to the image)."""
+    edges, which ``run_crop`` clips to the image)."""
     camera, size = camera_canvas(viewer)
     scale, translate = yx_transform(image_layer)
     centre = np.asarray(camera.center[-2:], float)

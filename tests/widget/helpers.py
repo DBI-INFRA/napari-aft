@@ -27,7 +27,8 @@ def _x(wd, ref):
 
 
 def _edges(w) -> tuple[set, set]:
-    """Left edges of the visible field cells (leading buttons included) and right edges of the fields."""
+    """Left edges of the visible field cells (leading buttons included) and right edges of the
+    fields."""
     lefts, rights = set(), set()
     for rows in w.rows.values():
         for _lab, field, lead in rows:
