@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+type: software
+title: napari-aft
+abstract: AFT (Alignment by Fourier Transform) in napari, measuring local fiber orientation and the order parameter per cell or per image.
+authors:
+  - family-names: Wagner
+    given-names: Jesko
+    orcid: https://orcid.org/0000-0001-9805-7192
+    affiliation: Danish BioImaging Infrastructure Image Analysis Core Facility (DBI-INFRA)
+license: MIT
+repository-code: https://github.com/DBI-INFRA/napari-aft
+keywords: [napari, AFT, alignment, orientation, order parameter, fibers, Fourier transform, microscopy]

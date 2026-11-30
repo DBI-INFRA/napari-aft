@@ -13,7 +13,7 @@ the same way. napari-aft allows measuring this either per cell or for a whole
 image.
 
 <p align="center">
-  <img src="docs/img/overview.png" alt="napari-aft on an actin-stained fibroblast" width="800"/>
+  <img src="https://raw.githubusercontent.com/DBI-INFRA/napari-aft/main/docs/img/overview.png" alt="napari-aft on an actin-stained fibroblast" width="800"/>
 </p>
 
 ## What it does
@@ -26,7 +26,7 @@ napari-aft allows you to:
 - Run in **batch mode**
 
 <p align="center">
-  <img src="docs/img/scan.png" alt="Parameter search" width="800"/>
+  <img src="https://raw.githubusercontent.com/DBI-INFRA/napari-aft/main/docs/img/scan.png" alt="Parameter search" width="800"/>
 </p>
 
 ## How AFT works
@@ -39,7 +39,7 @@ napari-aft needs Python 3.11 or later. If you already have napari installed,
 install the plugin using:
 
 ```bash
-pip install git+https://github.com/DBI-INFRA/napari-aft
+pip install napari-aft
 ```
 
 If you don't yet have napari installed, or if you also want to use
@@ -48,10 +48,10 @@ segmentation, use:
 
 ```bash
 # Also install napari:
-pip install "napari-aft[all] @ git+https://github.com/DBI-INFRA/napari-aft"
+pip install "napari-aft[all]"
 
 # If you want to use Cellpose-SAM for segmentation:
-pip install "napari-aft[cellpose] @ git+https://github.com/DBI-INFRA/napari-aft"
+pip install "napari-aft[cellpose]"
 ```
 
 ## Quick start
@@ -68,7 +68,7 @@ https://github.com/user-attachments/assets/c22fee41-2059-4330-ab72-c467c6e5ff81
 
 ## Documentation
 
-For more detailed documentation, please refer to the [user guide](docs/usage.md).
+For more detailed documentation, please refer to the [user guide](https://github.com/DBI-INFRA/napari-aft/blob/main/docs/usage.md).
 
 ## Citation
 
