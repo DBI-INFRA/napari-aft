@@ -59,6 +59,7 @@ class AFTWidget(QWidget):
         self.scroll_area.setWidget(content)
         outer.addWidget(self.scroll_area)
         self.setMinimumWidth(MIN_WIDTH)
+        content.installEventFilter(self)
 
         self.form = Form(layout, self)
         self.grids, self.rows = self.form.grids, self.form.rows
@@ -163,6 +164,15 @@ class AFTWidget(QWidget):
         self.form.align_labels()
         self.input_section.update_icon()  # before the button sizes are measured
         self.form.align_fields()
+
+    def eventFilter(self, obj, event):
+        # the scroll area hides the content's minimum width from the dock, so pass it on
+        # (with room for the vertical scroll bar) to widen the dock when rows appear
+        if event.type() == QEvent.Type.LayoutRequest and obj is self.scroll_area.widget():
+            sa = self.scroll_area
+            chrome = sa.verticalScrollBar().sizeHint().width() + 2 * sa.frameWidth()
+            self.setMinimumWidth(max(MIN_WIDTH, obj.minimumSizeHint().width() + chrome))
+        return super().eventFilter(obj, event)
 
     def showEvent(self, event):
         self._align_columns()

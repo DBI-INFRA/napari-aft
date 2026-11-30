@@ -202,3 +202,16 @@ def test_close_disconnects_viewer(make_napari_viewer_proxy, no_companion, qtbot,
     v.theme = "light"
     v.add_image(np.zeros((8, 8)), name="later")
     assert calls == []
+
+
+def test_dock_widens_to_fit_content(make_napari_viewer_proxy, no_companion, qtbot):
+    """Rows that appear after docking (µm readouts, edge exclusion) widen the dock instead of
+    being clipped on the right."""
+    v = make_napari_viewer_proxy(show=True)
+    w = AFTWidget(v)
+    v.window.add_dock_widget(w)
+    qtbot.wait(50)
+    v.add_image(np.zeros((32, 32)), name="img", scale=(0.2, 0.2))
+    v.add_labels(np.ones((32, 32), int), name="mask")
+    content, viewport = w.scroll_area.widget(), w.scroll_area.viewport()
+    qtbot.waitUntil(lambda: content.minimumSizeHint().width() <= viewport.width())
