@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Jesko Wagner and napari-aft contributors
+Copyright (c) 2026 Jesko Wagner
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,9 +22,8 @@ SOFTWARE.
 
 -------------------------------------------------------------------------------
 
-napari-aft re-implements the AFT math of the AFT authors' published code
-https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform
-(Python_implementation/AFT_tools.py), which is distributed under the following
+napari-aft re-implements AFT based on published code available at
+https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform, which is distributed under the following
 license:
 
 MIT License
