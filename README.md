@@ -64,6 +64,8 @@ pip install "napari-aft[cellpose] @ git+https://github.com/DBI-INFRA/napari-aft"
 
 To analyze your own images, open them in napari and pick them under *Input*.
 
+https://github.com/user-attachments/assets/fb5f6924-80dd-4a2f-98e4-b89095c65d38
+
 ## Documentation
 
 For more detailed documentation, please refer to the [user guide](docs/usage.md).
