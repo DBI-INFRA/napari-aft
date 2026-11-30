@@ -8,6 +8,7 @@ authors:
     given-names: Jesko
     orcid: https://orcid.org/0000-0001-9805-7192
     affiliation: Danish BioImaging Infrastructure Image Analysis Core Facility (DBI-INFRA)
+doi: 10.5281/zenodo.24690093
 license: MIT
 repository-code: https://github.com/DBI-INFRA/napari-aft
 keywords: [napari, AFT, alignment, orientation, order parameter, fibers, Fourier transform, microscopy]

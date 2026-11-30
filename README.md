@@ -1,5 +1,7 @@
 # napari-aft
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24690093.svg)](https://doi.org/10.5281/zenodo.24690093)
+
 napari-aft measures how well fibers are aligned in microscopy images. It brings
 **AFT (Alignment by Fourier Transform)**
 ([Marcotti et al., 2021](https://doi.org/10.3389/fcomp.2021.745831)) to
@@ -72,7 +74,8 @@ For more detailed documentation, please refer to the [user guide](https://github
 
 ## Citation
 
-If you use napari-aft, please cite the AFT paper:
+If you use napari-aft, please cite the software
+([doi:10.5281/zenodo.24690093](https://doi.org/10.5281/zenodo.24690093)) and the AFT paper:
 
 > Marcotti S, Belo de Freitas D, Troughton LD, Kenny FN, Shaw TJ, Stramer BM, Oakes PW (2021).
 > *A Workflow for Rapid Unbiased Quantification of Fibrillar Feature Alignment in Biological Images.*
