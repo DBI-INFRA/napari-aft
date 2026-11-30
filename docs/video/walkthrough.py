@@ -497,7 +497,7 @@ def screenplay(rec, viewer):
     yield from rec.card(
         [
             ("napari-aft", 44),
-            ("pip install git+https://github.com/DBI-INFRA/napari-aft", 26),
+            ("pip install napari-aft", 26),
             ("AFT: Marcotti et al. (2021), Front. Comput. Sci. 3:745831", 22),
         ],
         5.0,
