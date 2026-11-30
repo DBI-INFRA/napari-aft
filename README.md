@@ -29,6 +29,12 @@ napari-aft allows you to:
   <img src="docs/img/scan.png" alt="Parameter search" width="800"/>
 </p>
 
+## How AFT works
+
+This video shows how AFT gets from one image window to the order parameter.
+
+https://github.com/user-attachments/assets/30fa44fe-e613-4e01-b8e8-d4892c60bb7b
+
 ## Installation
 
 napari-aft needs Python 3.11 or later. If you already have napari installed,
@@ -81,6 +87,6 @@ See `LICENSE`. napari-aft re-implements the AFT maths of
 [OakesLab/AFT-Alignment_by_Fourier_Transform](https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform)
 (MIT, Copyright (c) 2024 OakesLab).
 
-The fibroblast sample and the screenshots come from the AFT paper's
+The fibroblast sample, the screenshots and the images in the video come from the AFT paper's
 [supplementary data](https://doi.org/10.6084/m9.figshare.15326472) (Marcotti et al., 2021),
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
