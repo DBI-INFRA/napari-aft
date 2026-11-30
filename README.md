@@ -31,8 +31,6 @@ napari-aft allows you to:
 
 ## How AFT works
 
-This video shows how AFT gets from one image window to the order parameter.
-
 https://github.com/user-attachments/assets/30fa44fe-e613-4e01-b8e8-d4892c60bb7b
 
 ## Installation
@@ -83,10 +81,10 @@ decomposition*, J Math Imaging Vis 39:161–179.
 
 ## Licence
 
-See `LICENSE`. napari-aft re-implements the AFT maths of
+See `LICENSE`. napari-aft re-implements AFT from
 [OakesLab/AFT-Alignment_by_Fourier_Transform](https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform)
 (MIT, Copyright (c) 2024 OakesLab).
 
-The fibroblast sample, the screenshots and the images in the video come from the AFT paper's
+Sample images were taken from the AFT paper's
 [supplementary data](https://doi.org/10.6084/m9.figshare.15326472) (Marcotti et al., 2021),
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
