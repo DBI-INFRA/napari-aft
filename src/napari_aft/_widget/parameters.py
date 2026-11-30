@@ -5,8 +5,8 @@ presets, warnings and the µm readouts.
 (``core.params_yaml``). A preset in µm is converted to px for the image's pixel size. It is
 converted again whenever the pixel size changes, while window, σ and erosion still equal the
 last conversion. Editing one of them makes the parameters px (*Custom*). Without a pixel size
-a µm preset is not applied. A spin box turns orange, with the reason in its tooltip, for
-settings that inflate the order parameter or give no grid. Typed values apply when the entry
+a µm preset is not applied. A spin box turns orange, with the reason in a line under the
+parameters, for settings that inflate the order parameter or give no grid. Typed values apply when the entry
 is finished (Enter or leaving the box), so an even window size is made odd only then. Label
 erosion and *Exclude cells touching edge* are shown only with a labels layer.
 """
@@ -22,7 +22,7 @@ from qtpy.QtWidgets import QFileDialog, QStyle
 from ..core import params_yaml
 from ..core import pixel_size as pxs
 from ..core.aft import AFTParams
-from .form import info_label, pair, readout, tool_button
+from .form import info_label, pair, readout, show_text, tool_button
 
 DEFAULT = "Default"
 CUSTOM = "Custom"
@@ -30,8 +30,8 @@ PRESET_FILTERS = {
     "px": "YAML, lengths in px (*.yaml *.yml)",
     "um": "YAML, lengths in µm (*.yaml *.yml)",
 }
-WARN_STYLE = "QAbstractSpinBox { color: #e6a000; border: 1px solid #e6a000; }"
-CUSTOM_TIP = "Edited parameters (not a saved preset)"
+WARN_COLOR = "#e6a000"
+WARN_STYLE = f"QAbstractSpinBox {{ color: {WARN_COLOR}; border: 1px solid {WARN_COLOR}; }}"
 NO_PIXEL_SIZE = (
     "the image has no pixel size (a layer scale with length units, or the file's metadata)"
 )
@@ -45,7 +45,6 @@ class ParametersSection:
         self.shared = shared
         self.presets: dict[str, dict] = {DEFAULT: params_yaml.DEFAULT_PRESET_DICT}
         self.warnings: dict[str, bool] = {}
-        self._tips: dict = {}
         self._applying = False
         # the µm lengths of the last µm preset with the px values they gave
         self._um_follow: tuple[dict, tuple] | None = None
@@ -60,19 +59,8 @@ class ParametersSection:
         self._on_selection()
 
     def _build_preprocessing(self):
-        self.sigma = FloatSpinBox(
-            value=0.0,
-            min=0.0,
-            max=100.0,
-            step=0.5,
-            tooltip="0 = off.",
-        )
-        self.erosion = SpinBox(
-            value=0,
-            min=0,
-            max=500,
-            tooltip="Erodes each label before windows are assigned to cells. 0 = off.",
-        )
+        self.sigma = FloatSpinBox(value=0.0, min=0.0, max=100.0, step=0.5)
+        self.erosion = SpinBox(value=0, min=0, max=500)
         self.exclude_border = CheckBox(
             text="Exclude cells touching edge",
             value=False,
@@ -95,52 +83,20 @@ class ParametersSection:
 
     def _build_aft(self):
         self.preset = ComboBox(choices=self._preset_choices, value=DEFAULT)
-        self.import_button = tool_button(
-            "Import…",
-            "Import a parameter preset (.yaml)",
-            QStyle.StandardPixmap.SP_DialogOpenButton,
-        )
+        self.import_button = tool_button("Import…", QStyle.StandardPixmap.SP_DialogOpenButton)
         self.export_preset_button = tool_button(
-            "Export…",
-            "Export the current parameters as a preset (.yaml)",
-            QStyle.StandardPixmap.SP_DialogSaveButton,
+            "Export…", QStyle.StandardPixmap.SP_DialogSaveButton
         )
-        self.window_size = SpinBox(
-            value=33,
-            min=pxs.MIN_WINDOW,
-            max=2001,
-            step=2,
-            tooltip="An even value is made odd.",
-        )
-        self.overlap = FloatSpinBox(
-            value=0.5,
-            min=0.05,
-            max=1.0,
-            step=0.05,
-        )
-        self.nrad = SpinBox(
-            value=2,
-            min=1,
-            max=50,
-            tooltip="In windows: the order parameter compares each window with its (2n+1)² block.",
-        )
-        self.ithr = FloatSpinBox(
-            value=0.0,
-            min=-1e12,
-            max=1e12,
-            step=1.0,
-            tooltip="A window is analyzed only if its mean intensity is above this.",
-        )
-        self.ethr = FloatSpinBox(
-            value=0.0,
-            min=0.0,
-            max=1.0,
-            step=0.05,
-            tooltip="Windows with an eccentricity below this are discarded. 0 = off.",
-        )
+        self.window_size = SpinBox(value=33, min=pxs.MIN_WINDOW, max=2001, step=2)
+        self.overlap = FloatSpinBox(value=0.5, min=0.05, max=1.0, step=0.05)
+        self.nrad = SpinBox(value=2, min=1, max=50)
+        self.ithr = FloatSpinBox(value=0.0, min=-1e12, max=1e12, step=1.0)
+        self.ethr = FloatSpinBox(value=0.0, min=0.0, max=1.0, step=0.05)
         self.n_null = SpinBox(value=20, min=0, max=1000)
         self.preset_info = info_label()
-        self.preset_info.setStyleSheet("color: #e6a000;")
+        self.warning_info = info_label()
+        for lab in (self.preset_info, self.warning_info):
+            lab.setStyleSheet(f"color: {WARN_COLOR};")
         self.shared.form.add_page(
             "AFT",
             [
@@ -161,6 +117,7 @@ class ParametersSection:
                 ("Intensity threshold", self.ithr, None),
                 ("Eccentricity threshold", self.ethr, None),
                 ("Null permutations", self.n_null, None),
+                (None, self.warning_info, None),
             ],
         )
         self._numbers = (
@@ -173,8 +130,6 @@ class ParametersSection:
             self.ethr,
             self.n_null,
         )
-        for w in (self.overlap, self.ethr, self.nrad, self.window_size):
-            self._tips[id(w)] = w.tooltip
         self.preset.changed.connect(
             lambda v: self.apply_preset(v) if v != CUSTOM and not self._applying else None
         )
@@ -293,7 +248,7 @@ class ParametersSection:
         text = ""
         if self.um_lengths() is not None and not on:
             text = (
-                f"⚠ µm preset not converted: {NO_PIXEL_SIZE}. The px values are from "
+                f"µm preset not converted: {NO_PIXEL_SIZE}. The px values are from "
                 "the last conversion."
             )
         self.preset_info.setText(text)
@@ -307,7 +262,6 @@ class ParametersSection:
         """Select *Custom* without applying anything."""
         self._applying = True
         self.preset.value = CUSTOM
-        self.shared.form.combo_tip(self.preset, CUSTOM_TIP)
         self._applying = False
 
     def apply_preset(self, name: str) -> bool:
@@ -348,7 +302,6 @@ class ParametersSection:
         finally:
             self._applying = False
         self._um_follow = (ps.lengths_um, self._length_values()) if ps.is_um else None
-        self.shared.form.combo_tip(self.preset, "")
         self.update_info()
         return True
 
@@ -430,36 +383,31 @@ class ParametersSection:
             self._show_custom()
         self.update_info()
 
-    def _flag(self, key: str, widget, active: bool, msg: str):
-        """Warning indicator: colored spinbox + the explanation in its tooltip."""
+    def _flag(self, key: str, widget, active: bool, msg: str) -> str:
+        """Warning indicator: an orange spin box. Returns the message if active, else ""."""
         self.warnings[key] = active
         widget.native.setStyleSheet(WARN_STYLE if active else "")
-        base = self._tips.get(id(widget)) or ""
-        tip = f"⚠ {msg}\n\n{base}" if base else f"⚠ {msg}"
-        widget.tooltip = tip if active else base
+        return msg if active else ""
 
     def update_info(self, *_):
         """Update the warnings and readouts for the current parameters, then emit
         ``params_changed``."""
         p = self.params()
-        self._flag(
-            "eccentricity",
-            self.ethr,
-            p.eccentricity_thresh >= 0.4,
-            "Eccentricity threshold ≥ 0.4 inflates the order parameter by selecting aligned windows.",
-        )
-        self._flag(
-            "radius",
-            self.nrad,
-            p.neighborhood_radius == 1 and p.overlap < 1,
-            "Radius 1: the order parameter is inflated by window overlap (neighbors share "
-            "pixels with the center window).",
-        )
-        self._flag(
-            "step",
-            self.overlap,
-            p.step < 1,
-            "Step < 1 px: increase it.",
-        )
+        msgs = [
+            self._flag(
+                "eccentricity",
+                self.ethr,
+                p.eccentricity_thresh >= 0.4,
+                "Eccentricity threshold ≥ 0.4 inflates the order parameter.",
+            ),
+            self._flag(
+                "radius",
+                self.nrad,
+                p.neighborhood_radius == 1 and p.overlap < 1,
+                "Radius 1 with overlapping windows inflates the order parameter.",
+            ),
+            self._flag("step", self.overlap, p.step < 1, "Step < 1 px: increase it."),
+        ]
+        show_text(self.warning_info, "\n".join(m for m in msgs if m))
         self._update_readouts(p)
         self.shared.params_changed.emit(p)

@@ -135,7 +135,7 @@ def draw_scan(fig, th: dict, d):
     if has_null:
         axs[0].plot([], [], color=th["ink"], lw=1.2, ls="--", label="null")
         axs[1].axhline(0, color=th["grid"], lw=1)
-        axs[1].set_ylabel("OP excess", color=th["ink"])
+        axs[1].set_ylabel("order excess", color=th["ink"])
     axs[0].set_ylabel("order parameter", color=th["ink"])
     axs[-1].set_xlabel("window (px)", color=th["ink"])
     for ax in axs:

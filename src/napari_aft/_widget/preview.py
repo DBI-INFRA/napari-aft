@@ -48,18 +48,8 @@ class PreviewSection:
         self._preview_timer.setInterval(PREVIEW_DEBOUNCE_MS[0])
         self._preview_timer.timeout.connect(self.update_preview)
         self.vector_color = ComboBox(choices=list(VECTOR_COLORS), value=shared.vector_color)
-        self.live = CheckBox(
-            text="Live preview",
-            value=False,
-            tooltip="Re-runs AFT on the current view after each change and shows "
-            "*_AFT_preview vectors. Larger views are cut to their center (1024 px per side, "
-            "less for dense grids). The preview vectors equal those of a full run.",
-        )
-        self.param_preview = CheckBox(
-            text="Show window to scale",
-            value=False,
-            tooltip="Also draws one neighborhood block (*_AFT_scale).",
-        )
+        self.live = CheckBox(text="Live preview", value=False)
+        self.param_preview = CheckBox(text="Show window to scale", value=False)
         self.preview_status = info_label()
         shared.form.add_rows(
             "AFT",
@@ -74,7 +64,6 @@ class PreviewSection:
                 (None, self.preview_status, None),
             ],
         )
-        shared.form.combo_tip(self.vector_color, None)
         self.vector_color.changed.connect(self._on_vector_color)
         self.live.changed.connect(self._on_toggle)
         self.param_preview.changed.connect(self._on_toggle)

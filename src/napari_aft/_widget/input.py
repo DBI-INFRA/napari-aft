@@ -75,27 +75,15 @@ class InputSection:
         self._detected = pxs.NO_PIXEL_SIZE  # pixel size detected for the image layer
         self._pixel_events = LayerEvents(self._detect_pixel_size, "scale", "units")
         self.image_combo = ComboBox(choices=self._image_choices, nullable=True)
-        self.channel_axis = ComboBox(
-            choices=[("current slice", -1)],
-            tooltip="Other leading axes use the viewer's current slice.",
-        )
-        self.channel = SpinBox(
-            min=0,
-            max=0,
-            tooltip="0-based index along the channel axis. For RGB: 0 R, 1 G, 2 B.",
-        )
-        self.labels_combo = ComboBox(
-            choices=self._labels_choices,
-            tooltip="Optional cell labels (any Labels layer). The newest *_cp_masks_NNN "
-            "(napari-cellposesam) comes first and *_cp_outlines_* are hidden.",
-        )
+        self.channel_axis = ComboBox(choices=[("current slice", -1)])
+        self.channel = SpinBox(min=0, max=0)
+        self.labels_combo = ComboBox(choices=self._labels_choices)
         self.companion = cellpose_companion()
         self.cellpose_button = None
         if self.companion:
-            self.cellpose_button = tool_button(
-                "Cellpose…",
-                "Open the Cellpose-SAM plugin (napari-cellposesam)",
-            )
+            self.cellpose_button = tool_button("Cellpose…")
+            # the napari "new labels" icon alone does not say which plugin opens
+            self.cellpose_button.setToolTip("Open Cellpose-SAM")
             self.cellpose_button.clicked.connect(self._open_cellpose)
         form = shared.form
         form.add_section(

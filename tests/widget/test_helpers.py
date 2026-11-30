@@ -60,9 +60,9 @@ def test_connections_and_layer_events(make_napari_viewer_proxy):
 
 
 def test_tables(qtbot):
-    t = make_table([("A", "a"), ("B", "")], [Stretch, Stretch], (10, 20), "tip")
+    t = make_table(["A", "B"], [Stretch, Stretch], (10, 20))
     qtbot.addWidget(t)
-    fill(t, [("1", "2"), ("3", "4")], tooltips=True)
-    assert t.rowCount() == 2 and t.item(1, 0).toolTip() == "3"
-    assert t.horizontalHeaderItem(0).toolTip() == "a" and t.toolTip() == "tip"
+    fill(t, [("1", "2"), ("3", "4")])
+    assert t.rowCount() == 2 and t.item(1, 0).text() == "3"
+    assert t.horizontalHeaderItem(0).text() == "A"
     assert (t.minimumHeight(), t.maximumHeight()) == (10, 20)

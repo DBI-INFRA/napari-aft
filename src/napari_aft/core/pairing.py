@@ -134,23 +134,10 @@ class Pairing:
         return [it for it in self.items if not it.skip]
 
     def describe(self) -> str:
-        """One line: what will be analyzed and what is not."""
-        run = self.to_run
-        paired = sum(it.mask is not None for it in run)
-        if self.rule == RULE_NONE:
-            how = "whole field"
-        elif paired == len(run):
-            how = f"{paired} with a mask"
-        else:
-            how = f"{paired} with a mask, {len(run) - paired} without: whole field"
-        parts = [f"{len(self.items)} images: {len(run)} to analyze ({how})"]
-        if skipped := len(self.items) - len(run):
-            parts.append(f"{skipped} skipped")
-        if self.unused_masks:
-            parts.append(f"{len(self.unused_masks)} unused masks")
-        if self.ignored:
-            parts.append(f"{len(self.ignored)} files ignored")
-        return "; ".join(parts) + "."
+        """One line: how many images will be analyzed."""
+        n, total = len(self.to_run), len(self.items)
+        noun = "image" if total == 1 else "images"
+        return f"{n} {noun} to analyze." if n == total else f"{n} of {total} {noun} to analyze."
 
 
 def pair_folder(

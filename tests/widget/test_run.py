@@ -46,7 +46,7 @@ def test_run_sample_layers_table_export(make_napari_viewer_proxy, no_companion, 
     assert np.allclose(cam.center[-2:], (cy, cx), atol=1.0)
     w.image_layer.name = "renamed"  # the files keep the name at run time
     paths = w.export(str(tmp_path))
-    assert w.export_status.text().startswith("Exported: aft_gratings_AFT_")
+    assert w.export_status.text() == "Exported."
     cells = pd.read_csv(paths["cells"])
     assert paths["cells"].name == "aft_gratings_AFT_cells.csv"
     assert set(cells.file) == {"aft_gratings"}

@@ -46,22 +46,9 @@ class ScanSection:
         self.last_scan = None
         self._per_cell = False  # of the running / last scan
         self._theta_cache: ThetaCache | None = None
-        self.scan_windows = LineEdit(
-            value=", ".join(map(str, DEFAULT_WINDOWS)),
-            tooltip="Separated by commas. Even sizes are made odd. The other parameters come "
-            "from the AFT tab.",
-        )
-        self.scan_radii = LineEdit(
-            value=", ".join(map(str, DEFAULT_RADII)),
-            tooltip="Up to 8, separated by commas. The plot has one line per radius. AFT runs "
-            "once per window size for all radii.",
-        )
-        self.scan_button = PushButton(
-            text="Scan",
-            tooltip="Plots the order parameter against window size on the analyzed plane, "
-            "per cell with labels. With null permutations above 0, the plot adds the "
-            "permutation null as dashed lines.",
-        )
+        self.scan_windows = LineEdit(value=", ".join(map(str, DEFAULT_WINDOWS)))
+        self.scan_radii = LineEdit(value=", ".join(map(str, DEFAULT_RADII)))
+        self.scan_button = PushButton(text="Scan")
         self.scan_cancel_button = PushButton(text="Cancel", enabled=False)
         self.scan_status = info_label()
         self.scan_progress = progress_bar()

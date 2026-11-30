@@ -24,7 +24,6 @@ from qtpy.QtWidgets import QAbstractItemView, QFileDialog, QStyle
 
 from ..core.batch import (
     OK,
-    SUMMARY_NAME,
     check_output,
     default_output,
     iter_batch,
@@ -71,7 +70,7 @@ def _batch_result(r) -> str:
     if r.status != OK:
         return f"{r.status}: {r.error}"
     op = r.median_order_parameter
-    txt = "OP –" if not np.isfinite(op) else f"OP {op:.3f}"
+    txt = "order –" if not np.isfinite(op) else f"order {op:.3f}"
     return txt + (f", {int(r.n_cells)} cells" if np.isfinite(r.n_cells) else "")
 
 
@@ -84,81 +83,35 @@ class BatchSection:
         self.batch_pairing: Pairing | None = None
         self.last_batch = None  # summary table of the last finished batch
         self._batch_ctx: dict = {}
-        self.batch_dir = LineEdit(
-            tooltip="Every file in the folder (not its subfolders) that an installed bioio "
-            "reader reads: TIFF, OME-TIFF, PNG, JPG, and more formats with more bioio "
-            "plugins. Files named like masks or Cellpose side outputs are never analyzed as "
-            "images."
-        )
-        self.batch_dir_button = tool_button(
-            "Choose…",
-            "Choose the image folder",
-            QStyle.StandardPixmap.SP_DirOpenIcon,
-        )
-        self.batch_mask_dir = LineEdit(tooltip="Empty: the image folder.")
-        self.batch_mask_dir_button = tool_button(
-            "Choose…",
-            "Choose the mask folder",
-            QStyle.StandardPixmap.SP_DirOpenIcon,
-        )
-        self.batch_rule = ComboBox(
-            choices=BATCH_RULES,
-            value=RULE_AUTO,
-        )
-        self.batch_channel = SpinBox(
-            min=0,
-            max=1000,
-            tooltip="0-based index along the file's C axis, or its RGB sample (0 R, 1 G, "
-            "2 B). Single-channel files ignore it. Files with a T or Z axis (stacks, time "
-            "series) are reported, not analyzed.",
-        )
-        self.batch_out = LineEdit(
-            tooltip="Empty: <image folder>/output. It must not be the image or mask folder. "
-            "Results replace earlier files of the same names."
-        )
-        self.batch_out_button = tool_button(
-            "Choose…",
-            "Choose the output folder",
-            QStyle.StandardPixmap.SP_DirOpenIcon,
-        )
+        folder_icon = QStyle.StandardPixmap.SP_DirOpenIcon
+        self.batch_dir = LineEdit()
+        self.batch_dir_button = tool_button("Choose…", folder_icon)
+        self.batch_mask_dir = LineEdit()
+        self.batch_mask_dir_button = tool_button("Choose…", folder_icon)
+        self.batch_rule = ComboBox(choices=BATCH_RULES, value=RULE_AUTO)
+        self.batch_channel = SpinBox(min=0, max=1000)
+        self.batch_out = LineEdit()
+        self.batch_out_button = tool_button("Choose…", folder_icon)
         self.batch_table = make_table(
-            [("Image", ""), ("Mask", ""), ("Result", "")],
+            ["Image", "Mask", "Result"],
             [Stretch] * 3,
             (TABLE_H * 2 // 3, TABLE_H),
-            "Images with their masks, then unused masks and ignored files. After a batch, "
-            "the result of each image. Select a row and press Open in viewer.",
             selection=QAbstractItemView.SelectionMode.SingleSelection,
             rows=True,
         )
         self.batch_info = info_label(hidden=False)
-        self.batch_button = PushButton(
-            text="Run batch",
-            enabled=False,
-            tooltip="Runs AFT with the current parameters on every listed image. Writes "
-            "<image>_AFT_cells.csv, _AFT_windows.csv and _AFT_params.yaml per image, and "
-            f"{SUMMARY_NAME}.",
-        )
+        self.batch_button = PushButton(text="Run batch", enabled=False)
         self.batch_cancel_button = PushButton(text="Cancel", enabled=False)
         self.batch_status = info_label()
         self.batch_progress = progress_bar()
-        self.batch_open_button = PushButton(
-            text="Open output folder",
-            enabled=False,
-            tooltip="Open the output folder of the last batch",
-        )
-        self.batch_load_button = PushButton(
-            text="Open in viewer",
-            enabled=False,
-            tooltip="Adds the selected image (and its mask as labels) to the viewer and "
-            "selects them in Input with the batch's channel. Run AFT then gives that "
-            "image's batch result.",
-        )
+        self.batch_open_button = PushButton(text="Open output folder", enabled=False)
+        self.batch_load_button = PushButton(text="Open in viewer", enabled=False)
         self.batch_task = BackgroundTask(
             self.batch_button,
             self.batch_cancel_button,
             self.batch_progress,
             self._set_batch_status,
-            f"Batch canceled. {SUMMARY_NAME} lists the images done so far.",
+            "Batch canceled.",
             has_result=lambda: self.last_batch is not None,
             on_finished=self._on_batch_finished,
         )
@@ -240,6 +193,7 @@ class BatchSection:
         folder = self.batch_dir.value.strip()
         out = self.batch_output()
         self.batch_out.native.setPlaceholderText(str(out) if out else "")
+        self.batch_mask_dir.native.setPlaceholderText(folder)
         if not folder:
             self.batch_info.setText("Choose an image folder.")
         else:
@@ -283,7 +237,7 @@ class BatchSection:
             rows += [("", m.name, f"unused: {why}") for m, why in pairing.unused_masks]
             rows += [(f.name, "", f"ignored: {why}") for f, why in pairing.ignored]
             rows += [(f.name, "", f"not read: {why}") for f, why in pairing.unreadable]
-        fill(self.batch_table, rows, tooltips=True)
+        fill(self.batch_table, rows)
         self._on_batch_select()
 
     def _batch_row_item(self, row: int | None = None):

@@ -4,9 +4,10 @@
 ``Form.add_rows`` appends rows to either. Rows sit on a two-column grid (label | field). All
 sections and tabs share one label width (``Form.align_labels``), so every field has the same
 left and right edge. Icon buttons in front of a field share one width (``Form.align_fields``).
-A combo box with long items keeps its field width. It elides the text, its tooltip shows the
-full current text and its popup is as wide as the longest item. The module also has small
-factories for icon buttons, packed cells, µm readouts and status lines.
+A combo box with long items keeps its field width. It elides the text and its popup is as
+wide as the longest item. A combo box or line edit that cuts its text off shows the full text
+on hover. The module also has small factories for icon buttons, packed cells, µm readouts and
+status lines.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from qtpy.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QProgressBar,
     QSizePolicy,
     QStyle,
@@ -28,6 +30,7 @@ from qtpy.QtWidgets import (
     QStylePainter,
     QTabWidget,
     QToolButton,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -54,8 +57,8 @@ class Form(QObject):
         self._row_of: dict[int, tuple] = {}
         # icon buttons in front of a field (one size)
         self._lead: list[QToolButton] = []
-        # id(QComboBox) -> (combo, base tooltip)
-        self._combos: dict[int, tuple] = {}
+        # id(QComboBox) -> combo
+        self._combos: dict[int, QComboBox] = {}
 
     def add_section(self, title: str, rows: list) -> QGroupBox:
         """A group box above the tabs with ``rows`` (see ``add_rows``)."""
@@ -108,6 +111,8 @@ class Form(QObject):
             lab = QLabel(label)
             if isinstance(fw, QComboBox):
                 self._setup_combo(fw)
+            elif isinstance(fw, QLineEdit):
+                fw.installEventFilter(self)
             cell = fw
             if lead is not None:
                 self._lead += (
@@ -150,16 +155,14 @@ class Form(QObject):
     # -- combo boxes --------------------------------------------------------------------------
     def _setup_combo(self, cb: QComboBox):
         """Long names: the combo fills its field cell without widening the dock, the text is
-        elided (paint filter), the tooltip shows the full current text and the popup is as wide
-        as the longest item."""
+        elided (paint filter) and the popup is as wide as the longest item."""
         cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         cb.setMinimumContentsLength(6)
         cb.setSizePolicy(QSizePolicy.Policy.Expanding, cb.sizePolicy().verticalPolicy())
         cb.installEventFilter(self)
-        self._combos[id(cb)] = (cb, cb.toolTip())
+        self._combos[id(cb)] = cb
         m = cb.model()
         for sig in (
-            cb.currentTextChanged,
             m.rowsInserted,
             m.rowsRemoved,
             m.modelReset,
@@ -169,9 +172,6 @@ class Form(QObject):
         self._fit_combo(cb)
 
     def _fit_combo(self, cb: QComboBox):
-        base = self._combos[id(cb)][1]
-        text = cb.currentText() if base is not None else ""
-        cb.setToolTip("\n\n".join(t for t in (text, base) if t))
         # popup items use either, style-dependent
         fms = (cb.fontMetrics(), cb.view().fontMetrics())
         w = max(
@@ -181,16 +181,15 @@ class Form(QObject):
         pad = 2 * fms[0].averageCharWidth() + cb.view().verticalScrollBar().sizeHint().width()
         cb.view().setMinimumWidth(min(w + pad, POPUP_MAX_W))
 
-    def combo_tip(self, widget, base: str | None):
-        """Set the explanation part of a combo tooltip, shown after the full current text.
-        With None the combo has no tooltip (for short items)."""
-        cb = widget.native
-        self._combos[id(cb)] = (cb, base)
-        self._fit_combo(cb)
-
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Paint and id(obj) in self._combos and not obj.isEditable():
             _paint_elided(obj)
+            return True
+        if event.type() == QEvent.Type.ToolTip:
+            if cut_off(obj):
+                QToolTip.showText(event.globalPos(), full_text(obj), obj)
+            else:
+                QToolTip.hideText()
             return True
         return super().eventFilter(obj, event)
 
@@ -233,6 +232,31 @@ class Tabs(QTabWidget):
         return page.heightForWidth(width) + chrome
 
 
+def _edit_field(cb: QComboBox, opt: QStyleOptionComboBox):
+    return cb.style().subControlRect(
+        QStyle.ComplexControl.CC_ComboBox, opt, QStyle.SubControl.SC_ComboBoxEditField, cb
+    )
+
+
+def full_text(w) -> str:
+    """The text of a combo box or line edit (its placeholder while empty)."""
+    if isinstance(w, QComboBox):
+        return w.currentText()
+    return w.text() or w.placeholderText()
+
+
+def cut_off(w) -> bool:
+    """The text of combo box or line edit ``w`` does not fit its field."""
+    if isinstance(w, QComboBox):
+        opt = QStyleOptionComboBox()
+        w.initStyleOption(opt)
+        room = _edit_field(w, opt).width() - 2
+    else:
+        frame = w.style().pixelMetric(QStyle.PixelMetric.PM_DefaultFrameWidth)
+        room = w.width() - 2 * frame - 4  # QLineEdit's own margin: 2 px a side
+    return w.fontMetrics().horizontalAdvance(full_text(w)) > room
+
+
 def _paint_elided(cb: QComboBox):
     """QComboBox::paintEvent with the current text middle-elided to the edit field (Qt clips
     it)."""
@@ -241,12 +265,7 @@ def _paint_elided(cb: QComboBox):
     opt = QStyleOptionComboBox()
     cb.initStyleOption(opt)
     p.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, opt)
-    r = cb.style().subControlRect(
-        QStyle.ComplexControl.CC_ComboBox,
-        opt,
-        QStyle.SubControl.SC_ComboBoxEditField,
-        cb,
-    )
+    r = _edit_field(cb, opt)
     opt.currentText = cb.fontMetrics().elidedText(
         opt.currentText, Qt.TextElideMode.ElideMiddle, max(r.width() - 2, 0)
     )
@@ -255,13 +274,12 @@ def _paint_elided(cb: QComboBox):
 
 
 # -- small pieces ---------------------------------------------------------------------------------
-def tool_button(text: str, tooltip: str, icon=None) -> QToolButton:
+def tool_button(text: str, icon=None) -> QToolButton:
     """An icon button with a standard ``QStyle`` icon. The text is the fallback."""
     b = QToolButton()
     b.setText(text)
     if icon is not None:
         b.setIcon(b.style().standardIcon(icon))
-    b.setToolTip(tooltip)
     b.setAutoRaise(False)
     return b
 
@@ -295,18 +313,15 @@ def pair(*ws, spacing: int = 2) -> QWidget:
 def readout() -> QLabel:
     """Trailing µm readout of a length field, hidden without a pixel size."""
     lab = QLabel("")
-    lab.setToolTip("Length in µm. The analysis runs in px.")
     lab.setVisible(False)
     return lab
 
 
-def info_label(text: str = "", tooltip: str | None = None, hidden=True) -> QLabel:
+def info_label(text: str = "", hidden=True) -> QLabel:
     """A word-wrapped line under a control: a status line or a note (hidden while empty
     if ``hidden``)."""
     lab = QLabel(text)
     lab.setWordWrap(True)
-    if tooltip is not None:
-        lab.setToolTip(tooltip)
     if hidden:
         lab.setVisible(False)
     return lab

@@ -59,9 +59,12 @@ def test_params_and_warnings(make_napari_viewer_proxy, no_companion):
     w.ethr.value = 0.4
     w.nrad.value = 1
     assert w.warnings["eccentricity"] and w.warnings["radius"]
-    assert "⚠" in w.ethr.tooltip and "e6a000" in w.ethr.native.styleSheet()
+    assert "e6a000" in w.ethr.native.styleSheet()
+    assert len(w.warning_info.text().splitlines()) == 2 and not w.warning_info.isHidden()
     w.ethr.value = 0.2
-    assert not w.warnings["eccentricity"] and "⚠" not in w.ethr.tooltip
+    assert not w.warnings["eccentricity"] and w.warning_info.text().startswith("Radius 1")
+    w.nrad.value = 2
+    assert w.warning_info.isHidden()
     w.apply_preset("Default")
     assert w.params().preprocessing_off and w.window_size.value == 33
 

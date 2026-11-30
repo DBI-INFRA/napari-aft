@@ -2,7 +2,7 @@
 section and tab, long names in combo boxes, and disconnecting from the viewer when closed."""
 
 import numpy as np
-from qtpy.QtWidgets import QLabel, QScrollArea
+from qtpy.QtWidgets import QLabel, QScrollArea, QWidget
 
 from napari_aft._widget import AFTWidget
 from napari_aft._widget import form as form_module
@@ -124,15 +124,16 @@ def test_layout_aligned_grid_and_scroll(make_napari_viewer_proxy, no_companion, 
     assert w.table.columnCount() == 4
     assert [w.table.horizontalHeaderItem(j).text() for j in range(4)] == [
         "Cell",
-        "OP",
-        "OP excess",
+        "Order",
+        "Order excess",
         "Windows",
     ]
 
 
-def test_combo_long_name_tooltip_and_popup(make_napari_viewer_proxy, no_companion, qtbot):
-    """Long layer names: the combo fills its field cell (dock not widened), its tooltip
-    shows the full name (plus any explanation) and the popup fits the longest item."""
+def test_combo_long_name_cut_off_and_popup(make_napari_viewer_proxy, no_companion, qtbot):
+    """Long layer names: the combo fills its field cell (dock not widened), hover shows the
+    full name only while it is cut off, and the popup fits the longest item. No control has
+    a tooltip of its own."""
     v = make_napari_viewer_proxy()
     long = "very_long_image_layer_name_from_a_microscope_export_series_001_channel_phalloidin"
     v.add_image(np.zeros((32, 32), np.float32), name="short")
@@ -145,10 +146,9 @@ def test_combo_long_name_tooltip_and_popup(make_napari_viewer_proxy, no_companio
     v.add_labels(np.zeros((32, 32), int), name=long + "_cp_masks_000")
     w.image_combo.value = v.layers[long]
     cb = w.image_combo.native
-    assert w.width() <= 360 and cb.toolTip() == long
-    assert w.labels_combo.native.toolTip().startswith(
-        long + "_cp_masks_000\n\nOptional cell labels"
-    )
+    assert w.width() <= 360 and form_module.cut_off(cb)
+    assert form_module.full_text(w.labels_combo.native) == long + "_cp_masks_000"
+    assert [x for x in w.findChildren(QWidget) if x.toolTip()] == []
     assert cb.view().minimumWidth() > cb.fontMetrics().horizontalAdvance(long) > cb.width()
     lw, pw = w.labels_combo.native.width(), w.preset.native.width()
     assert (
@@ -156,13 +156,10 @@ def test_combo_long_name_tooltip_and_popup(make_napari_viewer_proxy, no_companio
     )  # preset shares its cell with 2 icon buttons
     assert cb.width() >= 180  # 360 px dock: room for ~25 characters
     w.image_combo.value = v.layers["short"]
-    assert cb.toolTip() == "short"
-    v.layers[long].name = "renamed"
-    w.image_combo.value = v.layers["renamed"]
-    assert cb.toolTip() == "renamed"
-    assert w.preset.tooltip == "Default"
-    w.nrad.value = 3
-    assert w.preset.tooltip.startswith("Custom\n\n")
+    assert not form_module.cut_off(cb)
+    w.batch_dir.value = "/" + "/".join([long] * 2)
+    assert form_module.cut_off(w.batch_dir.native)
+    assert form_module.full_text(w.batch_mask_dir.native) == w.batch_dir.value
     cb.grab()  # elided paint path runs
 
 

@@ -107,12 +107,7 @@ def test_pair_prefix_same_folder(tmp_path):
         ("mask_c.tif", "no image of that name")
     ]
     assert p.ignored == []
-    assert p.describe() == (
-        "2 images: 2 to analyze (1 with a mask, 1 without: whole field); 1 unused masks."
-    )
-    assert pair_folder(d, rule="none").describe() == (
-        "2 images: 2 to analyze (whole field); 2 files ignored."
-    )
+    assert p.describe() == pair_folder(d, rule="none").describe() == "2 images to analyze."
 
 
 def test_pair_cellpose_newest_and_side_outputs(tmp_path):
@@ -161,6 +156,7 @@ def test_pair_auto_precedence_and_ambiguity(tmp_path):
     assert got["v.tif"][:2] == (d / "v_cp_masks_001.tif", "cellpose")
     assert got["z.tif"][2] == "several masks: mask_z.png, mask_z.tif"
     assert got["w.tif"][2] == got["w.png"][2] == "several images named w.png, w.tif"
+    assert p.describe() == "2 of 5 images to analyze."
     assert {m.name: why for m, why in p.unused_masks} == {
         "y_cp_masks.png": "another mask of y.tif is used",
         "mask_w.tif": "another mask of w.png is used",
@@ -183,7 +179,7 @@ def test_pair_separate_folder_same_name_and_none(tmp_path):
     # none: every image whole field, masks never analyzed as images
     q = pair_folder(imgs, rule="none")
     assert _names(q) == [("img2.tif", None, ""), ("img10.tif", None, "")]
-    assert q.describe().startswith("2 images: 2 to analyze (whole field)")
+    assert q.describe() == "2 images to analyze."
     assert [f.name for f, _ in q.ignored] == ["mask_img2.tif"]
     with pytest.raises(ValueError, match="separate mask folder"):
         pair_folder(imgs, imgs, "same")

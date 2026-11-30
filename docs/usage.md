@@ -35,9 +35,8 @@ Open an image or one of the two samples under *File > Open Sample > napari-aft*:
 gratings* (synthetic gratings at known angles plus noise, with quadrant labels) or
 *Actin-stained fibroblast* (a real cell with its mask). Then open *Plugins > AFT (napari-aft)*.
 The widget has the *Input* and *Preprocessing* sections on top and below them the tabs *AFT*
-(shown first), *Parameter search*, *Results* and *Batch*. Most controls explain themselves in
-their tooltip. Background jobs show a progress bar. Their status line reports only errors and
-cancellation.
+(shown first), *Parameter search*, *Results* and *Batch*. Background jobs show a progress
+bar. Their status line reports only errors and cancellation.
 
 ### Input
 
@@ -70,7 +69,8 @@ their µm value beside the field.
   [Units](#units)).
 - With a pixel size, the window size shows its µm value.
 - A spinbox turns orange for an eccentricity threshold ≥ 0.4 (which inflates the OP by
-  selection) and for radius 1 (inflated by window overlap). Its tooltip explains why.
+  selection) and for radius 1 (inflated by window overlap). A line under the parameters says
+  why.
 - *Vector color*: the vectors colored by local order, angle (cyclic colormap) or
   eccentricity. It also recolors existing vectors layers. Picking a color feature in
   napari's layer controls of a vectors layer sets *Vector color* too.
@@ -111,10 +111,9 @@ The window × neighborhood on which the order parameter is measured.
 
 ### Results
 
-The per-cell table of the last run: *Cell*, *OP*, *OP excess* (with the permutation null) and
-*Windows*. Click a row to zoom to that cell. *Export results…* writes the three files
-described under [Outputs](#outputs), named after the image as it was at the run, and lists
-them under the button.
+The per-cell table of the last run: *Cell*, *Order*, *Order excess* (with the permutation
+null) and *Windows*. Click a row to zoom to that cell. *Export results…* writes the three files
+described under [Outputs](#outputs), named after the image as it was at the run.
 
 ### Batch
 
@@ -143,7 +142,7 @@ it (same plane, same files, same values).
   and listed**. Files named like masks (`mask_*`, `*_cp_masks*`) or like Cellpose side
   outputs (`*_cp_outlines*`, `*_cp_output`, `*_outlines`, `*_flows`) are never analyzed as
   images. The table lists every image with its mask (or why it is skipped), then the masks
-  that no image uses, the files ignored and the files not read. A line under it counts them.
+  that no image uses, the files ignored and the files not read. A line under it counts the images to analyze.
 - Masks are read as labels (one region per value: per-cell results), or as one region
   (label 1) when the mask has a single non-zero value, e.g. 0/255.
 - *Channel*: files are read in bioio's dimensions (T, C, Z, Y, X, and S for RGB samples).
@@ -298,7 +297,7 @@ from napari_aft.core.pairing import pair_folder
 
 # a folder of images with mask_<name> / <name>_cp_masks masks
 pairing = pair_folder("images/", rule="auto")
-print(pairing.describe())  # what will be analyzed, skipped, unused, ignored
+print(pairing.describe())  # how many images will be analyzed
 summary = batch(pairing, "images/output", params_yaml.DEFAULT_PRESET, channel=0)
 
 # a preset in µm, converted per image from each file's pixel size (or um_per_px=...)

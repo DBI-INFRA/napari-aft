@@ -98,8 +98,6 @@ def test_live_preview_cells_and_recolor(make_napari_viewer_proxy, no_companion):
     assert vec.metadata["vector_color"] == "local order"
     w.vector_color.value = "orientation"
     assert vec.metadata["vector_color"] == "orientation"
-    # no hover text on these two
-    assert w.vector_color.native.toolTip() == "" and not w.n_null.tooltip
     v.layers.remove(vec)  # the user deletes the preview: it comes back
     w.update_preview()
     assert "aft_gratings_AFT_preview" in v.layers

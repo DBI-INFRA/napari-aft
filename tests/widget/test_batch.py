@@ -78,7 +78,7 @@ def test_batch_pairing_preview(make_napari_viewer_proxy, no_companion, tmp_path,
         ("", "mask_orphan.tif", "unused: no image of that name"),
         ("two_cp_outlines_000.tif", "", "ignored: Cellpose side output"),
     ]
-    assert w.batch_info.text().startswith("3 images: 3 to analyze")
+    assert w.batch_info.text() == "3 images to analyze."
     assert w.batch_button.enabled
     assert w.batch_out.native.placeholderText() == str(d / "output")
     w.batch_rule.value = "none"
@@ -137,8 +137,8 @@ def test_batch_run_load_and_equivalence(
     assert s.loc["lone.tif", "status"] == "ok"  # no mask: whole field
     assert s.loc["lone.tif", "mask"] == ""
     rows = _batch_rows(w)
-    assert rows[2][2].startswith("OP ") and rows[2][2].endswith(", 4 cells")
-    assert rows[1][2].startswith("OP ") and "cells" not in rows[1][2]
+    assert rows[2][2].startswith("order ") and rows[2][2].endswith(", 4 cells")
+    assert rows[1][2].startswith("order ") and "cells" not in rows[1][2]
     assert rows[0][2].startswith("error: ")
     assert w.batch_status.text() == ""  # the progress bar shows the end
     assert w.batch_progress.value() == 1

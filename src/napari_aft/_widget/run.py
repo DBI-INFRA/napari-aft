@@ -17,21 +17,16 @@ from .._viewport import focus_cell
 from ..core.export import export_run, run_stem
 from ..core.run import AFTRun, iter_run
 from .form import info_label, pair, progress_bar, show_text
-from .tables import RIGHT, TABLE_H, Stretch, fill, make_table, set_header
+from .tables import RIGHT, TABLE_H, Stretch, fill, make_table
 from .tasks import BackgroundTask
 
-# results table: column -> short header (full name in the header tooltip). The CSV has all
-# columns.
+# results table: column -> header. The CSV has all columns.
 TABLE_COLS = {
     "label": "Cell",
-    "order_parameter": "OP",
-    "order_excess": "OP excess",
+    "order_parameter": "Order",
+    "order_excess": "Order excess",
     "n_valid_windows": "Windows",
 }
-
-
-def _header(cols: dict) -> list[tuple[str, str]]:
-    return [(short, col) for col, short in cols.items()]
 
 
 def _cell_text(v) -> str:
@@ -58,19 +53,10 @@ class RunSection:
         self.status = info_label()
         self.progress = progress_bar()
         self.table = make_table(
-            _header(TABLE_COLS),
-            Stretch,
-            (TABLE_H, 2 * TABLE_H),
-            "Click a row to zoom to that cell",
-            rows=True,
+            list(TABLE_COLS.values()), Stretch, (TABLE_H, 2 * TABLE_H), rows=True
         )
         self.table.horizontalHeader().setMinimumSectionSize(36)
-        self.export_button = PushButton(
-            text="Export results…",
-            enabled=False,
-            tooltip="Writes <image>_AFT_cells.csv (all columns), _AFT_windows.csv and "
-            "_AFT_params.yaml.",
-        )
+        self.export_button = PushButton(text="Export results…", enabled=False)
         self.export_status = info_label()
         self.run_task = BackgroundTask(
             self.run_button,
@@ -169,7 +155,6 @@ class RunSection:
         """Compact view (4 columns, 3 decimals). Missing columns (e.g. no null) stay
         blank."""
         df = run.cells
-        set_header(self.table, _header(TABLE_COLS))
         columns = [
             df[col].to_numpy() if col in df.columns else [None] * len(df) for col in TABLE_COLS
         ]
@@ -210,8 +195,5 @@ class RunSection:
         except Exception as e:
             show_text(self.export_status, f"Export failed: {e}")
             return None
-        show_text(
-            self.export_status,
-            "Exported: " + ", ".join(p.name for p in paths.values()),
-        )
+        show_text(self.export_status, "Exported.")
         return paths
