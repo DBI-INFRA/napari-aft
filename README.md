@@ -64,7 +64,7 @@ pip install "napari-aft[cellpose]"
 
 To analyze your own images, open them in napari and pick them under *Input*.
 
-https://github.com/user-attachments/assets/c22fee41-2059-4330-ab72-c467c6e5ff81
+https://github.com/user-attachments/assets/d71a3a5f-00fa-416e-b422-a657371ebcac
 
 ## Documentation
 
