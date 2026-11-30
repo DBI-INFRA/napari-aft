@@ -43,7 +43,7 @@ CAPTIONS = [
     (11.5, "In a window with two fiber directions, AFT finds their average."),
     (15.0, "So each window gives one direction."),
 ]
-HOLDS = [(3.4, 0.8), (11.4, 0.8), (14.9, 1.7)]
+HOLDS = [(3.4, 0.8), (7.9, 0.6), (11.4, 0.8), (14.9, 1.7)]
 CYAN = "#4cc9f0"
 SEMI = 0.8 * K  # semi-major axis of the drawn ellipse, in map pixels
 

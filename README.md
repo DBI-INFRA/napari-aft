@@ -31,7 +31,7 @@ napari-aft allows you to:
 
 ## How AFT works
 
-https://github.com/user-attachments/assets/30fa44fe-e613-4e01-b8e8-d4892c60bb7b
+https://github.com/user-attachments/assets/18694994-a0a4-4eba-b24c-3f96c2be4a00
 
 ## Installation
 
@@ -64,7 +64,7 @@ pip install "napari-aft[cellpose] @ git+https://github.com/DBI-INFRA/napari-aft"
 
 To analyze your own images, open them in napari and pick them under *Input*.
 
-https://github.com/user-attachments/assets/fb5f6924-80dd-4a2f-98e4-b89095c65d38
+https://github.com/user-attachments/assets/c22fee41-2059-4330-ab72-c467c6e5ff81
 
 ## Documentation
 

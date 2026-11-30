@@ -47,7 +47,7 @@ CAPTIONS = [
     (6.5, "1 means all fibers run parallel. 0 means they share no direction."),
     (BOX_IN, "AFT looks at one small window of the image at a time."),
 ]
-HOLDS = [(2.9, 1.2), (6.4, 2.2), (9.2, 1.5)]
+HOLDS = [(2.9, 1.2), (6.4, 3.1), (9.2, 1.5)]
 
 
 def pair(i, side=640):
