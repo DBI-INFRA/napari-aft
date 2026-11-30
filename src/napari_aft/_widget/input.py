@@ -1,7 +1,7 @@
-"""Input section: the image layer (and its channel) and the labels layer. The analysed 2D
+"""Input section: the image layer (and its channel) and the labels layer. The analyzed 2D
 planes and the pixel size are read here.
 
-One 2D plane is analysed: the chosen channel along the channel axis (or the RGB sample), and
+One 2D plane is analyzed: the chosen channel along the channel axis (or the RGB sample), and
 the viewer's current slice along any other leading axis. The labels combo prefers the newest
 ``*_cp_masks_NNN`` of napari-cellposesam and hides its ``*_cp_outlines_*``. When that
 companion plugin is installed (npe2 discovery, never imported), a button opens it. The pixel
@@ -67,7 +67,7 @@ def sort_labels_layers(layers) -> list:
 
 
 class InputSection:
-    """The *Input* group box. It provides the analysed planes and the pixel size."""
+    """The *Input* group box. It provides the analyzed planes and the pixel size."""
 
     def __init__(self, shared):
         self.shared = shared
@@ -122,7 +122,7 @@ class InputSection:
         self._pixel_events.follow(None)
 
     def update_icon(self):
-        """The Cellpose icon in the button text colour (re-run on style changes)."""
+        """The Cellpose icon in the button text color (re-run on style changes)."""
         if self.cellpose_button is not None:
             self.cellpose_button.setIcon(
                 svg_icon(
@@ -187,7 +187,7 @@ class InputSection:
     def select_labels(self, layer):
         self.labels_combo.value = layer
 
-    # -- the analysed plane -------------------------------------------------------------------
+    # -- the analyzed plane -------------------------------------------------------------------
     @property
     def image_layer(self):
         return self.image_combo.value
@@ -255,7 +255,7 @@ class InputSection:
         return [int(np.clip(np.round(x), 0, n - 1)) for x, n in zip(pos, shape, strict=True)]
 
     def _slice_index(self, layer) -> tuple:
-        """Index tuple selecting the analysed 2D plane: channel axis -> channel, other leading
+        """Index tuple selecting the analyzed 2D plane: channel axis -> channel, other leading
         axes -> the viewer's current slice."""
         idx = self._lead_index(layer)
         ax = self._channel_axis_value()
@@ -299,7 +299,7 @@ class InputSection:
         image, ch = self.image_plane(lazy=lazy)
         if image.ndim != 2:
             raise ValueError(
-                f"analysed plane has shape {image.shape}. Choose the channel axis or RGB channel."
+                f"analyzed plane has shape {image.shape}. Choose the channel axis or RGB channel."
             )
         labels = self.labels_plane(copy=copy)
         if labels is not None and labels.shape != image.shape:

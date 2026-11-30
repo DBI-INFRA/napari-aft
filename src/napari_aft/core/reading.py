@@ -5,7 +5,7 @@ plugins. The required plugins read TIFF / OME-TIFF and PNG / JPG, and further pl
 formats. ``image_extensions`` asks bioio's plugin registry on every call, so a plugin
 installed later is picked up.
 
-Every image is analysed as one 2D plane in bioio's dimensions (T, C, Z, Y, X, plus S for RGB
+Every image is analyzed as one 2D plane in bioio's dimensions (T, C, Z, Y, X, plus S for RGB
 samples), selected by ``plane_selection`` / ``image_plane``. The channel is taken along C, or
 along S for RGB(A). These are errors: a T or Z axis longer than 1 (stack or time series),
 several scenes, any other axis longer than 1, or both C and S. ``coorientation_plane`` reads
@@ -67,10 +67,10 @@ def plane_selection(image, channel: int = 0) -> tuple[dict, int | None, str]:
     """(index of every dimension except Y and X, 1-based channel or None, channel axis
     ``C`` / ``S`` / "") selecting one 2D plane of a bioio image: the 0-based ``channel``
     along C, or along S (RGB samples), ignored for a single channel. ValueError for several
-    scenes, T or Z > 1 (stacks and time series are not analysed), any other axis > 1, both C
+    scenes, T or Z > 1 (stacks and time series are not analyzed), any other axis > 1, both C
     and S > 1, or a channel out of range."""
     if len(getattr(image, "scenes", ())) > 1:
-        raise ValueError(f"{len(image.scenes)} scenes: only single-scene files are analysed")
+        raise ValueError(f"{len(image.scenes)} scenes: only single-scene files are analyzed")
     sizes = _sizes(image)
     for d, n in sizes.items():
         if d in "YXCS" or n == 1:
@@ -78,7 +78,7 @@ def plane_selection(image, channel: int = 0) -> tuple[dict, int | None, str]:
         if d in "TZ":
             raise ValueError(
                 f"stack/time series not supported ({d}={n}; dims "
-                f"{_dims_text(sizes)}): only one 2D plane per file is analysed"
+                f"{_dims_text(sizes)}): only one 2D plane per file is analyzed"
             )
         raise ValueError(f"axis {d}={n} not supported ({_dims_text(sizes)})")
     multi = [d for d in "CS" if sizes.get(d, 1) > 1]
@@ -106,9 +106,9 @@ def image_plane(image, channel: int = 0) -> tuple[np.ndarray, int | None]:
 
 def coorientation_plane(image, channel_b: int, channel: int | None) -> tuple[np.ndarray, int]:
     """(2D plane, 1-based channel) of the co-orientation channel ``channel_b`` (0-based) of a
-    bioio image whose analysed channel is ``channel`` (1-based, None for a single-channel
+    bioio image whose analyzed channel is ``channel`` (1-based, None for a single-channel
     file). ValueError if the file has a single channel, ``channel_b`` is out of range or is
-    the analysed channel."""
+    the analyzed channel."""
     try:
         sel, ch_b, ax = plane_selection(image, channel_b)
     except ValueError as e:
@@ -116,7 +116,7 @@ def coorientation_plane(image, channel_b: int, channel: int | None) -> tuple[np.
     if not ax:
         raise ValueError(f"co-orientation channel {int(channel_b)}: the file has a single channel")
     if ch_b == channel:
-        raise ValueError(f"co-orientation channel {int(channel_b)} is the analysed channel")
+        raise ValueError(f"co-orientation channel {int(channel_b)} is the analyzed channel")
     with px.quiet_bioio():
         return np.asarray(image.get_image_data("YX", **sel)), ch_b
 

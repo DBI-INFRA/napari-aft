@@ -2,7 +2,7 @@
 
 from .aft import (
     DEFAULT_PARAMS,
-    AFTCancelled,
+    AFTCanceled,
     AFTParams,
     AFTResult,
     aft_local_order,
@@ -27,7 +27,7 @@ from .coorient import agreement, angle_difference, coorientation_table
 
 __all__ = [
     "DEFAULT_PARAMS",
-    "AFTCancelled",
+    "AFTCanceled",
     "AFTParams",
     "AFTResult",
     "aft_local_order",

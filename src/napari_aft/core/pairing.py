@@ -7,18 +7,18 @@
   napari-cellposesam). With several NNN the highest is used.
 * ``same``: ``name.*`` in a separate mask folder.
 * ``auto``: the first of prefix, cellpose, same that finds a mask.
-* ``none``: no masks. Every image is analysed as a whole field.
+* ``none``: no masks. Every image is analyzed as a whole field.
 
 Masks are looked up in the mask folder (default: the image folder) and may have another
 extension than their image. Names are compared without the reader extension, so ``a.ome.tif``
 is ``a``. An image also matches by its name without the last suffix (``a.ome``), as
 Cellpose names the mask of ``a.ome.tif`` ``a.ome_cp_masks.png``.
 
-With a mask rule, an image without a mask is analysed as a whole field (``mask`` None). An
+With a mask rule, an image without a mask is analyzed as a whole field (``mask`` None). An
 image whose name is ambiguous (several images of that name, or several masks for it) is
 skipped and listed. Files named like masks (``mask_*``, ``*_cp_masks*``) or like Cellpose
 side outputs (``*_cp_outlines*``, ``*_cp_output``, ``*_outlines``, ``*_flows``) are never
-analysed as images. Masks that no image uses are listed as unused.
+analyzed as images. Masks that no image uses are listed as unused.
 
 The images of a folder are its files (and directories, e.g. ``.ome.zarr``) whose extension an
 installed bioio plugin reads (``core.reading.image_extensions``). Other files are listed as
@@ -106,7 +106,7 @@ def mask_kind(stem: str) -> str | None:
 @dataclass
 class BatchItem:
     """One image of a batch: its mask (None = whole field), the rule that found it, and why
-    it is skipped ("" = analysed)."""
+    it is skipped ("" = analyzed)."""
 
     image: Path
     mask: Path | None = None
@@ -134,7 +134,7 @@ class Pairing:
         return [it for it in self.items if not it.skip]
 
     def describe(self) -> str:
-        """One line: what will be analysed and what is not."""
+        """One line: what will be analyzed and what is not."""
         run = self.to_run
         paired = sum(it.mask is not None for it in run)
         if self.rule == RULE_NONE:
@@ -143,7 +143,7 @@ class Pairing:
             how = f"{paired} with a mask"
         else:
             how = f"{paired} with a mask, {len(run) - paired} without: whole field"
-        parts = [f"{len(self.items)} images: {len(run)} to analyse ({how})"]
+        parts = [f"{len(self.items)} images: {len(run)} to analyze ({how})"]
         if skipped := len(self.items) - len(run):
             parts.append(f"{skipped} skipped")
         if self.unused_masks:
@@ -237,7 +237,7 @@ def pair_folder(
                 item.mask, item.rule = cands[0], r
                 used.add(cands[0])
             break
-        # no mask found: item.mask stays None and the image is analysed as a whole field
+        # no mask found: item.mask stays None and the image is analyzed as a whole field
     for m in masks:
         if m in used:
             continue

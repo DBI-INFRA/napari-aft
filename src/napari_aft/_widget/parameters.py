@@ -129,7 +129,7 @@ class ParametersSection:
             min=-1e12,
             max=1e12,
             step=1.0,
-            tooltip="A window is analysed only if its mean intensity is above this.",
+            tooltip="A window is analyzed only if its mean intensity is above this.",
         )
         self.ethr = FloatSpinBox(
             value=0.0,
@@ -157,7 +157,7 @@ class ParametersSection:
                     self.readouts["window"],
                 ),
                 ("Step (× window)", self.overlap, None),
-                ("Neighbourhood radius", self.nrad, None),
+                ("Neighborhood radius", self.nrad, None),
                 ("Intensity threshold", self.ithr, None),
                 ("Eccentricity threshold", self.ethr, None),
                 ("Null permutations", self.n_null, None),
@@ -329,7 +329,7 @@ class ParametersSection:
         targets = [
             *self._lengths(p.window_size, p.blur_sigma, round(p.erosion_px)),
             ("overlap", self.overlap, p.overlap),
-            ("neighbourhood radius", self.nrad, p.neighbourhood_radius),
+            ("neighborhood radius", self.nrad, p.neighborhood_radius),
             ("intensity threshold", self.ithr, p.intensity_thresh),
             ("eccentricity threshold", self.ethr, p.eccentricity_thresh),
             ("null permutations", self.n_null, ps.n_null),
@@ -431,7 +431,7 @@ class ParametersSection:
         self.update_info()
 
     def _flag(self, key: str, widget, active: bool, msg: str):
-        """Warning indicator: coloured spinbox + the explanation in its tooltip."""
+        """Warning indicator: colored spinbox + the explanation in its tooltip."""
         self.warnings[key] = active
         widget.native.setStyleSheet(WARN_STYLE if active else "")
         base = self._tips.get(id(widget)) or ""
@@ -451,9 +451,9 @@ class ParametersSection:
         self._flag(
             "radius",
             self.nrad,
-            p.neighbourhood_radius == 1 and p.overlap < 1,
-            "Radius 1: the order parameter is inflated by window overlap (neighbours share "
-            "pixels with the centre window).",
+            p.neighborhood_radius == 1 and p.overlap < 1,
+            "Radius 1: the order parameter is inflated by window overlap (neighbors share "
+            "pixels with the center window).",
         )
         self._flag(
             "step",

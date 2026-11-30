@@ -1,7 +1,7 @@
 [project]
 name = "napari-aft"
 dynamic = ["version"]
-description = "AFT (Alignment by Fourier Transform) in napari: local fibre orientation and the order parameter per cell or per image, length-scale search and folder batch"
+description = "AFT (Alignment by Fourier Transform) in napari: local fiber orientation and the order parameter per cell or per image, length-scale search and folder batch"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -11,7 +11,7 @@ keywords = [
     "alignment",
     "orientation",
     "order parameter",
-    "fibres",
+    "fibers",
     "Fourier transform",
     "microscopy",
 ]
@@ -150,7 +150,7 @@ ignore = [
     "E741", # l1/l2 eigenvalue names
     "B008", # AFTParams() defaults in signatures
     "RUF001", "RUF002", "RUF003", # µ, σ, θ, × in strings/docstrings/comments
-    "SIM108", # if/else blocks read better than ternaries for the maths
+    "SIM108", # if/else blocks read better than ternaries for the math
 ]
 
 [tool.ruff.lint.per-file-ignores]

@@ -25,17 +25,17 @@ TITLE_SIZE, CAPTION_SIZE = 24, 32
 
 WINDOW = 97  # px, larger than the plugin default so the Fourier map is easy to read
 H, K = WINDOW // 2, WINDOW // 4  # window half width, radius of the map disk AFT reads
-START = (560, 450)  # window centre (row, col): fibres in one direction
+START = (560, 450)  # window center (row, col): fibers in one direction
 BLOB = (564, 888)  # diffuse actin, no clear direction
-CROSS = (528, 768)  # two crossing fibre families
+CROSS = (528, 768)  # two crossing fiber families
 CELL_VIEW = {"xlim": (100, 1020), "ylim": (1000, 80)}  # a square around the cell
 
 (_image, _kw, _), (_mask, _, _) = make_cell_sample()
 IM = _image.astype(np.float64)
 MASK = _mask > 0
 VMAX = _kw["contrast_limits"][1]
-YX = np.mgrid[-H : H + 1, -H : H + 1]  # row and column offsets from the window centre
-WIDE = [0.5 - 0.36 * 9 / 16, 0.21, 0.72 * 9 / 16, 0.72]  # one large square, centred
+YX = np.mgrid[-H : H + 1, -H : H + 1]  # row and column offsets from the window center
+WIDE = [0.5 - 0.36 * 9 / 16, 0.21, 0.72 * 9 / 16, 0.72]  # one large square, centered
 
 
 def slot(i, n=3):
@@ -48,7 +48,7 @@ def slot(i, n=3):
 
 def panel(fig, rect, title=""):
     """Axes without ticks at ``rect``, with a title above it. Change the title later with
-    ``ax.title.set_text``, which keeps its size and colour."""
+    ``ax.title.set_text``, which keeps its size and color."""
     ax = fig.add_axes(rect)
     ax.set_axis_off()
     ax.set_title(title, fontsize=TITLE_SIZE, color="white", pad=12)
@@ -87,11 +87,11 @@ def ease(t, span):
     return a * a * (3 - 2 * a)
 
 
-def crop(centre, angle=0.0):
-    """The window at ``centre`` (row, col), with its box turned by ``angle`` (radians,
-    counter-clockwise on screen) about the centre. The fibres in the returned window turn the
+def crop(center, angle=0.0):
+    """The window at ``center`` (row, col), with its box turned by ``angle`` (radians,
+    counter-clockwise on screen) about the center. The fibers in the returned window turn the
     other way, so its AFT angle drops by ``angle``."""
-    r, c = centre
+    r, c = center
     if not angle:
         return IM[r - H : r + H + 1, c - H : c + H + 1]
     dy, dx = YX
@@ -99,9 +99,9 @@ def crop(centre, angle=0.0):
     return map_coordinates(IM, [r + dy * cos - dx * sin, c + dy * sin + dx * cos], order=1)
 
 
-def box_corners(centre, angle=0.0):
-    """(x, y) corners of the window box of ``crop(centre, angle)`` on the image."""
-    r, c = centre
+def box_corners(center, angle=0.0):
+    """(x, y) corners of the window box of ``crop(center, angle)`` on the image."""
+    r, c = center
     cos, sin = np.cos(angle), np.sin(angle)
     return [
         (c + dy * sin + dx * cos, r + dy * cos - dx * sin)
@@ -140,43 +140,43 @@ def periodic(u):
 
 
 def fourier(win):
-    """Centred spectrum of the window's periodic component."""
+    """Centered spectrum of the window's periodic component."""
     return np.fft.fftshift(np.fft.fft2(periodic(win)))
 
 
 def spectrum(win):
-    """Log magnitude of the centred spectrum, cropped to the square around the disk AFT reads
-    (radius ws/4). The centre is at index (K, K)."""
+    """Log magnitude of the centered spectrum, cropped to the square around the disk AFT reads
+    (radius ws/4). The center is at index (K, K)."""
     return np.log1p(np.abs(fourier(win))[H - K : H + K + 1, H - K : H + K + 1])
 
 
 def stripes(dy, dx, phase=0.0):
-    """Stripe pattern of the spectrum point at offset (dy, dx) from the centre, which fits dy
+    """Stripe pattern of the spectrum point at offset (dy, dx) from the center, which fits dy
     periods down the window and dx periods across it."""
     return np.cos(2 * np.pi * (dy * YX[0] + dx * YX[1]) / WINDOW - phase)
 
 
 def keep_only(fs, mask):
-    """Inverse transform of the centred spectrum ``fs`` with everything outside ``mask`` zeroed."""
+    """Inverse transform of the centered spectrum ``fs`` with everything outside ``mask`` zeroed."""
     return np.fft.ifft2(np.fft.ifftshift(fs * mask)).real
 
 
-MAP_LIM = tuple(np.percentile(spectrum(crop(START)), [30, 99.8]))  # colour limits of the map
+MAP_LIM = tuple(np.percentile(spectrum(crop(START)), [30, 99.8]))  # color limits of the map
 
 
 def add_map(ax):
     """Empty Fourier map on ``ax`` with the outline of the disk AFT reads. Returns the image,
-    which takes ``spectrum(win)`` and shares its colour limits between windows."""
+    which takes ``spectrum(win)`` and shares its color limits between windows."""
     ax.add_patch(Circle((K, K), K + 0.5, fill=False, ec="0.4", lw=1.5))
     empty = np.full((2 * K + 1, 2 * K + 1), np.nan)
     return ax.imshow(empty, cmap="magma", vmin=MAP_LIM[0], vmax=MAP_LIM[1])
 
 
-def add_cell(ax, centre=START):
-    """The cell on ``ax`` with the window box at ``centre``. Returns the box, a polygon that
-    moves with ``box.set_xy(box_corners(centre, angle))``."""
+def add_cell(ax, center=START):
+    """The cell on ``ax`` with the window box at ``center``. Returns the box, a polygon that
+    moves with ``box.set_xy(box_corners(center, angle))``."""
     ax.imshow(IM, cmap="gray", vmin=0, vmax=VMAX)
     ax.set(**CELL_VIEW)
-    box = Polygon(box_corners(centre), closed=True, fill=False, ec=YELLOW, lw=2.5)
+    box = Polygon(box_corners(center), closed=True, fill=False, ec=YELLOW, lw=2.5)
     ax.add_patch(box)
     return box

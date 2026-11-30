@@ -1,5 +1,5 @@
 """Fourier scene: the window as a sum of stripe patterns, the Fourier map as the list of how
-well each pattern matches the window, and how fibres in one direction give a streak at right
+well each pattern matches the window, and how fibers in one direction give a streak at right
 angles."""
 
 import numpy as np
@@ -43,9 +43,9 @@ ADD = (3.0, 5.4, 6.8, 8.2)  # the full sum, then the first patterns join a new s
 FAST = (10.6, 12.8)  # the sum grows from len(ADD) to KEEP patterns
 MAP_IN = 14.0
 REPLAY = (15.5, 16.5, 18.0)  # the first patterns light their points
-ZOOM = ((14.8, 15.3), (18.8, 19.5))  # in to the map centre for the first points, then out
-ROAM = (20.5, 22.5, 25.0)  # a point goes half way round the centre, then outwards
-SCORE = ((26.5, 29.0), (32.5, 35.0))  # stripes along, then across the fibres
+ZOOM = ((14.8, 15.3), (18.8, 19.5))  # in to the map center for the first points, then out
+ROAM = (20.5, 22.5, 25.0)  # a point goes half way round the center, then outwards
+SCORE = ((26.5, 29.0), (32.5, 35.0))  # stripes along, then across the fibers
 FILL = (36.5, 39.5)
 STREAK = (41.5, 42.5, 43.5)  # three streak points show their stripes in turn
 LINES_IN = 45.5
@@ -86,12 +86,12 @@ HOLDS = [
     (47.4, 2.1),
     (56.9, 1.7),
 ]
-RING = 7  # distance from the centre of the scored points (14 px stripe spacing)
+RING = 7  # distance from the center of the scored points (14 px stripe spacing)
 
 
 def pick(amp, theta, r, on):
     """(row, col) offset of a spectrum point on ring ``r``: the brightest within 20° of the
-    streak, or the one whose stripes cut most squarely across the fibres."""
+    streak, or the one whose stripes cut most squarely across the fibers."""
     dy, dx = YX
     away = lambda a: np.abs(np.angle(np.exp(2j * (np.arctan2(-dy, dx) - a)))) / 2  # noqa: E731
     ring = np.round(np.hypot(dy, dx)) == r
@@ -131,7 +131,7 @@ def build(fig):
         """Phase at which ``stripes(p, q, phase)`` matches the window best."""
         return -np.angle(fs[H + p, H + q]) - 2 * np.pi * (p + q) * H / WINDOW
 
-    # one pattern is a mirror pair of points, so count each pair once and leave out the centre
+    # one pattern is a mirror pair of points, so count each pair once and leave out the center
     half = (dy > 0) | ((dy == 0) & (dx > 0))
     order = np.argsort(-np.where(half, amp, -1), axis=None)[:KEEP]
     pairs = [(int(dy.flat[i]), int(dx.flat[i])) for i in order]
@@ -146,7 +146,7 @@ def build(fig):
 
     on, off = (pick(amp, theta, RING, x) for x in (True, False))
     w0 = periodic(win) - win.mean()  # the image the map is the transform of
-    full = amp[H + on[0], H + on[1]]  # the best match of the pattern along the fibres
+    full = amp[H + on[0], H + on[1]]  # the best match of the pattern along the fibers
     streak = [pick(amp, theta, r, True) for r in (4, RING, 11)]
     map_r = np.hypot(*np.mgrid[-K : K + 1, -K : K + 1])
     # (time, point) at which each point lights up before the map fills in
@@ -156,7 +156,7 @@ def build(fig):
     ax0 = panel(fig, slot(0), "Window")
     win_im = ax0.imshow(win, cmap="gray", vmin=0, vmax=VMAX)
     ax0.add_patch(Rectangle((-0.5, -0.5), WINDOW, WINDOW, fill=False, ec=YELLOW, lw=2.5))
-    (fibre0,) = ax0.plot([], [], color=BLUE, lw=3)
+    (fiber0,) = ax0.plot([], [], color=BLUE, lw=3)
 
     ax1 = panel(fig, slot(1))
     work = ax1.imshow(stripes(0, 0), cmap="gray", vmin=-1, vmax=1)
@@ -172,9 +172,9 @@ def build(fig):
     twin_im = ax_map.imshow(
         np.full_like(spec, np.nan), cmap="magma", clim=map_im.get_clim(), alpha=0.4
     )
-    (centre,) = ax_map.plot([K], [K], "+", color="0.7", ms=16, mew=2.5)
+    (center,) = ax_map.plot([K], [K], "+", color="0.7", ms=16, mew=2.5)
     (arm2,) = ax_map.plot([], [], color=YELLOW, lw=3)
-    (fibre2,) = ax_map.plot([], [], color=BLUE, lw=3, ls="--")
+    (fiber2,) = ax_map.plot([], [], color=BLUE, lw=3, ls="--")
     (streak2,) = ax_map.plot([], [], color=YELLOW, lw=3)
     (corner,) = ax_map.plot([], [], color="white", lw=2.5)
     marks = ax_map.plot([], [], "o", mfc="none", mec=YELLOW, mew=3, ms=18)[0]
@@ -206,7 +206,7 @@ def build(fig):
         ax1.title.set_text(title)
 
     def zoom(z):
-        """Show the map out to ``z`` points from the centre, with markers a little larger
+        """Show the map out to ``z`` points from the center, with markers a little larger
         than one point."""
         ax_map.set(xlim=(K - z, K + z), ylim=(K + z, K - z))
         size = max(18, 1.2 * slot(2)[2] * PX[0] * 0.72 / (2 * z))
@@ -228,8 +228,8 @@ def build(fig):
         ax1.title.set_text("Stripes on the window")
 
     def show_lines(th):
-        fibre0.set_data(*line(th, 0.42 * WINDOW, H))
-        fibre2.set_data(*line(th, 0.95 * K, K))
+        fiber0.set_data(*line(th, 0.42 * WINDOW, H))
+        fiber2.set_data(*line(th, 0.95 * K, K))
         streak2.set_data(*line(th + np.pi / 2, 0.95 * K, K))
         u = 3.5 * np.array([np.cos(th), -np.sin(th)])
         v = 3.5 * np.array([np.cos(th + np.pi / 2), -np.sin(th + np.pi / 2)])
@@ -238,20 +238,20 @@ def build(fig):
 
     def draw(t):
         show_caption(t)
-        for a in (arm1, arm2, fibre0, fibre2, streak2, corner, marks, twin_mark):
+        for a in (arm1, arm2, fiber0, fiber2, streak2, corner, marks, twin_mark):
             a.set_data([], [])
         band_im.set_visible(False)
         ax1.set_visible(t < CELL_IN)
         ax_cell.set_visible(t >= CELL_IN)
         ax_add.set_visible(ADD[1] <= t < FAST[0])
         ax_map.set_visible(t >= MAP_IN)
-        centre.set_visible(t < SCORE[0][0])
+        center.set_visible(t < SCORE[0][0])
         zoom(K + 0.5 - (K + 0.5 - 8) * (ease(t, ZOOM[0]) - ease(t, ZOOM[1])))
         for m in meter:
             m.set_visible(SCORE[0][0] - 1 <= t < FILL[0])
         win_now = win
 
-        # map: the lit points, then the fill from the centre, then the full map
+        # map: the lit points, then the fill from the center, then the full map
         if MAP_IN <= t < FILL[1]:
             lit = np.zeros(spec.shape, bool)
             twin = np.zeros(spec.shape, bool)
@@ -276,7 +276,7 @@ def build(fig):
                 n, blend = round(len(ADD) * (KEEP / len(ADD)) ** ease(t, FAST)), 1.0
             img = sums[n - 1] + blend * (sums[n] - sums[n - 1])
             work.set_data(img)
-            # the first patterns are faint next to the mean, so the grey range opens with the sum
+            # the first patterns are faint next to the mean, so the gray range opens with the sum
             mean = sums[0][0, 0]
             spread = max(1.2 * np.abs(img - mean).max(), 8)
             work.set_clim(max(mean - spread, 0), min(mean + spread, VMAX))
@@ -332,9 +332,9 @@ def build(fig):
                 show_lines(theta)
         else:  # turn the box on the cell, then a window without a clear direction
             ang = np.pi / 2 * ease(t, TURN_BOX) if t < BLOB_IN else 0.0
-            centre_now = BLOB if BLOB_IN <= t < BACK else START
-            win_now = crop(centre_now, ang)
-            box.set_xy(box_corners(centre_now, ang))
+            center_now = BLOB if BLOB_IN <= t < BACK else START
+            win_now = crop(center_now, ang)
+            box.set_xy(box_corners(center_now, ang))
             map_im.set_data(spectrum(win_now))
             if t < BLOB_IN:
                 show_lines(direction(win_now)[0])

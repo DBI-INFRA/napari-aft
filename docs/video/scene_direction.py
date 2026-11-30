@@ -1,5 +1,5 @@
 """From the Fourier map to one direction: AFT fits an ellipse to the map, and its long axis,
-turned by 90°, is the fibre direction. Then a diffuse window and a window with crossing fibres."""
+turned by 90°, is the fiber direction. Then a diffuse window and a window with crossing fibers."""
 
 import numpy as np
 from common import (
@@ -60,17 +60,17 @@ def build(fig):
     ax_map.add_patch(ellipse)
     (ghost,) = ax_map.plot([], [], color=YELLOW, lw=5, ls=(0, (2, 1.5)))
     (axis,) = ax_map.plot([], [], color=YELLOW, lw=5, solid_capstyle="round")
-    (fibre,) = ax_win.plot([], [], color=YELLOW, lw=5, solid_capstyle="round")
+    (fiber,) = ax_win.plot([], [], color=YELLOW, lw=5, solid_capstyle="round")
     show_caption = captions(fig, CAPTIONS)
 
     windows = {}
-    for centre in (START, BLOB, CROSS):
-        win = crop(centre)
+    for center in (START, BLOB, CROSS):
+        win = crop(center)
         theta, ecc = direction(win)
-        windows[centre] = (win, spectrum(win), theta, np.sqrt(1 - ecc**2))
+        windows[center] = (win, spectrum(win), theta, np.sqrt(1 - ecc**2))
 
     def fade(artist, alpha):
-        # the dark outline keeps the yellow lines visible on the bright streak and fibres. Its
+        # the dark outline keeps the yellow lines visible on the bright streak and fibers. Its
         # stroke ignores the line's alpha, so it gets its own.
         artist.set_alpha(alpha)
         artist.set_path_effects([withStroke(linewidth=9, foreground="k", alpha=alpha)])
@@ -79,11 +79,11 @@ def build(fig):
     fade(ghost, 0.6)
 
     def draw(t):
-        jump, centre = next(j for j in reversed(JUMPS) if j[0] <= t)
-        win, spec, theta, ratio = windows[centre]
+        jump, center = next(j for j in reversed(JUMPS) if j[0] <= t)
+        win, spec, theta, ratio = windows[center]
         win_im.set_data(win)
         map_im.set_data(spec)
-        box.set_xy(box_corners(centre))
+        box.set_xy(box_corners(center))
 
         grow = ease(t, (FIT, FIT + GROW)) if jump == 0 else ease(t, (jump, jump + GROW))
         ellipse.set(width=2 * SEMI * grow, height=2 * SEMI * ratio * grow)
@@ -100,12 +100,12 @@ def build(fig):
 
         if jump == 0:
             shown = ease(t, HANDOVER)
-        elif centre == BLOB:
+        elif center == BLOB:
             shown = 0.0
         else:
             shown = ease(t, (jump + LINE_DELAY, jump + LINE_DELAY + 0.4))
-        fibre.set_data(*line(theta, 0.4 * (2 * H + 1), H))
-        fade(fibre, shown)
+        fiber.set_data(*line(theta, 0.4 * (2 * H + 1), H))
+        fade(fiber, shown)
         show_caption(t)
 
     return with_holds(HOLDS, DURATION, draw)

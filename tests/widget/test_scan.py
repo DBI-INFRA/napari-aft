@@ -1,4 +1,4 @@
-"""Parameter search tab: the scan of window sizes × neighbourhood radii."""
+"""Parameter search tab: the scan of window sizes × neighborhood radii."""
 
 import numpy as np
 
@@ -39,19 +39,19 @@ def test_scan_per_cell_plot_and_cache(make_napari_viewer_proxy, no_companion, qt
     med = scan_summary(df)
     np.testing.assert_allclose(
         top.lines[0].get_ydata(),
-        med[med.neighbourhood_radius == 1].order_parameter,
+        med[med.neighborhood_radius == 1].order_parameter,
     )
     assert top.lines[1].get_linestyle() == "--"
     w.scan_show.value = 2  # one cell
     one = scan_summary(df, 2)
     np.testing.assert_allclose(
         fig.axes[0].lines[0].get_ydata(),
-        one[one.neighbourhood_radius == 1].order_parameter,
+        one[one.neighborhood_radius == 1].order_parameter,
     )
     ref = per_cell_aft(w.image_plane()[0], w.labels_plane(), AFTParams(33, 0.5, 2)).set_index(
         "label"
     )["order_parameter"]
-    got = df[(df.window_size == 33) & (df.neighbourhood_radius == 2)]
+    got = df[(df.window_size == 33) & (df.neighborhood_radius == 2)]
     np.testing.assert_array_equal(got.set_index("label").order_parameter, ref)
     # new radii reuse the cached θ grids; another overlap clears them
     cache = w._theta_cache
@@ -101,5 +101,5 @@ def test_scan_whole_field_errors_and_cancel(make_napari_viewer_proxy, no_compani
     worker = w.scan()
     with qtbot.waitSignal(worker.finished, timeout=60000):
         w.cancel_scan()
-    assert w.scan_task.worker is None and "cancelled" in w.scan_status.text()
+    assert w.scan_task.worker is None and "canceled" in w.scan_status.text()
     assert w.scan_button.enabled

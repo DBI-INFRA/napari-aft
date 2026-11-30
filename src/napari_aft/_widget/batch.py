@@ -2,7 +2,7 @@
 (``core.batch``).
 
 The folders are paired by name whenever they change (``core.pairing``). The table lists every
-image with its mask or the reason it is skipped. An image without a mask is analysed as a whole
+image with its mask or the reason it is skipped. An image without a mask is analyzed as a whole
 field. After the images come the unused masks, the ignored files and the files no installed
 bioio reader reads. After a batch, the table shows each image's result. Masks are read as
 labels, or as one region if they have a single non-zero value. Pixel sizes come from each
@@ -87,7 +87,7 @@ class BatchSection:
         self.batch_dir = LineEdit(
             tooltip="Every file in the folder (not its subfolders) that an installed bioio "
             "reader reads: TIFF, OME-TIFF, PNG, JPG, and more formats with more bioio "
-            "plugins. Files named like masks or Cellpose side outputs are never analysed as "
+            "plugins. Files named like masks or Cellpose side outputs are never analyzed as "
             "images."
         )
         self.batch_dir_button = tool_button(
@@ -110,7 +110,7 @@ class BatchSection:
             max=1000,
             tooltip="0-based index along the file's C axis, or its RGB sample (0 R, 1 G, "
             "2 B). Single-channel files ignore it. Files with a T or Z axis (stacks, time "
-            "series) are reported, not analysed.",
+            "series) are reported, not analyzed.",
         )
         self.batch_out = LineEdit(
             tooltip="Empty: <image folder>/output. It must not be the image or mask folder. "
@@ -158,7 +158,7 @@ class BatchSection:
             self.batch_cancel_button,
             self.batch_progress,
             self._set_batch_status,
-            f"Batch cancelled. {SUMMARY_NAME} lists the images done so far.",
+            f"Batch canceled. {SUMMARY_NAME} lists the images done so far.",
             has_result=lambda: self.last_batch is not None,
             on_finished=self._on_batch_finished,
         )
@@ -307,7 +307,7 @@ class BatchSection:
             if pairing is None:
                 raise ValueError(self.batch_info.text().removeprefix("Error: "))
             if not pairing.to_run:
-                raise ValueError("no image to analyse")
+                raise ValueError("no image to analyze")
             out = check_output(self.batch_output(), pairing)
             ps = self.shared.parameters.paramset()
             if ps.params.step < 1:

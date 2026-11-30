@@ -38,7 +38,7 @@ V1 = {
     "aft": {
         "window_size": {"px": 49, "um": 6.05297},
         "overlap": 0.5,
-        "neighbourhood_radius": 2,
+        "neighborhood_radius": 2,
         "intensity_threshold": 0.0,
         "eccentricity_threshold": 0.0,
         "null_permutations": 20,

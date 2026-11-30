@@ -1,9 +1,9 @@
-"""Length scale (window × neighbourhood radius) of one image: the single-sample scan of the
-AFT order parameter over a grid of window sizes and neighbourhood radii. Pure numpy/scipy, no
+"""Length scale (window × neighborhood radius) of one image: the single-sample scan of the
+AFT order parameter over a grid of window sizes and neighborhood radii. Pure numpy/scipy, no
 napari.
 
 The θ grid of an AFT run depends on the window size and the pre-blur σ, but not on the
-neighbourhood radius. The overlap, the thresholds and the mask are fixed for one scan.
+neighborhood radius. The overlap, the thresholds and the mask are fixed for one scan.
 ``ThetaCache`` runs AFT once per (window, σ) and keeps the ``AFTResult``. The order parameter
 for every radius is then computed from the cached grid. Every value equals what a full run
 with those parameters gives (same ``aft_local_order`` / ``order_parameter`` / per-cell crop
@@ -40,11 +40,11 @@ DEFAULT_RADII = (1, 2, 3)
 SCAN_COLS = [
     "label",
     "window_size",
-    "neighbourhood_radius",
+    "neighborhood_radius",
     "step_px",
     "n_windows",
     "n_valid_windows",
-    "n_order_centres",
+    "n_order_centers",
     "order_parameter",
     "order_parameter_mean",
     "order_null",
@@ -67,7 +67,7 @@ class ThetaCache:
     """AFT θ grids of one image, keyed by (window size, pre-blur σ).
 
     ``params`` supplies the fixed overlap and thresholds (its window size, σ and radius are
-    ignored). ``mask`` restricts the analysed windows (centre pixel in the mask).
+    ignored). ``mask`` restricts the analyzed windows (center pixel in the mask).
     The pre-blurred image is kept for the latest σ only.
     """
 
@@ -165,11 +165,11 @@ def _orders(
         row = {
             "label": label,
             "window_size": p.window_size,
-            "neighbourhood_radius": int(n),
+            "neighborhood_radius": int(n),
             "step_px": p.step,
             "n_windows": n_windows,
             "n_valid_windows": int(np.isfinite(th).sum()),
-            "n_order_centres": ncent,
+            "n_order_centers": ncent,
             "order_parameter": op,
             "order_parameter_mean": opm,
             "order_null": np.nan,
@@ -196,7 +196,7 @@ def scan_rows(
 ) -> list[dict]:
     """Order parameter of one cached grid for every radius: per cell of ``eroded`` (the
     cells in ``cells``) or, without labels, for the whole grid (label 0). A cell's windows are
-    those whose centre pixel is in its eroded label, with all other windows NaN, as in
+    those whose center pixel is in its eroded label, with all other windows NaN, as in
     ``cell_table``."""
     p = res.params
     if eroded is None:
@@ -272,7 +272,7 @@ def scan(image, labels=None, params: AFTParams | None = None, **kw):
 def scan_summary(df: pd.DataFrame, label: int | None = None) -> pd.DataFrame:
     """One row per (window, radius): the rows of one cell (``label``), or the median over
     cells (NaN-ignoring, ``n_cells`` = cells with a finite order parameter)."""
-    key = ["window_size", "neighbourhood_radius"]
+    key = ["window_size", "neighborhood_radius"]
     if label is not None:
         out = df[df["label"] == label].sort_values(key)
         return out.reset_index(drop=True)

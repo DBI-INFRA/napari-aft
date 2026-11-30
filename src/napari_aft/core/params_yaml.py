@@ -12,7 +12,7 @@ Schema version 2, lengths in px, written for every px preset::
     aft:
       window_size: 49
       overlap: 0.5
-      neighbourhood_radius: 2
+      neighborhood_radius: 2
       intensity_threshold: 0.0
       eccentricity_threshold: 0.0
       null_permutations: 20
@@ -26,7 +26,7 @@ them instead of reading µm as px::
     name: Fibroblast actin
     length_unit: um
     preprocessing: {blur_sigma: 0.25, erosion: 1.0, exclude_border: false}
-    aft: {window_size: 6.05, overlap: 0.5, neighbourhood_radius: 2, ...}
+    aft: {window_size: 6.05, overlap: 0.5, neighborhood_radius: 2, ...}
 
 ``ParamSet.to_px`` converts the lengths of a µm preset (``ParamSet.lengths_um``) to px for
 each image by the rules of ``core.pixel_size``. Version 1 files (lengths as
@@ -149,7 +149,7 @@ def to_dict(ps: ParamSet, provenance: dict | None = None) -> dict:
         "aft": {
             "window_size": window,
             "overlap": float(p.overlap),
-            "neighbourhood_radius": int(p.neighbourhood_radius),
+            "neighborhood_radius": int(p.neighborhood_radius),
             "intensity_threshold": float(p.intensity_thresh),
             "eccentricity_threshold": float(p.eccentricity_thresh),
             "null_permutations": int(ps.n_null),
@@ -213,10 +213,12 @@ def from_dict(d: dict) -> ParamSet:
         ws = round(_px(aft.get("window_size"), ref.window_size))
         sigma = _px(pre.get("blur_sigma"), 0.0)
         erosion = _px(pre.get("erosion"), 0.0)
+    # files may spell the radius key neighbourhood_radius
+    radius = aft.get("neighbourhood_radius", ref.neighborhood_radius)
     p = AFTParams(
         window_size=ws + (ws % 2 == 0),
         overlap=float(aft.get("overlap", ref.overlap)),
-        neighbourhood_radius=int(aft.get("neighbourhood_radius", ref.neighbourhood_radius)),
+        neighborhood_radius=int(aft.get("neighborhood_radius", radius)),
         intensity_thresh=float(aft.get("intensity_threshold", ref.intensity_thresh)),
         eccentricity_thresh=float(aft.get("eccentricity_threshold", ref.eccentricity_thresh)),
         blur_sigma=sigma,

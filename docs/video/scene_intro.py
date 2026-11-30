@@ -31,13 +31,13 @@ from skimage.filters import threshold_otsu
 
 from napari_aft.core.aft import order_parameter
 
-# A live fibroblast with less aligned fibres: frame 90 of fig8/actin_live.tiff from the paper's
+# A live fibroblast with less aligned fibers: frame 90 of fig8/actin_live.tiff from the paper's
 # data (doi:10.6084/m9.figshare.15326472, CC BY 4.0), minus its minimum so it fits in 8 bits.
 OTHER = Path(__file__).parent / "actin_live_frame90.png"
 
 SCORES = (3.5, 4.3)  # the two order parameters appear
 FADE = (9.3, 9.9)  # the second cell and the scores fade out
-MOVE = (9.9, 10.9)  # the sample cell moves to the centre
+MOVE = (9.9, 10.9)  # the sample cell moves to the center
 BOX_IN = 11.1  # the window box appears on the cell
 ZOOM = (12.1, 15.1)  # the view closes in on the window and moves to the window's slot
 DURATION = 16.6
@@ -66,7 +66,7 @@ def cell_mask(im):
 def score(im, mask):
     """Order parameter with the plugin defaults, as in scene_grid."""
     p = AFTParams()
-    return order_parameter(aft_local_order(im, p, mask=mask).theta, p.neighbourhood_radius)[0]
+    return order_parameter(aft_local_order(im, p, mask=mask).theta, p.neighborhood_radius)[0]
 
 
 def view(mask, pad=20):
@@ -110,7 +110,7 @@ def build(fig):
     box = Rectangle((c - H - 0.5, r - H - 0.5), WINDOW, WINDOW, fill=False, ec=YELLOW, lw=2.5)
     ax.add_patch(box)
     show_caption = captions(fig, CAPTIONS)
-    # view centre and half width, from the cell's bounding box to the window
+    # view center and half width, from the cell's bounding box to the window
     (x0, x1), (y1, y0) = CELL_VIEW["xlim"], CELL_VIEW["ylim"]
     wide = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2])
     close = np.array([c, r, WINDOW / 2])

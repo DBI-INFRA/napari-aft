@@ -17,7 +17,7 @@ from napari_aft.core import (
     per_cell_aft,
     windows_table,
 )
-from napari_aft.core.aft import AFTCancelled, aft_local_order, order_null
+from napari_aft.core.aft import AFTCanceled, aft_local_order, order_null
 from napari_aft.core.cells import label_shape
 from napari_aft.core.run import (
     PREVIEW_MAX_PX,
@@ -77,7 +77,7 @@ def test_even_window_made_odd():
 
 def test_erosion_vs_edt():
     _, lab = make_sample(256)
-    lab[100:140, 120:136] = 7  # touching neighbour labels
+    lab[100:140, 120:136] = 7  # touching neighbor labels
     for r in (0.5, 3, 8.0):
         ref = np.zeros_like(lab)
         for L in np.unique(lab[lab > 0]):
@@ -95,8 +95,8 @@ def test_erosion_image_edge_does_not_erode():
 
 
 def test_order_parameter_grid_edge_nan():
-    """Centres within n of the GRID edge never contribute, so a grid with <= 2n rows
-    has no centres. Windows at the edge still count as neighbours."""
+    """Centers within n of the GRID edge never contribute, so a grid with <= 2n rows
+    has no centers. Windows at the edge still count as neighbors."""
     th = np.zeros((7, 9))
     med, _, nc, loc = order_parameter(th, 2, return_map=True)
     assert nc == 3 * 5 and med == 1.0
@@ -105,7 +105,7 @@ def test_order_parameter_grid_edge_nan():
     assert np.isfinite(loc[2:-2, 2:-2]).all()
     assert order_parameter(np.zeros((4, 9)), 2)[2] == 0
     assert np.isnan(order_parameter(np.zeros((4, 9)), 2)[0])
-    # a NaN centre is skipped; a centre with only NaN neighbours is skipped
+    # a NaN center is skipped; a center with only NaN neighbors is skipped
     th = np.full((5, 5), np.nan)
     th[2, 2] = 0.3
     assert order_parameter(th, 1)[2] == 0
@@ -114,7 +114,7 @@ def test_order_parameter_grid_edge_nan():
 
 
 def _pairwise_local_order(theta, n):
-    """The local order by its definition, neighbour by neighbour (the block sums must equal
+    """The local order by its definition, neighbor by neighbor (the block sums must equal
     it)."""
     nr, nc = theta.shape
     out = np.full(theta.shape, np.nan)
@@ -158,7 +158,7 @@ def test_order_parameter_and_null_match_pairwise(n, monkeypatch):
 def test_cell_at_grid_edge_is_nan():
     im = grating((200, 200), 0)
     lab = np.zeros((200, 200), np.int32)
-    lab[:30, :] = 1  # only first grid row -> no OP centre
+    lab[:30, :] = 1  # only first grid row -> no OP center
     lab[60:140, 60:140] = 2
     df = per_cell_aft(im, lab, AFTParams(33, 0.5, 2)).set_index("label")
     assert df.loc[1, "n_windows"] > 0 and np.isnan(df.loc[1, "order_parameter"])
@@ -174,7 +174,7 @@ def test_per_cell_columns_and_values():
         "label",
         "n_windows",
         "n_valid_windows",
-        "n_order_centres",
+        "n_order_centers",
         "order_parameter",
         "order_parameter_mean",
         "order_null",
@@ -194,7 +194,7 @@ def test_per_cell_columns_and_values():
         "mean_window_vs_long_axis_cos2dtheta",
         "window_size",
         "overlap",
-        "neighbourhood_radius",
+        "neighborhood_radius",
         "intensity_thresh",
         "eccentricity_thresh",
         "blur_sigma",
@@ -238,10 +238,10 @@ def test_scan_null_equals_run_null(per_cell):
 
     im, lab = make_sample(256)
     lab = lab if per_cell else None
-    p = AFTParams(33, neighbourhood_radius=2)
+    p = AFTParams(33, neighborhood_radius=2)
     ref = run(im, lab, p, n_null=10).cells.set_index("label").order_null
     df = scan(im, lab, p, window_sizes=[33], radii=[1, 2], n_null=10)
-    got = df[df.neighbourhood_radius == 2].set_index("label").order_null
+    got = df[df.neighborhood_radius == 2].set_index("label").order_null
     np.testing.assert_allclose(got.loc[ref.index], ref, rtol=0, atol=1e-12)
     if per_cell:
         # fewer windows per FFT batch: theta differs by round-off only
@@ -283,9 +283,9 @@ def test_progress_and_cancel():
     assert len(calls) > 1 and calls[-1][0] == calls[-1][1]
 
     def stop(d, t):
-        raise AFTCancelled
+        raise AFTCanceled
 
-    with pytest.raises(AFTCancelled):
+    with pytest.raises(AFTCanceled):
         aft_local_order(im, AFTParams(21), batch=50, progress=stop)
 
 
@@ -297,7 +297,7 @@ def test_run_field_and_cells():
     r2 = run(im, lab, AFTParams(33))
     assert r2.per_cell and len(r2.cells) == 4
     rec = params_record(r2.params, image="test")
-    assert rec["params_px"]["step_px"] == 16 and rec["params_px"]["neighbourhood_extent_px"] == 80
+    assert rec["params_px"]["step_px"] == 16 and rec["params_px"]["neighborhood_extent_px"] == 80
     assert rec["image"] == "test" and set(rec) == {"params_px", "image"}
 
 
@@ -405,7 +405,7 @@ def test_workers_reach_fft_and_keep_results(monkeypatch):
 
 
 def test_vectors_data():
-    """Centred segments of line_frac * step along θ (napari Vectors: start, projection);
+    """Centered segments of line_frac * step along θ (napari Vectors: start, projection);
     the GUI module re-exports the core function."""
     from napari_aft import _layers
 
@@ -423,10 +423,10 @@ def test_vectors_data():
         "col",
     ]
     assert np.allclose(np.linalg.norm(data[:, 1], axis=1), 0.5 * p.step)
-    centre = data[:, 0] + data[:, 1] / 2
+    center = data[:, 0] + data[:, 1] / 2
     rows, cols = feats["row"].to_numpy(), feats["col"].to_numpy()
-    assert np.allclose(centre[:, 0], r.result.rpos[rows])
-    assert np.allclose(centre[:, 1], r.result.cpos[cols])
+    assert np.allclose(center[:, 0], r.result.rpos[rows])
+    assert np.allclose(center[:, 1], r.result.cpos[cols])
     th = np.radians(feats["theta_deg"].to_numpy())
     assert np.allclose(data[:, 1, 0], -np.sin(th) * 0.5 * p.step)
     assert np.allclose(data[:, 1, 1], np.cos(th) * 0.5 * p.step)

@@ -1,4 +1,4 @@
-"""Input section: labels combo, analysed planes, channel axis, the Cellpose companion, and
+"""Input section: labels combo, analyzed planes, channel axis, the Cellpose companion, and
 the detected pixel size with its readouts."""
 
 import numpy as np

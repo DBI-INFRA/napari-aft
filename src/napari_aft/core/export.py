@@ -33,11 +33,11 @@ UM_CELL_COLS = [
     "centroid_y_um",
     "window_size_um",
     "step_um",
-    "neighbourhood_extent_um",
+    "neighborhood_extent_um",
     "blur_sigma_um",
     "erosion_um",
 ]
-UM_WINDOW_COLS = ["x_um", "y_um"]  # window centre
+UM_WINDOW_COLS = ["x_um", "y_um"]  # window center
 
 
 def safe_stem(name: str) -> str:

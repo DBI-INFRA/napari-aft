@@ -2,7 +2,7 @@
 start button, a Cancel button, a progress bar and a status line.
 
 The job is a ``core`` progress generator (yields ``(done, total)``, returns its result), so
-the worker reports progress and can be cancelled between steps. Its result arrives on the
+the worker reports progress and can be canceled between steps. Its result arrives on the
 GUI thread (``on_done``). Only errors and cancellation go to the status line. While it runs,
 the start button is disabled and Cancel enabled. When it ends, the progress bar shows 1 of 1
 if the section has a result (``has_result``), else 0. Then ``on_finished`` runs, where the
@@ -16,7 +16,7 @@ from collections.abc import Callable, Generator
 
 class BackgroundTask:
     """``button`` and ``cancel_button`` are magicgui buttons, ``progress`` a QProgressBar.
-    ``set_status`` sets the section's status line, and ``cancelled`` is its text after
+    ``set_status`` sets the section's status line, and ``canceled`` is its text after
     Cancel."""
 
     def __init__(
@@ -25,7 +25,7 @@ class BackgroundTask:
         cancel_button,
         progress,
         set_status: Callable[[str], None],
-        cancelled: str,
+        canceled: str,
         has_result: Callable[[], bool],
         on_finished: Callable[[], None] | None = None,
         on_progress: Callable[[int, int], None] | None = None,
@@ -33,7 +33,7 @@ class BackgroundTask:
         self.button, self.cancel_button = button, cancel_button
         self.progress = progress
         self._set_status = set_status
-        self._cancelled = cancelled
+        self._canceled = canceled
         self._has_result = has_result
         self._on_finished = on_finished
         self._on_progress = on_progress
@@ -61,7 +61,7 @@ class BackgroundTask:
         w.yielded.connect(self._progress)
         w.returned.connect(on_done)
         w.errored.connect(lambda e: self._set_status(f"Error: {e}"))
-        w.aborted.connect(lambda: self._set_status(self._cancelled))
+        w.aborted.connect(lambda: self._set_status(self._canceled))
         w.finished.connect(self._finished)
         self.worker = w
         self.button.enabled = False

@@ -69,6 +69,13 @@ def test_version1_reads_px_and_ignores_um(tmp_path):
     assert py.from_dict(only_um).params.window_size == AFTParams().window_size
 
 
+def test_neighbourhood_radius_key_is_read():
+    d = py.to_dict(FIB)
+    assert "neighbourhood_radius" not in d["aft"]
+    d["aft"]["neighbourhood_radius"] = d["aft"].pop("neighborhood_radius") + 1
+    assert py.from_dict(d).params.neighborhood_radius == FIB.params.neighborhood_radius + 1
+
+
 def test_import_ignores_provenance(tmp_path):
     f = py.save(
         tmp_path / "p.yaml",
@@ -97,7 +104,7 @@ def test_default_and_invalid(tmp_path):
 # -- presets in µm (schema version 3) --------------------------------------------------------
 UM = py.ParamSet(
     "Fibroblast µm",
-    AFTParams(overlap=0.5, neighbourhood_radius=2, eccentricity_thresh=0.1),
+    AFTParams(overlap=0.5, neighborhood_radius=2, eccentricity_thresh=0.1),
     n_null=7,
     lengths_um={"window_size": 6.05, "blur_sigma": 0.25, "erosion": 1.0},
 )

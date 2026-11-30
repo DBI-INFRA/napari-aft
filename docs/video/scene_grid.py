@@ -44,10 +44,10 @@ HOLDS = [(2.4, 1.8)]
 # the plugin's default run on the sample, shared with scene_order
 PARAMS = AFTParams()
 RES = aft_local_order(IM, PARAMS, mask=MASK)
-OP, _, _, LOCAL = order_parameter(RES.theta, PARAMS.neighbourhood_radius, return_map=True)
+OP, _, _, LOCAL = order_parameter(RES.theta, PARAMS.neighborhood_radius, return_map=True)
 _data, FEATS = vectors_data(SimpleNamespace(result=RES, local_order=LOCAL))
 SEGS = np.stack([_data[:, 0], _data[:, 0] + _data[:, 1]], axis=1)[..., ::-1]  # (N, 2, (x, y))
-CENTRES = SEGS.mean(axis=1)
+CENTERS = SEGS.mean(axis=1)
 # end view (x, y, half width): in the whole cell the lines are too short to read
 MID = np.array([600.0, 570.0, 260.0])
 GRID_IJ = FEATS[["row", "col"]].to_numpy()
@@ -59,7 +59,7 @@ def segment_index(i, j):
 
 
 def square(x, y, side):
-    """Corners of an axis-aligned square of ``side`` px centred on (x, y)."""
+    """Corners of an axis-aligned square of ``side`` px centered on (x, y)."""
     h = side / 2
     return [(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h)]
 
@@ -73,7 +73,7 @@ def build(fig):
     i0 = int(np.argmin(abs(RES.rpos - START[0])))
     j0 = int(np.argmin(abs(RES.cpos - START[1])))
     path = [segment_index(i0, j0 + k) for k in range(N_STEPS)]  # the windows the box visits
-    x0, y0 = CENTRES[path[0]]
+    x0, y0 = CENTERS[path[0]]
     theta_big, _ = direction(crop(START))
     theta_small = RES.theta[i0, j0]
     half_small = np.hypot(*(SEGS[path[0], 1] - SEGS[path[0], 0])) / 2
@@ -83,14 +83,14 @@ def build(fig):
     yellow = np.array(to_rgba(YELLOW))
     rgba = np.tile(yellow, (len(SEGS), 1))
     # the wave of new lines spreads from the first window
-    dist = np.hypot(*(CENTRES - (x0, y0)).T)
+    dist = np.hypot(*(CENTERS - (x0, y0)).T)
     reach = dist.max() + 3 * step
 
     one = ax.plot([], [], color=YELLOW, solid_capstyle="round")[0]
     box = Polygon(square(*START[::-1], WINDOW), closed=True, fill=False, ec=YELLOW, lw=2.5)
     ax.add_patch(box)
     ghosts = [
-        Polygon(square(*CENTRES[k], ws), closed=True, fill=False, ec=YELLOW, lw=1.5) for k in path
+        Polygon(square(*CENTERS[k], ws), closed=True, fill=False, ec=YELLOW, lw=1.5) for k in path
     ]
     for g in ghosts:
         ax.add_patch(g)
@@ -120,7 +120,7 @@ def build(fig):
         k = int(np.clip((t - STEP0) // STEP_DT, 0, N_STEPS - 1))
         stepping = t >= STEP0
         if stepping:
-            bx, by = CENTRES[path[k]]
+            bx, by = CENTERS[path[k]]
         box.set_xy(square(bx, by, WINDOW + s * (ws - WINDOW)))
         box.set_visible(t < STEP0 + N_STEPS * STEP_DT)
         one.set_data(

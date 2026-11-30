@@ -1,4 +1,4 @@
-"""Pixel size (µm per px) of an analysed image with its source, and the µm -> px rules for
+"""Pixel size (µm per px) of an analyzed image with its source, and the µm -> px rules for
 presets (napari-free). The analysis always runs in px. The pixel size adds µm readouts and µm
 export columns, and converts presets defined in µm.
 
@@ -26,7 +26,7 @@ A pixel that is not square (y and x differ by more than 1 %) uses the mean of th
 µm -> px (``window_px``, ``sigma_px``, ``erosion_px``): the window size is the nearest odd
 integer (``2 * floor(x / 2) + 1``, so an exact even value goes up) and at least
 ``MIN_WINDOW``. The pre-blur σ is rounded to 0.01 px (the widget's precision) and the erosion
-to whole px (halves up). The neighbourhood radius (windows) and overlap (a fraction) have no
+to whole px (halves up). The neighborhood radius (windows) and overlap (a fraction) have no
 unit.
 """
 
@@ -285,12 +285,12 @@ def erosion_px(um: float, um_per_px: float) -> int:
 
 
 def lengths_um(p, um_per_px: float) -> dict:
-    """The px lengths of ``AFTParams`` (and the derived step / neighbourhood) in µm."""
+    """The px lengths of ``AFTParams`` (and the derived step / neighborhood) in µm."""
     return {
         "window_size_um": to_um(p.window_size, um_per_px),
         "radius_um": to_um(p.radius, um_per_px),
         "step_um": to_um(p.step, um_per_px),
-        "neighbourhood_extent_um": to_um(p.neighbourhood_extent, um_per_px),
+        "neighborhood_extent_um": to_um(p.neighborhood_extent, um_per_px),
         "blur_sigma_um": to_um(p.blur_sigma, um_per_px),
         "erosion_um": to_um(p.erosion_px, um_per_px),
     }

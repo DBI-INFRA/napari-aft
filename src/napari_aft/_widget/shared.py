@@ -18,7 +18,7 @@ Signals (all emitted on the GUI thread, so a connected slot runs at once):
 * ``run_done``: *Run AFT*'s results came in (the previews are switched off).
 * ``status(str)``: a message for the widget's status line (under *Run AFT*).
 
-``vector_colour`` is the *Vector colour* mode of runs and the live preview.
+``vector_color`` is the *Vector color* mode of runs and the live preview.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class Shared(QObject):
         self.form = form
         self.inputs = None  # set once the Input section exists
         self.parameters = None  # set once the parameter sections exist
-        self.vector_colour = "local order"
+        self.vector_color = "local order"
 
     @property
     def dialog_parent(self):

@@ -2,7 +2,7 @@
 
 ``prepare_labels`` builds the shape table of the un-eroded labels, optionally drops border
 cells and erodes each label. ``aft_local_order`` then runs with the union of the eroded labels
-as its mask. ``cell_table`` assigns a window to cell L iff its centre lies in eroded label L.
+as its mask. ``cell_table`` assigns a window to cell L iff its center lies in eroded label L.
 It computes the cell's order parameter on the image grid with every other window NaN, which
 equals a whole-field run masked to ``eroded_labels == L``.
 
@@ -114,7 +114,7 @@ def prepare_labels(labels: np.ndarray, params: AFTParams, exclude_border: bool =
 
 def _cell_crop(inc_full: np.ndarray, n: int):
     """Grid crop around a cell's windows with margin n, clipped only at the true grid edge:
-    centres within n of the grid edge stay excluded, margin rows/cols elsewhere are
+    centers within n of the grid edge stay excluded, margin rows/cols elsewhere are
     NaN anyway."""
     rr, cc = np.nonzero(inc_full)
     return (
@@ -130,7 +130,7 @@ def _cell_cols(n_null: int) -> list[str]:
         "label",
         "n_windows",
         "n_valid_windows",
-        "n_order_centres",
+        "n_order_centers",
         "order_parameter",
         "order_parameter_mean",
         *null,
@@ -163,7 +163,7 @@ def cell_table(
     p = res.params
     wlab = eroded[np.ix_(res.rpos, res.cpos)]
     eroded_area = np.bincount(eroded.ravel(), minlength=int(labels.max()) + 1)
-    n = p.neighbourhood_radius
+    n = p.neighborhood_radius
     rows = []
     for g in shape.itertuples(index=False):
         L = g.label
@@ -192,7 +192,7 @@ def cell_table(
             "label": L,
             "n_windows": int(inc_full.sum()),
             "n_valid_windows": nvalid,
-            "n_order_centres": ncent,
+            "n_order_centers": ncent,
             "order_parameter": op,
             "order_parameter_mean": opm,
         }
@@ -243,7 +243,7 @@ def per_cell_aft(
     """Per-cell AFT on one channel.
 
     Labels are eroded by params.erosion_px, and AFT runs once on the union of the eroded
-    labels. A window belongs to cell L iff its centre lies in eroded label L. The per-cell order
+    labels. A window belongs to cell L iff its center lies in eroded label L. The per-cell order
     parameter uses the image grid with all other windows NaN (equal to a whole-field run masked
     to eroded_labels == L).
 
@@ -272,7 +272,7 @@ def per_cell_aft(
 def field_table(res: AFTResult, n_null: int = 0, seed: int = 0) -> pd.DataFrame:
     """One-row table for a whole-field run (label 0 = the whole image): same columns as
     ``cell_table``, with the shape columns NaN."""
-    # cell_table reads the labels at the window centres only, so label the window grid
+    # cell_table reads the labels at the window centers only, so label the window grid
     grid = replace(res, rpos=np.arange(len(res.rpos)), cpos=np.arange(len(res.cpos)))
     zeros = np.zeros((len(res.rpos) + 1, len(res.cpos) + 1), np.int32)
     shape = pd.DataFrame(
@@ -320,12 +320,12 @@ def windows_table(res: AFTResult, labels: np.ndarray | None = None) -> pd.DataFr
 
 
 def local_order_grid(
-    res: AFTResult, eroded_labels: np.ndarray | None, neighbourhood_radius: int
+    res: AFTResult, eroded_labels: np.ndarray | None, neighborhood_radius: int
 ) -> np.ndarray:
     """Per-window local order parameter (the values whose median is the cell's OP), computed per
-    cell as in per_cell_aft (only same-cell neighbours count). NaN where undefined.
+    cell as in per_cell_aft (only same-cell neighbors count). NaN where undefined.
     ``eroded_labels`` None = whole field (the ``order_parameter`` map)."""
-    n = int(neighbourhood_radius)
+    n = int(neighborhood_radius)
     if eroded_labels is None:
         return order_parameter(res.theta, n, return_map=True)[3]
     wl = eroded_labels[np.ix_(res.rpos, res.cpos)]

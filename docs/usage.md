@@ -19,7 +19,7 @@ pip install bioio-bioformats  # many more, through Bio-Formats (needs Java)
 ```
 
 See the list of reader plugins in [bioio's README](https://github.com/bioio-devs/bioio).
-Their licences differ, so check them for your use. Restart napari after installing a reader
+Their licenses differ, so check them for your use. Restart napari after installing a reader
 plugin, since plugins are discovered when napari-aft is imported. These plugins serve the
 batch and the pixel-size metadata. To open such files in napari itself you need a napari
 reader plugin, e.g. [ndevio](https://github.com/ndev-kit/ndevio), which uses the installed
@@ -42,10 +42,10 @@ cancellation.
 ### Input
 
 - Pick the image, and its channel if the layer has a channel axis. Other leading axes (e.g.
-  time or z) use the viewer's current slice: one 2D plane is analysed at a time.
+  time or z) use the viewer's current slice: one 2D plane is analyzed at a time.
 - Optionally pick a Labels layer. The newest `*_cp_masks_NNN` from napari-cellposesam is
   preferred, and its `*_cp_outlines_*` layers are hidden. Without labels, the whole field is
-  analysed.
+  analyzed.
 - The pixel size is detected, not entered (see [Units](#units)). Without one, everything is
   in px.
 
@@ -57,11 +57,11 @@ their µm value beside the field.
 
 ### AFT
 
-- Window size, *Step (× window)*, neighbourhood radius, intensity and eccentricity thresholds
+- Window size, *Step (× window)*, neighborhood radius, intensity and eccentricity thresholds
   (the AFT parameters), and *Null permutations* (the permutation null: `order_null` /
   `order_excess` in the results, the dashed null in the scan).
 - *Step (× window)* is the grid step as a multiple of the window size: step = int(window ×
-  value) px. The default 0.5 makes neighbouring windows overlap by half. Presets and exports
+  value) px. The default 0.5 makes neighboring windows overlap by half. Presets and exports
   call it `overlap`.
 - A typed number applies when the entry is finished (Enter, or leaving the box). Even window
   sizes are then made odd.
@@ -71,40 +71,40 @@ their µm value beside the field.
 - With a pixel size, the window size shows its µm value.
 - A spinbox turns orange for an eccentricity threshold ≥ 0.4 (which inflates the OP by
   selection) and for radius 1 (inflated by window overlap). Its tooltip explains why.
-- *Vector colour*: the vectors coloured by local order, angle (cyclic colormap) or
-  eccentricity. It also recolours existing vectors layers. Picking a colour feature in
-  napari's layer controls of a vectors layer sets *Vector colour* too.
+- *Vector color*: the vectors colored by local order, angle (cyclic colormap) or
+  eccentricity. It also recolors existing vectors layers. Picking a color feature in
+  napari's layer controls of a vectors layer sets *Vector color* too.
 - *Live preview*: tick it to re-run AFT on the current view every time a parameter, the input
-  or the view changes. `*_AFT_preview` shows the vectors, coloured as *Vector colour* says.
-  Views larger than 1024 × 1024 px are cut to their centre (to 128 × 128 windows for dense
+  or the view changes. `*_AFT_preview` shows the vectors, colored as *Vector color* says.
+  Views larger than 1024 × 1024 px are cut to their center (to 128 × 128 windows for dense
   grids). The crop sits on the full image's window grid, so its vectors are those a full run
   gives there.
-- *Show window to scale*: tick it to show one window and one neighbourhood block to scale on
+- *Show window to scale*: tick it to show one window and one neighborhood block to scale on
   the current view (`*_AFT_scale`). It works with or without the live preview.
 
-*Run AFT* runs in the background and can be cancelled. It adds these layers, all hidden but
+*Run AFT* runs in the background and can be canceled. It adds these layers, all hidden but
 the vectors:
 
-- `*_AFT_vectors`: one segment per window, coloured as *Vector colour* says.
+- `*_AFT_vectors`: one segment per window, colored as *Vector color* says.
 - `*_AFT_local_order`: the per-window local OP on the window grid.
 - `*_AFT_eccentricity`: the per-window eccentricity of the spectrum on the window grid
-  (NaN where a window is not analysed or rejected by the thresholds). It is also in the
+  (NaN where a window is not analyzed or rejected by the thresholds). It is also in the
   windows CSV.
 - `*_AFT_eroded_labels`.
-- `*_AFT_cell_OP`: the labels coloured by cell OP, with the per-cell table in `features`,
+- `*_AFT_cell_OP`: the labels colored by cell OP, with the per-cell table in `features`,
   so hovering shows it.
 
 ### Parameter search
 
-The window × neighbourhood on which the order parameter is measured.
+The window × neighborhood on which the order parameter is measured.
 
-- *Scan*: the order parameter versus *Window sizes (px)*, one line per *Neighbourhood
-  radius*, on the analysed plane (per cell with labels, else the whole field), with the
+- *Scan*: the order parameter versus *Window sizes (px)*, one line per *Neighborhood
+  radius*, on the analyzed plane (per cell with labels, else the whole field), with the
   current preprocessing and the other *AFT* parameters. With *Null permutations* > 0 the
   permutation null is drawn dashed and `order_excess` is plotted below. After a scan with
   labels, *Plot* shows the median over cells or one cell. AFT runs once per window size.
   Other radii reuse its angles, so adding radii is cheap. The scan runs in the background and
-  can be cancelled.
+  can be canceled.
 - As in the paper, there is no automatic optimum. Choosing the length scale on the data you
   later test is circular. Prefer pilot images or a fixed a-priori choice, and report the
   sensitivity.
@@ -118,8 +118,8 @@ them under the button.
 
 ### Batch
 
-Every image of a folder is analysed with the current
-*Preprocessing* and *AFT* parameters, exactly as *Run AFT* followed by *Export* would analyse
+Every image of a folder is analyzed with the current
+*Preprocessing* and *AFT* parameters, exactly as *Run AFT* followed by *Export* would analyze
 it (same plane, same files, same values).
 
 - *Image folder*: the images, i.e. every file whose format an installed bioio reader
@@ -135,13 +135,13 @@ it (same plane, same files, same values).
   | `mask_<name>` | `mask_name.*` |
   | `<name>_cp_masks` (Cellpose) | `name_cp_masks.*` or `name_cp_masks_NNN.*` (napari-cellposesam, the highest NNN) |
   | same name (mask folder) | `name.*` in a separate mask folder |
-  | none: whole field | no masks: every image is analysed as a whole field |
+  | none: whole field | no masks: every image is analyzed as a whole field |
 
   Pairs are found by name, not by sorted order. An image
-  without a mask is analysed as a whole field (*none: whole field* in the *Mask* column). An
+  without a mask is analyzed as a whole field (*none: whole field* in the *Mask* column). An
   ambiguous name (several images of one name, or several masks for an image) is **skipped
   and listed**. Files named like masks (`mask_*`, `*_cp_masks*`) or like Cellpose side
-  outputs (`*_cp_outlines*`, `*_cp_output`, `*_outlines`, `*_flows`) are never analysed as
+  outputs (`*_cp_outlines*`, `*_cp_output`, `*_outlines`, `*_flows`) are never analyzed as
   images. The table lists every image with its mask (or why it is skipped), then the masks
   that no image uses, the files ignored and the files not read. A line under it counts them.
 - Masks are read as labels (one region per value: per-cell results), or as one region
@@ -149,7 +149,7 @@ it (same plane, same files, same values).
 - *Channel*: files are read in bioio's dimensions (T, C, Z, Y, X, and S for RGB samples).
   *Channel* (0-based) picks the channel along C, or the RGB sample (0 R, 1 G, 2 B). It is
   ignored for single-channel files. A file with T or Z longer than 1 (a stack or time
-  series), several scenes, or both channels and RGB samples is not analysed: it is reported
+  series), several scenes, or both channels and RGB samples is not analyzed: it is reported
   as an error. Masks must be one 2D plane.
 - The pixel size is each file's metadata. With a pixel size the files get their µm columns.
   A µm preset is converted to px for each image, and an image without a pixel size is then
@@ -158,7 +158,7 @@ it (same plane, same files, same values).
   image or mask folder. Earlier results of the same names are replaced.
 - *Run batch* runs in the background (progress per image, *Cancel*). An error in one image
   (bioio's message for a file it cannot read, not a 2D plane, a mask of another size, …) is
-  reported in its row and the batch goes on. Afterwards the table shows each image's order
+  reported in its row and the batch goes on. Afterward the table shows each image's order
   parameter or error.
 - *Open output folder* opens it. *Open in viewer* adds the selected image (and its mask as
   labels) to the viewer with the batch's channel and selects them in *Input*, so *Run AFT*
@@ -171,23 +171,23 @@ Per image (*Export results…* or *Batch*), with `<stem>` the image (layer or fi
 `_C<channel>` when a channel was chosen:
 
 - `<stem>_AFT_cells.csv`: one row per cell (label 0 = the whole field): `file`, `channel`,
-  `label`, `n_windows`, `n_valid_windows`, `n_order_centres`, `order_parameter` (the AFT
-  order parameter: median over the cell's neighbourhood centres), `order_parameter_mean`,
+  `label`, `n_windows`, `n_valid_windows`, `n_order_centers`, `order_parameter` (the AFT
+  order parameter: median over the cell's neighborhood centers), `order_parameter_mean`,
   `order_null` and `order_excess` (with the permutation null), `director_angle_deg`,
   `director_coherence_R`, `circular_spread_deg`, `mean_eccentricity`, `area_px`,
   `area_eroded_px`, `touches_border`, `centroid_x_px`, `centroid_y_px`,
   `cell_long_axis_deg`, `cell_aspect_ratio`, `director_vs_long_axis_cos2dtheta`,
   `mean_window_vs_long_axis_cos2dtheta`, then the parameters (`window_size`, `overlap`,
-  `neighbourhood_radius`, `intensity_thresh`, `eccentricity_thresh`, `blur_sigma`,
+  `neighborhood_radius`, `intensity_thresh`, `eccentricity_thresh`, `blur_sigma`,
   `erosion_px`). With a
   second channel (co-orientation, from Python: see [Python API](#python-api)),
   `n_coorient_windows`, `agreement_cos2d`, `median_abs_diff_deg` (and with the permutation
   null `agreement_null`, `agreement_excess`) follow the parameters. With a pixel size, these
   µm columns follow: `pixel_size_um`, `area_um2`, `area_eroded_um2`, `centroid_x_um`,
-  `centroid_y_um`, `window_size_um`, `step_um`, `neighbourhood_extent_um`, `blur_sigma_um`,
+  `centroid_y_um`, `window_size_um`, `step_um`, `neighborhood_extent_um`, `blur_sigma_um`,
   `erosion_um`.
-- `<stem>_AFT_windows.csv`: one row per analysed window: `label`, `row`, `col`, `x`, `y`
-  (window centre, px), `theta_rad`, `theta_deg`, `eccentricity`, `window_mean`. With a second
+- `<stem>_AFT_windows.csv`: one row per analyzed window: `label`, `row`, `col`, `x`, `y`
+  (window center, px), `theta_rad`, `theta_deg`, `eccentricity`, `window_mean`. With a second
   channel also `theta_b_rad`, `theta_b_deg`, `eccentricity_b`, `window_mean_b` (that
   channel's values), `angle_diff_deg` (the axial difference θA − θB in (−90, 90]) and
   `cos2_angle_diff`. With a pixel size also `x_um`, `y_um`.
@@ -199,7 +199,7 @@ Per image (*Export results…* or *Batch*), with `<stem>` the image (layer or fi
   the file names, mask type and pairing rule.
 
 Per batch, the output folder gets `AFT_batch_summary.csv`. It is rewritten after every
-image, so a cancelled batch keeps the images done. It has one row per image with `image`,
+image, so a canceled batch keeps the images done. It has one row per image with `image`,
 `mask`, `mask_type` (labels / binary / none), `channel`, `status` (ok / skipped / error),
 `error` (the reason), `n_cells`, `n_windows`, `n_valid_windows`, `median_order_parameter`,
 `median_cell_order_parameter`, `output_stem`, `pixel_size_um` and `pixel_size_source`
@@ -207,9 +207,9 @@ image, so a cancelled batch keeps the images done. It has one row per image with
 it also has `channel_b` and `median_cell_agreement_cos2d` (the median of the cells'
 `agreement_cos2d`). One row per unused mask follows (status `unused mask`).
 `median_order_parameter` is the order parameter of the image's window grid, with every window
-whose centre lies in the mask (with labels: in any cell) analysed and neighbours across cells
+whose center lies in the mask (with labels: in any cell) analyzed and neighbors across cells
 included. `median_cell_order_parameter` is the median of the cells' order parameters. It is
-empty for an image analysed as a whole field.
+empty for an image analyzed as a whole field.
 
 NaN is written as an empty field. The co-orientation and µm columns always come after the
 others, so without a second channel and a pixel size the files are the single-channel px
@@ -240,7 +240,7 @@ mean of y and x (the provenance says so).
 (`length_unit: um`, preset file version 3). They are converted to px for each image's pixel
 size, so a 6.05 µm window gives 49 px at 0.124 µm/px and 9 px at 0.624 µm/px. Rules: the
 window becomes the nearest odd number of px (at least 5), σ is rounded to 0.01 px and the
-erosion to whole px (halves up). The neighbourhood radius (windows) and the step (a multiple
+erosion to whole px (halves up). The neighborhood radius (windows) and the step (a multiple
 of the window) have no unit. The widget converts again when the pixel size changes, until a
 length is edited (then the values are px). Without a pixel size a µm preset is not applied,
 and a message says so. *Export…* writes µm when the lengths come from a µm preset (or when
@@ -252,12 +252,12 @@ Version 1 files (`{px, um}` lengths) are read with their px values.
 **Angle convention**: degrees in (−90, 90], counter-clockwise from +x,
 with **y pointing up** on the displayed image.
 
-**AFT behaviour to be aware of:**
-- A window belongs to a mask or cell iff its **centre pixel** does.
+**AFT behavior to be aware of:**
+- A window belongs to a mask or cell iff its **center pixel** does.
 - The spectrum is the plain |FFT| (no log), with the DC term kept, so eccentricities are low.
-- The OP neighbourhood excludes centres within *n* windows of the **image grid** edge (not
+- The OP neighborhood excludes centers within *n* windows of the **image grid** edge (not
   the cell edge). Small cells can therefore get NaN.
-- With the default threshold of 0, background windows are analysed when there are no labels.
+- With the default threshold of 0, background windows are analyzed when there are no labels.
 - A flat window (e.g. saturated: only the DC term, so no orientation) is rejected like one
   below the eccentricity threshold.
 
@@ -276,7 +276,7 @@ The core is napari-free (`napari_aft.core`):
 ```python
 from napari_aft.core import AFTParams, per_cell_aft, field_aft
 
-op, res = field_aft(image, AFTParams(window_size=33, overlap=0.5, neighbourhood_radius=2))
+op, res = field_aft(image, AFTParams(window_size=33, overlap=0.5, neighborhood_radius=2))
 cells = per_cell_aft(image, labels, AFTParams(49, erosion_px=8), n_null=20)
 
 from napari_aft.core.scan import scan, scan_summary
@@ -298,7 +298,7 @@ from napari_aft.core.pairing import pair_folder
 
 # a folder of images with mask_<name> / <name>_cp_masks masks
 pairing = pair_folder("images/", rule="auto")
-print(pairing.describe())  # what will be analysed, skipped, unused, ignored
+print(pairing.describe())  # what will be analyzed, skipped, unused, ignored
 summary = batch(pairing, "images/output", params_yaml.DEFAULT_PRESET, channel=0)
 
 # a preset in µm, converted per image from each file's pixel size (or um_per_px=...)
@@ -345,7 +345,7 @@ python -m pytest              # or: tox, for the CI matrix
 npe2 validate napari-aft --imports  # manifest schema + every python_name imports
 ```
 
-The code: `napari_aft.core` is napari-free (the AFT maths, runs, scan, co-orientation, file
+The code: `napari_aft.core` is napari-free (the AFT math, runs, scan, co-orientation, file
 reading, pairing and batch, exports, presets). `napari_aft._widget` is the dock widget, one
 module per section or tab plus the shared layout (group boxes and tabs), plot and background
 jobs. `napari_aft._layers` makes the output layers. The widget tests in `tests/widget/` mirror
@@ -357,6 +357,6 @@ sorts imports, and `ruff format`), configured in `pyproject.toml` and run throug
 hand with `prek run --all-files`.
 
 The tests use synthetic images only (generated in code, or written to a temporary folder).
-`tests/test_regression.py` compares the AFT maths with stored fixtures.
+`tests/test_regression.py` compares the AFT math with stored fixtures.
 `tests/fixtures/make_fixtures.py` regenerates them from a clone of the published AFT code,
 with that code's dependencies (including cv2).

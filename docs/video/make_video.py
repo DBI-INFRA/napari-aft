@@ -1,4 +1,4 @@
-"""Make ``docs/img/aft_explained.mp4``: how AFT measures fibre alignment, for biologists.
+"""Make ``docs/img/aft_explained.mp4``: how AFT measures fiber alignment, for biologists.
 
 Run it from the repository root::
 

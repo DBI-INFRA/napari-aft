@@ -30,7 +30,7 @@ def _params(d):
     return AFTParams(
         int(d["window_size"]),
         float(d["overlap"]),
-        int(d["neighbourhood_radius"]),
+        int(d["neighborhood_radius"]),
         float(d["intensity_thresh"]),
         float(d["eccentricity_thresh"]),
     )
@@ -55,7 +55,7 @@ def test_windows_and_order_parameter(name):
     np.testing.assert_allclose(
         res.eccentricity[~nan_ref], d["ecc"][~nan_ref], rtol=0, atol=TOL_ECC
     )
-    op = order_parameter(res.theta, p.neighbourhood_radius)[0]
+    op = order_parameter(res.theta, p.neighborhood_radius)[0]
     assert abs(op - float(d["order_parameter"])) < TOL_OP
 
 
@@ -89,7 +89,7 @@ def test_max_deviation_report(capsys):
         dop = max(
             dop,
             abs(
-                order_parameter(res.theta, p.neighbourhood_radius)[0] - float(d["order_parameter"])
+                order_parameter(res.theta, p.neighborhood_radius)[0] - float(d["order_parameter"])
             ),
         )
     print(f"max |dtheta| {dth:.3g} deg, max |dOP| {dop:.3g}")

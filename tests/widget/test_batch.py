@@ -1,4 +1,4 @@
-"""Batch tab: pairing preview (images without a mask analysed as a whole field), run,
+"""Batch tab: pairing preview (images without a mask analyzed as a whole field), run,
 results table, open folder / in viewer (and the identity with Run + Export), the files'
 pixel size, cancel."""
 
@@ -69,7 +69,7 @@ def test_batch_pairing_preview(make_napari_viewer_proxy, no_companion, tmp_path,
     monkeypatch.setattr(batch_section, "QFileDialog", FakeDialog)
     w.batch_dir_button.click()
     assert w.batch_dir.value == str(d)
-    w.batch_out_button.click()  # dialog cancelled: unchanged
+    w.batch_out_button.click()  # dialog canceled: unchanged
     assert w.batch_out.value == ""
     assert _batch_rows(w) == [
         ("broken.tif", "mask_broken.tif", ""),
@@ -78,7 +78,7 @@ def test_batch_pairing_preview(make_napari_viewer_proxy, no_companion, tmp_path,
         ("", "mask_orphan.tif", "unused: no image of that name"),
         ("two_cp_outlines_000.tif", "", "ignored: Cellpose side output"),
     ]
-    assert w.batch_info.text().startswith("3 images: 3 to analyse")
+    assert w.batch_info.text().startswith("3 images: 3 to analyze")
     assert w.batch_button.enabled
     assert w.batch_out.native.placeholderText() == str(d / "output")
     w.batch_rule.value = "none"
@@ -202,7 +202,7 @@ def test_batch_cancel(make_napari_viewer_proxy, no_companion, qtbot, tmp_path):
     with qtbot.waitSignal(worker.finished, timeout=60000):
         w.cancel_batch()
     assert w.batch_task.worker is None and w.last_batch is None
-    assert "cancelled" in w.batch_status.text()
+    assert "canceled" in w.batch_status.text()
     assert w.batch_button.enabled
 
 

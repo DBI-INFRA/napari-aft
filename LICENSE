@@ -22,10 +22,10 @@ SOFTWARE.
 
 -------------------------------------------------------------------------------
 
-napari-aft re-implements the AFT maths of the AFT authors' published code
+napari-aft re-implements the AFT math of the AFT authors' published code
 https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform
 (Python_implementation/AFT_tools.py), which is distributed under the following
-licence:
+license:
 
 MIT License
 
@@ -55,5 +55,5 @@ The sample images in src/napari_aft/data are from the supplementary material
 of Marcotti S, et al. (2021), A Workflow for Rapid Unbiased Quantification of
 Fibrillar Feature Alignment in Biological Images, Front. Comput. Sci. 3:745831,
 https://doi.org/10.6084/m9.figshare.15326472. They are licensed under the
-Creative Commons Attribution 4.0 International licence (CC BY 4.0),
+Creative Commons Attribution 4.0 International license (CC BY 4.0),
 https://creativecommons.org/licenses/by/4.0/.

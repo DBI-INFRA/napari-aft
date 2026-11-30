@@ -54,8 +54,8 @@ class AFTRun:
     result: AFTResult
     cells: pd.DataFrame
     windows: pd.DataFrame
-    local_order: np.ndarray  # (nr, nc) per-window local OP (same-cell neighbours only)
-    labels: np.ndarray | None = None  # analysed labels (border cells removed if requested)
+    local_order: np.ndarray  # (nr, nc) per-window local OP (same-cell neighbors only)
+    labels: np.ndarray | None = None  # analyzed labels (border cells removed if requested)
     eroded: np.ndarray | None = None
     info: dict = field(default_factory=dict)
     # second channel on the same grid (co-orientation), else None
@@ -87,7 +87,7 @@ def params_record(
     d.update(
         radius_px=p.radius,
         step_px=p.step,
-        neighbourhood_extent_px=p.neighbourhood_extent,
+        neighborhood_extent_px=p.neighborhood_extent,
     )
     rec = dict(params_px=d, **extra)
     if pixel_size is not None and pixel_size.known:
@@ -160,7 +160,7 @@ def iter_run(
     With labels it equals ``per_cell_aft`` (erode, AFT on the union of eroded labels, per-cell
     table). Without labels it is whole-field AFT with a one-row table, label 0.
 
-    ``image_b`` (co-orientation): a second channel of the same shape, analysed with the same
+    ``image_b`` (co-orientation): a second channel of the same shape, analyzed with the same
     parameters and mask. ``coorient.CELL_COLS`` (and, with ``n_null``, ``NULL_COLS``) are
     appended to the cells table and ``coorient.WINDOW_COLS`` to the windows table. Without it
     the tables are those of a single-channel run.
@@ -186,7 +186,7 @@ def iter_run(
     else:
         cells = field_table(res, n_null, seed)
     windows = windows_table(res, labE)
-    local = local_order_grid(res, labE, params.neighbourhood_radius)
+    local = local_order_grid(res, labE, params.neighborhood_radius)
     res_b = None
     if image_b is not None:
         res_b = yield from _part(
@@ -302,5 +302,5 @@ def run_crop(
         workers=workers,
     )
     res.params = p
-    local = local_order_grid(res, eroded, p.neighbourhood_radius)
+    local = local_order_grid(res, eroded, p.neighborhood_radius)
     return CropPreview(res, local, box)

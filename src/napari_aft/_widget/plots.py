@@ -2,7 +2,7 @@
 
 ``PlotArea`` is a matplotlib canvas (``FigureCanvasQTAgg`` with a ``Figure``, no pyplot)
 below a section's controls. It is created on the first plot (matplotlib is imported then)
-and stays hidden until then. Colours come from the napari theme (``plot_theme``). The
+and stays hidden until then. Colors come from the napari theme (``plot_theme``). The
 ``draw_*`` functions draw on a cleared figure.
 """
 
@@ -12,7 +12,7 @@ import numpy as np
 from qtpy.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
 
 PLOT_H = 360
-# one colour per series (scan radius), categorical slots in fixed order (never
+# one color per series (scan radius), categorical slots in fixed order (never
 # cycled), light / dark
 SERIES = {
     "light": [
@@ -39,7 +39,7 @@ SERIES = {
 
 
 def plot_theme(theme_name: str) -> dict:
-    """Colours of the plots from the napari theme (dark unless the theme is light)."""
+    """Colors of the plots from the napari theme (dark unless the theme is light)."""
     try:
         from napari.utils.theme import get_theme
 
@@ -68,7 +68,7 @@ class PlotArea:
         self.canvas = None
 
     def figure(self, theme_name: str):
-        """Return (cleared figure coloured for the theme, theme colours) and show the box."""
+        """Return (cleared figure colored for the theme, theme colors) and show the box."""
         if self.canvas is None:  # matplotlib is imported on the first plot
             from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
             from matplotlib.figure import Figure
@@ -91,7 +91,7 @@ class PlotArea:
 
 
 def _style(ax, th: dict, open_frame: bool):
-    """Axes background, tick colours and spines (only left / bottom if ``open_frame``)."""
+    """Axes background, tick colors and spines (only left / bottom if ``open_frame``)."""
     ax.set_facecolor(th["bg"])
     ax.tick_params(colors=th["ink"], labelsize=7)
     for side, sp in ax.spines.items():
@@ -106,12 +106,12 @@ def _grid(ax, th: dict, **kw):
 
 def draw_scan(fig, th: dict, d):
     """The scan (``scan_summary`` table ``d``): OP vs window (solid, one line per radius)
-    with the permutation null (dashed, same colour), and order_excess vs window below."""
+    with the permutation null (dashed, same color), and order_excess vs window below."""
     has_null = d["order_null"].notna().any()
     axs = fig.subplots(2 if has_null else 1, 1, sharex=True, squeeze=False)
     axs = axs[:, 0]
     windows = sorted(d["window_size"].unique())
-    for k, (n, g) in enumerate(d.groupby("neighbourhood_radius")):
+    for k, (n, g) in enumerate(d.groupby("neighborhood_radius")):
         c = th["series"][k]
         axs[0].plot(
             g["window_size"],

@@ -1,5 +1,5 @@
 """Run AFT (AFT tab) and the Results tab: output layers, results table, export, vector
-colour, cancel."""
+color, cancel."""
 
 import numpy as np
 import pandas as pd
@@ -98,7 +98,7 @@ def test_rerun_keeps_user_layer_of_same_name(make_napari_viewer_proxy, no_compan
     assert w.output_layers["local_order"] != user
 
 
-def test_vector_colour_live_and_new_runs(make_napari_viewer_proxy, no_companion, qtbot):
+def test_vector_color_live_and_new_runs(make_napari_viewer_proxy, no_companion, qtbot):
     from napari_aft._layers import NAN_RGBA
 
     v = make_napari_viewer_proxy()
@@ -106,17 +106,17 @@ def test_vector_colour_live_and_new_runs(make_napari_viewer_proxy, no_companion,
     w = AFTWidget(v)
     _run(w, qtbot)
     vec = v.layers["aft_gratings_AFT_vectors"]
-    assert vec.metadata["vector_colour"] == "local order" and vec.edge_color_mode == "colormap"
-    w.vector_colour.value = "orientation"
+    assert vec.metadata["vector_color"] == "local order" and vec.edge_color_mode == "colormap"
+    w.vector_color.value = "orientation"
     before = vec.edge_color.copy()
     lo = vec.features["local_order"].to_numpy()
     nan = ~np.isfinite(lo)
     assert nan.any() and (~nan).any()
     redraws = []
     vec.events.edge_color.connect(lambda e: redraws.append(vec.edge_color.copy()))
-    w.vector_colour.value = "local order"  # live update, no re-run
-    np.testing.assert_allclose(redraws[-1], vec.edge_color)  # last redraw sees the final colours
-    assert vec.metadata["vector_colour"] == "local order"
+    w.vector_color.value = "local order"  # live update, no re-run
+    np.testing.assert_allclose(redraws[-1], vec.edge_color)  # last redraw sees the final colors
+    assert vec.metadata["vector_color"] == "local order"
     assert not np.allclose(vec.edge_color, before)
     np.testing.assert_allclose(vec.edge_color[nan], np.tile(NAN_RGBA, (nan.sum(), 1)))
     from napari.utils.colormaps import ensure_colormap
@@ -126,25 +126,25 @@ def test_vector_colour_live_and_new_runs(make_napari_viewer_proxy, no_companion,
         ensure_colormap("viridis").map(np.clip(lo[~nan], 0, 1)),
         atol=1e-6,
     )
-    w.vector_colour.value = "orientation"
+    w.vector_color.value = "orientation"
     np.testing.assert_allclose(vec.edge_color, before, atol=1e-6)
     vec.edge_color_mode = "cycle"  # user fiddled with the layer controls
-    w.vector_colour.value = "local order"
+    w.vector_color.value = "local order"
     np.testing.assert_allclose(vec.edge_color[nan], np.tile(NAN_RGBA, (nan.sum(), 1)))
     # a feature picked in napari's layer controls sets the plugin's mode (and its colormap)
     for feat, mode in (("theta_deg", "orientation"), ("local_order", "local order")):
         old_mode = vec.edge_color_mode
-        vec.edge_color = feat  # what napari's colour-feature combo does
+        vec.edge_color = feat  # what napari's color-feature combo does
         vec.edge_color_mode = old_mode
-        assert w.vector_colour.value == mode and vec.metadata["vector_colour"] == mode
+        assert w.vector_color.value == mode and vec.metadata["vector_color"] == mode
     np.testing.assert_allclose(
         vec.edge_color[~nan],
         ensure_colormap("viridis").map(np.clip(lo[~nan], 0, 1)),
         atol=1e-6,
     )
-    _run(w, qtbot)  # new layers honour the setting
+    _run(w, qtbot)  # new layers honor the setting
     vec = v.layers["aft_gratings_AFT_vectors"]
-    assert vec.metadata["vector_colour"] == "local order"
+    assert vec.metadata["vector_color"] == "local order"
     nan = ~np.isfinite(vec.features["local_order"].to_numpy())
     np.testing.assert_allclose(vec.edge_color[nan], np.tile(NAN_RGBA, (nan.sum(), 1)))
 
@@ -191,7 +191,7 @@ def test_eccentricity_layer(make_napari_viewer_proxy, no_companion, qtbot):
 def test_export_after_cancel_keeps_last_run(
     make_napari_viewer_proxy, no_companion, qtbot, tmp_path
 ):
-    """A cancelled run leaves the export of the last finished run as it was."""
+    """A canceled run leaves the export of the last finished run as it was."""
     v = make_napari_viewer_proxy()
     _add_sample(v)
     big = v.add_image(

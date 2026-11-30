@@ -1,7 +1,7 @@
 """Co-orientation of two channels: window-by-window agreement of their AFT angles
 (napari-free).
 
-Both channels are analysed on the same window grid with the same parameters and mask. Per
+Both channels are analyzed on the same window grid with the same parameters and mask. Per
 cell, over the windows valid in both channels:
 
 * ``agreement_cos2d`` = mean cos 2(θA − θB): 1 = identical, 0 = unrelated, −1 = orthogonal.
@@ -101,7 +101,7 @@ def coorientation_table(
 ) -> pd.DataFrame:
     """One row per cell of ``labels`` (in that order, the cell table's labels) with
     ``CELL_COLS`` (plus ``NULL_COLS`` if ``n_null`` > 0). A window belongs to cell L iff its
-    centre lies in ``eroded`` label L, as in ``cell_table``. ``eroded`` None = whole field:
+    center lies in ``eroded`` label L, as in ``cell_table``. ``eroded`` None = whole field:
     one row, label 0, over every window of the grid."""
     check_same_grid(a, b)
     if eroded is None:

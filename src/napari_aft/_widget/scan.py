@@ -1,7 +1,7 @@
-"""Parameter search tab: the order parameter vs window size, one line per neighbourhood
+"""Parameter search tab: the order parameter vs window size, one line per neighborhood
 radius (``core.scan``).
 
-The scan runs in a background job on the analysed plane, with the other parameters of the AFT
+The scan runs in a background job on the analyzed plane, with the other parameters of the AFT
 tab. θ grids are cached across scans. With labels the plot shows the median over cells or one
 cell, and the *Plot* row appears once there is that choice.
 """
@@ -58,7 +58,7 @@ class ScanSection:
         )
         self.scan_button = PushButton(
             text="Scan",
-            tooltip="Plots the order parameter against window size on the analysed plane, "
+            tooltip="Plots the order parameter against window size on the analyzed plane, "
             "per cell with labels. With null permutations above 0, the plot adds the "
             "permutation null as dashed lines.",
         )
@@ -73,7 +73,7 @@ class ScanSection:
             self.scan_cancel_button,
             self.scan_progress,
             self._set_scan_status,
-            "Scan cancelled.",
+            "Scan canceled.",
             has_result=lambda: self.last_scan is not None,
             on_finished=shared.refresh,
         )
@@ -81,7 +81,7 @@ class ScanSection:
             "Parameter search",
             [
                 ("Window sizes (px)", self.scan_windows, None),
-                ("Neighbourhood radii", self.scan_radii, None),
+                ("Neighborhood radii", self.scan_radii, None),
                 (
                     None,
                     pair(self.scan_button, self.scan_cancel_button),
@@ -121,7 +121,7 @@ class ScanSection:
             windows = parse_ints(self.scan_windows.value, "Window sizes", 3)
             radii = parse_ints(
                 self.scan_radii.value,
-                "Neighbourhood radii",
+                "Neighborhood radii",
                 1,
                 len(SERIES["dark"]),
             )

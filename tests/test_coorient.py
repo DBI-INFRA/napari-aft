@@ -31,7 +31,7 @@ def _noise(shape, seed, sigma=1.5):
 
 @pytest.fixture(scope="module")
 def two_channels():
-    """Quadrant sample (A) and the same fibres with independent noise (B), plus labels."""
+    """Quadrant sample (A) and the same fibers with independent noise (B), plus labels."""
     im, lab = make_sample(256)
     b = im + np.random.default_rng(7).normal(0, 40, im.shape).astype(np.float32)
     return im, b, lab
@@ -52,7 +52,7 @@ def test_identical_channels_agree_exactly(two_channels):
 
 
 def test_orthogonal_gratings():
-    """0° vs 90° fibres: cos 2Δθ = −1 and |Δθ| = 90° in every window. 90° may come out as
+    """0° vs 90° fibers: cos 2Δθ = −1 and |Δθ| = 90° in every window. 90° may come out as
     ±90°, and the axial difference is 90° either way."""
     a, b = grating((256, 256), 0), grating((256, 256), 90)
     r = run(a, None, AFTParams(33), image_b=b)
@@ -100,7 +100,7 @@ def test_nan_windows_and_empty_cells(two_channels):
     left out. A cell without windows gets n 0 and NaN."""
     im, b, lab = two_channels
     lab = lab.astype(np.int32)
-    lab[100:104, 100:104] = 9  # smaller than a window: no window centre in it
+    lab[100:104, 100:104] = 9  # smaller than a window: no window center in it
     b = b.copy()
     b[:140, :140] = 0  # B's windows of cell 1 are below the intensity threshold
     p = AFTParams(33, intensity_thresh=1.0, eccentricity_thresh=0.05)
@@ -184,7 +184,7 @@ def test_parity_with_per_label_loop(two_channels, params):
 
 def test_permutation_null(two_channels):
     """The null is the agreement of the two angle distributions without window-by-window
-    correspondence: close to Re(z̄_A conj z̄_B) (z̄ = mean exp(2iθ)). A cell whose fibres are
+    correspondence: close to Re(z̄_A conj z̄_B) (z̄ = mean exp(2iθ)). A cell whose fibers are
     aligned in both channels has a null near its agreement and an excess near 0. In the noise
     quadrant the excess is large (only window-level co-variation)."""
     im, b, lab = two_channels

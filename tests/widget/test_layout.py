@@ -19,7 +19,7 @@ def test_defaults_empty_viewer(make_napari_viewer_proxy, no_companion):
     assert (
         p.window_size,
         p.overlap,
-        p.neighbourhood_radius,
+        p.neighborhood_radius,
         p.intensity_thresh,
         p.eccentricity_thresh,
         p.blur_sigma,
@@ -61,11 +61,11 @@ def test_layout_aligned_grid_and_scroll(make_napari_viewer_proxy, no_companion, 
         "Preset",
         "Window size (px)",
         "Step (× window)",
-        "Neighbourhood radius",
+        "Neighborhood radius",
         "Intensity threshold",
         "Eccentricity threshold",
         "Null permutations",
-        "Vector colour",
+        "Vector color",
     ]
     assert [r[0].text() for r in w.rows["Input"]] == [
         "Image",

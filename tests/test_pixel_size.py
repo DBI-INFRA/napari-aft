@@ -110,7 +110,7 @@ def test_file_metadata_imagej_ome_and_uncalibrated(tmp_path):
         assert s.source == px.FILE and s.detail == f.name
         assert pixel_size_of(open_image(f)).um == pytest.approx(um)
     # uncalibrated: plain TIFF (bioio-tifffile reports its default resolution as µm),
-    # 72 dpi, centimetre tags without ImageJ metadata, ImageJ without a unit, PNG
+    # 72 dpi, centimeter tags without ImageJ metadata, ImageJ without a unit, PNG
     tifffile.imwrite(tmp_path / "plain.tif", np.zeros((8, 8), np.uint8))
     tifffile.imwrite(
         tmp_path / "dpi.tif",
@@ -161,7 +161,7 @@ def test_um_to_px_rules():
     um = px.lengths_um(AFTParams(49, 0.5, 2, blur_sigma=2.0, erosion_px=8.0), 0.1)
     assert um["window_size_um"] == pytest.approx(4.9)
     assert um["step_um"] == pytest.approx(2.4)
-    assert um["neighbourhood_extent_um"] == pytest.approx(5 * 2.4)
+    assert um["neighborhood_extent_um"] == pytest.approx(5 * 2.4)
     assert um["erosion_um"] == pytest.approx(0.8)
     assert [px.fmt_um(v) for v in (0.248, 6.076, 17.856, 152.4)] == [
         "0.25 µm",

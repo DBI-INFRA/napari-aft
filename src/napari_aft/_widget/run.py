@@ -77,7 +77,7 @@ class RunSection:
             self.cancel_button,
             self.progress,
             self._set_status,
-            "Cancelled.",
+            "Canceled.",
             has_result=lambda: self.last_run is not None,
             on_finished=shared.refresh,
         )
@@ -158,7 +158,7 @@ class RunSection:
                 run,
                 lyr,
                 ctx["metadata"],
-                vector_colour=self.shared.vector_colour,
+                vector_color=self.shared.vector_color,
             )
         self._fill_table(run)
         self.export_button.enabled = True

@@ -1,27 +1,27 @@
 """Batch over a folder of image / mask pairs (napari-free).
 
 ``core.pairing`` (``pair_folder``) gives the pairs and ``core.reading`` reads the files with
-bioio. Each image is analysed as one 2D plane by the widget's code path: ``iter_run``, then
+bioio. Each image is analyzed as one 2D plane by the widget's code path: ``iter_run``, then
 ``export_run``. An image with a mask gets per-cell results. An image without one (rule
-``none``, or no mask found) is analysed as a whole field. The outputs equal a run and export
+``none``, or no mask found) is analyzed as a whole field. The outputs equal a run and export
 in the widget with the same image, mask and parameters. The provenance adds the batch's file
 names under ``batch``.
 
 Outputs go to a separate folder (default ``<image folder>/output``), never into the image or
 mask folder. ``AFT_batch_summary.csv`` has one row per image (``SUMMARY_COLS``) plus one row
-per unused mask. It is rewritten after every image, so a cancelled batch keeps what is done.
+per unused mask. It is rewritten after every image, so a canceled batch keeps what is done.
 
 * ``median_order_parameter``: the order parameter of the image's window grid. Every window
-  whose centre lies in the mask (with labels: in any cell) is analysed, and neighbours across
+  whose center lies in the mask (with labels: in any cell) is analyzed, and neighbors across
   cells count.
 * ``median_cell_order_parameter``: the median of the cells' order parameters (NaN cells
-  ignored). NaN for an image analysed as a whole field.
+  ignored). NaN for an image analyzed as a whole field.
 
 With a second channel index (``channel_b``, 0-based along C or S like ``channel``), every
-image is also analysed on that channel with the same parameters and mask (``core.coorient``).
+image is also analyzed on that channel with the same parameters and mask (``core.coorient``).
 Its cells and windows CSVs get the co-orientation columns, and the summary adds
 ``SUMMARY_COLS_COORIENT``. An image without that channel (single-channel file, index out of
-range, or the analysed channel itself) is an error for that image.
+range, or the analyzed channel itself) is an error for that image.
 
 Pixel size (``core.pixel_size``): each file's bioio ``physical_pixel_sizes``, unless
 ``um_per_px`` gives one for all images (from Python). With a pixel size the exports get their
@@ -132,7 +132,7 @@ def provenance(
     )
 
 
-def iter_analyse(
+def iter_analyze(
     item: BatchItem,
     outdir: str | Path,
     paramset: ParamSet,
@@ -207,7 +207,7 @@ def iter_analyse(
         "n_cells": len(run.cells) if run.per_cell else np.nan,
         "n_windows": int(run.result.in_mask.sum()),
         "n_valid_windows": run.result.n_valid,
-        "median_order_parameter": order_parameter(run.result.theta, p.neighbourhood_radius)[0],
+        "median_order_parameter": order_parameter(run.result.theta, p.neighborhood_radius)[0],
         "median_cell_order_parameter": (
             nan_median(run.cells["order_parameter"]) if run.per_cell else np.nan
         ),
@@ -231,7 +231,7 @@ def iter_batch(
     channel_b: int | None = None,
     workers: int = -1,
 ) -> Iterator[tuple[int, int]]:
-    """Analyse every image of ``pairing``. Yields (done, total) progress (``UNITS`` per
+    """Analyze every image of ``pairing``. Yields (done, total) progress (``UNITS`` per
     image) and returns the summary table (``SUMMARY_COLS``). The table is also written to
     ``outdir/AFT_batch_summary.csv`` after every image. An error in one image (no reader,
     not one 2D plane, mask of another shape, µm preset without a pixel size, ...) is
@@ -254,7 +254,7 @@ def iter_batch(
         }
         if not item.skip:
             try:
-                gen = iter_analyse(
+                gen = iter_analyze(
                     item,
                     out,
                     paramset,

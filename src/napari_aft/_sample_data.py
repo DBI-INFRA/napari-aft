@@ -1,6 +1,6 @@
 """Sample data: synthetic gratings, and a real actin-stained cell.
 
-Synthetic sample: four quadrants with known fibre angles plus isotropic noise. Angles use the
+Synthetic sample: four quadrants with known fiber angles plus isotropic noise. Angles use the
 AFT convention (degrees counter-clockwise from +x, y UP on screen). Generated locally (no
 download), plain px (no scale or units). Expected AFT output with the default parameters
 (33 px window): the 0° and -45° quadrants are exact, +30° reads about +28.5° (the estimator's
@@ -21,11 +21,11 @@ QUADRANT_ANGLES = {
     1: 0.0,
     2: 30.0,
     3: -45.0,
-}  # label -> fibre angle (deg), label 4 is noise
+}  # label -> fiber angle (deg), label 4 is noise
 
 
 def grating(shape: tuple[int, int], angle_deg: float, period: float = 8.0) -> np.ndarray:
-    """Cosine grating whose stripes (fibres) run at ``angle_deg`` (AFT convention): along
+    """Cosine grating whose stripes (fibers) run at ``angle_deg`` (AFT convention): along
     (cos a, -sin a) in (x, y-down) image coordinates. Intensity varies along the normal."""
     a = np.radians(angle_deg)
     yy, xx = np.mgrid[0 : shape[0], 0 : shape[1]].astype(np.float64)
@@ -81,7 +81,7 @@ def make_cell_sample():
     um = pixel_size_of(image).um
     mask, _ = read_mask(DATA / "mask_actin_single_cell.tif", plane.shape)
     kw = {"scale": (um, um), "units": "µm"}
-    # the cell is dim in the full uint8 range, so clip at its bright fibres
+    # the cell is dim in the full uint8 range, so clip at its bright fibers
     clim = (0, float(np.percentile(plane[mask > 0], 99.5)))
     image_kw = {"name": "actin_single_cell", "colormap": "gray", "contrast_limits": clim}
     return [

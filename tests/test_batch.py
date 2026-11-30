@@ -108,10 +108,10 @@ def test_pair_prefix_same_folder(tmp_path):
     ]
     assert p.ignored == []
     assert p.describe() == (
-        "2 images: 2 to analyse (1 with a mask, 1 without: whole field); 1 unused masks."
+        "2 images: 2 to analyze (1 with a mask, 1 without: whole field); 1 unused masks."
     )
     assert pair_folder(d, rule="none").describe() == (
-        "2 images: 2 to analyse (whole field); 2 files ignored."
+        "2 images: 2 to analyze (whole field); 2 files ignored."
     )
 
 
@@ -180,10 +180,10 @@ def test_pair_separate_folder_same_name_and_none(tmp_path):
     assert [m.name for m, _ in p.unused_masks] == ["img3.tif"]
     # auto in a separate folder: same name is the last resort
     assert _names(pair_folder(imgs, masks)) == _names(p)
-    # none: every image whole field, masks never analysed as images
+    # none: every image whole field, masks never analyzed as images
     q = pair_folder(imgs, rule="none")
     assert _names(q) == [("img2.tif", None, ""), ("img10.tif", None, "")]
-    assert q.describe().startswith("2 images: 2 to analyse (whole field)")
+    assert q.describe().startswith("2 images: 2 to analyze (whole field)")
     assert [f.name for f, _ in q.ignored] == ["mask_img2.tif"]
     with pytest.raises(ValueError, match="separate mask folder"):
         pair_folder(imgs, imgs, "same")
@@ -491,7 +491,7 @@ def test_batch_errors_reported_per_image(tmp_path, sample):
     assert by.loc["a.tif", "status"] == OK
     assert by.loc["c.tif", "status"] == ERROR
     assert "!= image plane" in by.loc["c.tif", "error"]
-    # an image without a mask is analysed as a whole field, not skipped
+    # an image without a mask is analyzed as a whole field, not skipped
     e = by.loc["e.tif"]
     assert e.status == OK and e.error == "" and e["mask"] == ""
     assert e.mask_type == "none" and pd.isna(e.n_cells)
@@ -535,7 +535,7 @@ def test_batch_progress_and_partial_summary(tmp_path, sample):
     seen = []
     while len(seen) < 2 or seen[-1][0] < 1000:  # through the first image
         seen.append(next(gen))
-    gen.close()  # cancelled
+    gen.close()  # canceled
     assert all(t == 3000 for _, t in seen)
     assert [d for d, _ in seen] == sorted(d for d, _ in seen)
     partial = pd.read_csv(out / SUMMARY_NAME)
@@ -603,7 +603,7 @@ def test_export_um_columns(tmp_path, sample):
     np.testing.assert_allclose(b.centroid_y_um, a.centroid_y_px * 0.124)
     assert b.window_size_um.iloc[0] == pytest.approx(33 * 0.124)
     assert b.step_um.iloc[0] == pytest.approx(16 * 0.124)
-    assert b.neighbourhood_extent_um.iloc[0] == pytest.approx(5 * 16 * 0.124)
+    assert b.neighborhood_extent_um.iloc[0] == pytest.approx(5 * 16 * 0.124)
     assert b.erosion_um.iloc[0] == pytest.approx(4 * 0.124)
     wa, wb = (pd.read_csv(x["windows"]) for x in (px_only, um))
     assert list(wb.columns) == [*wa.columns, *UM_WINDOW_COLS]
@@ -723,7 +723,7 @@ def test_batch_coorientation(tmp_path, sample):
     assert prov["coorientation"] == {"image": "two", "channel": 1}
     assert list(cells.columns[-5:]) == [*CELL_COLS, *NULL_COLS]
     assert row.median_cell_agreement_cos2d == pytest.approx(np.nanmedian(r.cells.agreement_cos2d))
-    # channel out of range, or the analysed channel itself: errors per image
+    # channel out of range, or the analyzed channel itself: errors per image
     s = batch(pair_folder(d), tmp_path / "bad", PS, channel=1, channel_b=5)
     assert (
         s.set_index("image")
@@ -732,7 +732,7 @@ def test_batch_coorientation(tmp_path, sample):
     )
     s = batch(pair_folder(d), tmp_path / "same", PS, channel=1, channel_b=1)
     assert s.set_index("image").loc["two.tif", "error"] == (
-        "co-orientation channel 1 is the analysed channel"
+        "co-orientation channel 1 is the analyzed channel"
     )
     # off: single-channel summary columns, files without the co-orientation columns
     s = batch(pair_folder(d), tmp_path / "off", PS, channel=1)

@@ -1,14 +1,14 @@
 # napari-aft
 
-napari-aft measures how well fibres are aligned in microscopy images. It brings
+napari-aft measures how well fibers are aligned in microscopy images. It brings
 **AFT (Alignment by Fourier Transform)**
 ([Marcotti et al., 2021](https://doi.org/10.3389/fcomp.2021.745831)) to
 [napari](https://napari.org).
 
-AFT splits the image into small overlapping windows and finds the main fibre direction in each
-one. It then compares each window with its neighbours. This allows it to measure
-the **order parameter**, which describes how much neighbouring windows agree on alignment.
-When fibres point in random directions, it is 0 and it is 1 when they all point
+AFT splits the image into small overlapping windows and finds the main fiber direction in each
+one. It then compares each window with its neighbors. This allows it to measure
+the **order parameter**, which describes how much neighboring windows agree on alignment.
+When fibers point in random directions, it is 0 and it is 1 when they all point
 the same way. napari-aft allows measuring this either per cell or for a whole
 image.
 
@@ -19,7 +19,7 @@ image.
 ## What it does
 napari-aft allows you to:
 
-- Detect the **fibre direction per window**
+- Detect the **fiber direction per window**
 - Measure the **order parameter per cell** or the whole image
 - Perform **parameter searches** to understand how sensitive your measurements
   are to parameters
@@ -62,7 +62,7 @@ pip install "napari-aft[cellpose] @ git+https://github.com/DBI-INFRA/napari-aft"
 4. Once happy, click **Run AFT**.
 5. To see the effect of parameters on the result more systematically, open the *Parameter search* tab and click **Scan** to compare window sizes.
 
-To analyse your own images, open them in napari and pick them under *Input*.
+To analyze your own images, open them in napari and pick them under *Input*.
 
 ## Documentation
 
@@ -79,7 +79,7 @@ If you use napari-aft, please cite the AFT paper:
 The periodic plus smooth decomposition is from Moisan L. (2011), *Periodic plus smooth image
 decomposition*, J Math Imaging Vis 39:161–179.
 
-## Licence
+## License
 
 See `LICENSE`. napari-aft re-implements AFT from
 [OakesLab/AFT-Alignment_by_Fourier_Transform](https://github.com/OakesLab/AFT-Alignment_by_Fourier_Transform)

@@ -8,8 +8,8 @@ Method
 ------
 * Window grid: r, c = radius, radius+step, ... < N-radius, with step = int(ws*overlap). An even
   ws is made odd.
-* A window belongs to the mask iff its centre pixel is in the mask.
-* A window is analysed iff ``mean(window) > intensity_thresh`` on the (optionally pre-blurred)
+* A window belongs to the mask iff its center pixel is in the mask.
+* A window is analyzed iff ``mean(window) > intensity_thresh`` on the (optionally pre-blurred)
   image.
 * Periodic + smooth decomposition (Moisan 2011), with fx[0,0]=0 (no division by zero at DC).
 * |fftshift(fft2(p))| (no log, DC kept) times a disk mask of radius ws/4
@@ -17,10 +17,10 @@ Method
 * Least second moments give theta (+pi/2, wrapped to (-pi/2, pi/2]) and the eccentricity.
 * theta is NaN if ``ecc < eccentricity_thresh``, or if the window is flat (NaN eccentricity:
   only the DC term, so no orientation).
-* Order parameter: the median over grid-interior centres of 2*nanmean(cos^2(dtheta) - 1/2)
-  over the (2n+1)^2 - 1 neighbours.
+* Order parameter: the median over grid-interior centers of 2*nanmean(cos^2(dtheta) - 1/2)
+  over the (2n+1)^2 - 1 neighbors.
 
-Windows are processed in vectorised batches (scipy.fft, multithreaded). Labels and the
+Windows are processed in vectorized batches (scipy.fft, multithreaded). Labels and the
 per-cell tables are in ``core.cells``.
 
 Angle convention: degrees in (-90, 90], counter-clockwise from +x with y pointing UP on the
@@ -45,8 +45,8 @@ class AFTParams:
 
     window_size : px (made odd).
     overlap     : grid step = int(window_size * overlap), so 0.5 overlaps windows by half.
-    neighbourhood_radius : order-parameter neighbourhood in windows ((2n+1)^2 block).
-    intensity_thresh     : window analysed iff mean(window) > this (after pre-blur).
+    neighborhood_radius : order-parameter neighborhood in windows ((2n+1)^2 block).
+    intensity_thresh     : window analyzed iff mean(window) > this (after pre-blur).
     eccentricity_thresh  : ecc < this -> NaN (0 = off, 0.4 inflates OP by selection).
     blur_sigma  : Gaussian pre-blur, px (scipy, mode='nearest').
     erosion_px  : per-label erosion before windows are assigned to cells.
@@ -54,7 +54,7 @@ class AFTParams:
 
     window_size: int = 33
     overlap: float = 0.5
-    neighbourhood_radius: int = 2
+    neighborhood_radius: int = 2
     intensity_thresh: float = 0.0
     eccentricity_thresh: float = 0.0
     blur_sigma: float = 0.0
@@ -64,7 +64,7 @@ class AFTParams:
         self.window_size = int(self.window_size)
         if self.window_size % 2 == 0:
             self.window_size += 1
-        self.neighbourhood_radius = int(self.neighbourhood_radius)
+        self.neighborhood_radius = int(self.neighborhood_radius)
 
     @property
     def radius(self) -> int:
@@ -80,9 +80,9 @@ class AFTParams:
         return self.blur_sigma == 0 and self.erosion_px == 0
 
     @property
-    def neighbourhood_extent(self) -> int:
-        """px covered by the (2n+1) windows of one neighbourhood side: (2n+1) × step."""
-        return (2 * self.neighbourhood_radius + 1) * self.step
+    def neighborhood_extent(self) -> int:
+        """px covered by the (2n+1) windows of one neighborhood side: (2n+1) × step."""
+        return (2 * self.neighborhood_radius + 1) * self.step
 
 
 DEFAULT_PARAMS = AFTParams()
@@ -92,12 +92,12 @@ DEFAULT_PARAMS = AFTParams()
 class AFTResult:
     """Window grid of one AFT run (grid index [i, j] <-> pixel (row=rpos[i], col=cpos[j]))."""
 
-    rpos: np.ndarray  # window-centre rows (px)
-    cpos: np.ndarray  # window-centre cols (px)
-    theta: np.ndarray  # (nr, nc) radians, NaN = not analysed / rejected
+    rpos: np.ndarray  # window-center rows (px)
+    cpos: np.ndarray  # window-center cols (px)
+    theta: np.ndarray  # (nr, nc) radians, NaN = not analyzed / rejected
     eccentricity: np.ndarray  # (nr, nc)
     window_mean: np.ndarray  # (nr, nc) mean intensity of in-mask windows, NaN elsewhere
-    in_mask: np.ndarray  # (nr, nc) bool, centre pixel in mask
+    in_mask: np.ndarray  # (nr, nc) bool, center pixel in mask
     params: AFTParams
     runtime_s: float = 0.0
 
@@ -106,7 +106,7 @@ class AFTResult:
         return int(np.isfinite(self.theta).sum())
 
 
-class AFTCancelled(Exception):
+class AFTCanceled(Exception):
     """Raised by a progress callback to abort a run."""
 
 
@@ -114,8 +114,8 @@ class AFTCancelled(Exception):
 # windows
 # ---------------------------------------------------------------------------------------------
 def _disk_window_mask(window_size: int) -> np.ndarray:
-    """The spectrum mask: a centred delta correlated with ``disk(radius*0.5)`` and rounded. The
-    kernel is anchored at (kh//2, kw//2), so an even-sized disk is off-centre by half a pixel."""
+    """The spectrum mask: a centered delta correlated with ``disk(radius*0.5)`` and rounded. The
+    kernel is anchored at (kh//2, kw//2), so an even-sized disk is off-center by half a pixel."""
     from skimage.morphology import disk
 
     radius = window_size // 2
@@ -131,7 +131,7 @@ def _disk_window_mask(window_size: int) -> np.ndarray:
 
 
 def window_grid(shape: tuple[int, int], p: AFTParams):
-    """Window-centre rows and columns (px) of the grid on an image of ``shape``."""
+    """Window-center rows and columns (px) of the grid on an image of ``shape``."""
     H, W = shape
     r = p.radius
     if p.step < 1:
@@ -183,7 +183,7 @@ def _window_kernel(n: int) -> _WindowKernel:
 
 def _batch_orientation(win: np.ndarray, workers: int):
     """theta, ecc for a batch of float32 windows (B, ws, ws): periodic decomposition, FFT,
-    normalisation and least second moments, rearranged:
+    normalization and least second moments, rearranged:
 
     * p = win - s with s = ifft2(fft2(v) * denom), so fft2(p) = fft2(win) - fft2(v) * denom
       (no inverse FFT).
@@ -241,7 +241,7 @@ def iter_aft_local_order(
 ) -> Iterator[tuple[int, int]]:
     """Generator form of ``aft_local_order``: yields (windows done, windows total) after every
     batch and *returns* the AFTResult (``res = yield from iter_aft_local_order(...)``). Used by
-    the widget's thread worker, so a run can report progress and be cancelled between batches."""
+    the widget's thread worker, so a run can report progress and be canceled between batches."""
     from numpy.lib.stride_tricks import sliding_window_view
 
     image = np.asarray(image)
@@ -297,12 +297,12 @@ def aft_local_order(
 ) -> AFTResult:
     """Local orientation (theta, eccentricity) on the AFT window grid of a 2D image.
 
-    ``mask`` (bool or label image): only windows whose centre pixel is in the mask are
-    analysed. The pre-blur (params.blur_sigma) is applied to the whole image
+    ``mask`` (bool or label image): only windows whose center pixel is in the mask are
+    analyzed. The pre-blur (params.blur_sigma) is applied to the whole image
     first. Erosion is not applied here. Pass an eroded mask (``per_cell_aft`` does this).
     ``batch`` = windows per FFT batch (default: ~5e6 pixels per batch). ``workers`` = threads
     per FFT (``scipy.fft``, -1 = all cores). ``progress(done, total)`` is called after every
-    batch (raise ``AFTCancelled`` in it to abort).
+    batch (raise ``AFTCanceled`` in it to abort).
     """
     return drain(iter_aft_local_order(image, params, mask, batch, workers), progress)
 
@@ -323,14 +323,14 @@ def _block_sums(a: np.ndarray, n: int) -> np.ndarray:
 def _local_order(theta: np.ndarray, n: int) -> np.ndarray:
     """Local order of every grid position at least n from the edge, over the last two axes:
     2*nanmean(cos^2(theta_nb - theta_c) - 1/2) = nanmean(cos 2(theta_nb - theta_c)) over the
-    other windows of the block, NaN if theta_c or every neighbour is NaN. With
+    other windows of the block, NaN if theta_c or every neighbor is NaN. With
     cos 2(a - b) = cos2a cos2b + sin2a sin2b this is (C_c ΣC_nb + S_c ΣS_nb) / #nb with
-    C, S = cos 2θ, sin 2θ (0 where NaN), so no trigonometry per neighbour pair."""
+    C, S = cos 2θ, sin 2θ (0 where NaN), so no trigonometry per neighbor pair."""
     ok = np.isfinite(theta)
     t2 = 2 * np.where(ok, theta, 0.0)
     C, S, K = np.cos(t2) * ok, np.sin(t2) * ok, ok.astype(np.float64)
     inner = (..., slice(n, theta.shape[-2] - n), slice(n, theta.shape[-1] - n))
-    # block sums minus the centre = sums over the neighbours
+    # block sums minus the center = sums over the neighbors
     sc = _block_sums(C, n) - C[inner]
     ss = _block_sums(S, n) - S[inner]
     k = _block_sums(K, n) - K[inner]
@@ -339,14 +339,14 @@ def _local_order(theta: np.ndarray, n: int) -> np.ndarray:
         return np.where(valid, (C[inner] * sc + S[inner] * ss) / k, np.nan)
 
 
-def order_parameter(theta: np.ndarray, neighbourhood_radius: int, return_map: bool = False):
+def order_parameter(theta: np.ndarray, neighborhood_radius: int, return_map: bool = False):
     """AFT order parameter of a theta grid.
 
     For every grid position at least n windows from the GRID edge whose own theta is finite:
     2*nanmean(cos^2(theta_nb - theta_c) - 1/2) over the other windows of the (2n+1)^2 block
-    (skipped if all neighbours are NaN). Returns (median, mean, n_centres[, local_map]).
+    (skipped if all neighbors are NaN). Returns (median, mean, n_centers[, local_map]).
     """
-    n = int(neighbourhood_radius)
+    n = int(neighborhood_radius)
     nr, nc = theta.shape
     local = np.full(theta.shape, np.nan)
     if nr <= 2 * n or nc <= 2 * n:
@@ -359,12 +359,12 @@ def order_parameter(theta: np.ndarray, neighbourhood_radius: int, return_map: bo
     return (med, mean, int(vals.size), local) if return_map else (med, mean, int(vals.size))
 
 
-NULL_CHUNK = 2_000_000  # grid positions per vectorised batch of permutations
+NULL_CHUNK = 2_000_000  # grid positions per vectorized batch of permutations
 
 
 def order_null(
     theta: np.ndarray,
-    neighbourhood_radius: int,
+    neighborhood_radius: int,
     n_null: int,
     rng: np.random.Generator | None = None,
 ) -> float:
@@ -377,7 +377,7 @@ def order_null(
     vi = np.nonzero(np.isfinite(theta))
     if n_null <= 0 or vi[0].size <= 1:
         return np.nan
-    n = int(neighbourhood_radius)
+    n = int(neighborhood_radius)
     nr, nc = theta.shape
     if nr <= 2 * n or nc <= 2 * n:
         return np.nan
@@ -427,4 +427,4 @@ def field_aft(
     """Whole-field AFT (no labels, optional binary mask, no erosion).
     Returns (order_parameter, AFTResult). ``workers``: threads per FFT (-1 = all cores)."""
     res = aft_local_order(image, params, mask=mask, workers=workers)
-    return order_parameter(res.theta, params.neighbourhood_radius)[0], res
+    return order_parameter(res.theta, params.neighborhood_radius)[0], res

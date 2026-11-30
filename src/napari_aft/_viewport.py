@@ -28,17 +28,17 @@ def view_box(viewer, image_layer) -> tuple[float, float, float, float]:
     edges, which ``run_crop`` clips to the image)."""
     camera, size = camera_canvas(viewer)
     scale, translate = yx_transform(image_layer)
-    centre = np.asarray(camera.center[-2:], float)
+    center = np.asarray(camera.center[-2:], float)
     half = size / max(float(camera.zoom), 1e-9) / 2
-    lo = (centre - half - translate) / scale + 0.5
-    hi = (centre + half - translate) / scale + 0.5
+    lo = (center - half - translate) / scale + 0.5
+    hi = (center + half - translate) / scale + 0.5
     return lo[0], hi[0], lo[1], hi[1]
 
 
 def focus_cell(
     viewer, labels: np.ndarray | None, label: int, image_layer=None, margin=1.5
 ) -> bool:
-    """Centre and zoom the camera on a cell (bounding box of ``label`` in the analysed
+    """Center and zoom the camera on a cell (bounding box of ``label`` in the analyzed
     ``labels``, placed as ``image_layer``)."""
     from scipy.ndimage import find_objects
 
@@ -53,9 +53,9 @@ def focus_cell(
     )
     lo = np.array([sl[0].start, sl[1].start], float)
     hi = np.array([sl[0].stop, sl[1].stop], float)
-    centre = translate + scale * (lo + hi - 1) / 2
+    center = translate + scale * (lo + hi - 1) / 2
     extent = (hi - lo) * scale * margin
     camera, size = camera_canvas(viewer)
-    camera.center = tuple(centre)
+    camera.center = tuple(center)
     camera.zoom = float(np.min(size / np.maximum(extent, 1e-9)))
     return True

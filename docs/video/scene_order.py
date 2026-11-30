@@ -1,4 +1,4 @@
-"""From directions to one number: each window's local order from its 5 x 5 neighbourhood, the
+"""From directions to one number: each window's local order from its 5 x 5 neighborhood, the
 local order of every window, and their median, the order parameter."""
 
 import numpy as np
@@ -21,11 +21,11 @@ from matplotlib.colors import to_rgba
 from matplotlib.patches import Polygon
 from scene_grid import GRID_IJ, LOCAL, MID, OP, PARAMS, RES, SEGS, segment_index, square
 
-MOVE = (1.0, 2.2)  # the cell moves left and the neighbourhood detail appears
-SCORE = (4.0, 5.0)  # the neighbours take the colour of their agreement with the centre
-MEAN = 7.5  # the local order of the first neighbourhood
-PAN = (8.5, 11.5)  # the highlight glides to the second neighbourhood
-ALL = (15.0, 16.0)  # every line takes the colour of its local order
+MOVE = (1.0, 2.2)  # the cell moves left and the neighborhood detail appears
+SCORE = (4.0, 5.0)  # the neighbors take the color of their agreement with the center
+MEAN = 7.5  # the local order of the first neighborhood
+PAN = (8.5, 11.5)  # the highlight glides to the second neighborhood
+ALL = (15.0, 16.0)  # every line takes the color of its local order
 OUT = (18.5, 20.0)  # the view opens to the whole cell and the marker finds the median
 DURATION = 21.5
 CAPTIONS = [
@@ -38,11 +38,11 @@ CAPTIONS = [
 ]
 HOLDS = [(2.9, 1.3), (3.9, 0.9), (6.4, 1.5), (13.9, 2.5), (17.4, 1.0), (21.4, 0.9)]
 
-N = PARAMS.neighbourhood_radius
-HOODS = [(34, 27), (37, 46)]  # grid (row, col): the first window of the video, crossing fibres
+N = PARAMS.neighborhood_radius
+HOODS = [(34, 27), (37, 46)]  # grid (row, col): the first window of the video, crossing fibers
 CYAN = "#4cc9f0"
 VIRIDIS = colormaps["viridis"]
-GREY = (0.5, 0.5, 0.5, 1.0)  # the plugin's colour for windows without a local order
+GRAY = (0.5, 0.5, 0.5, 1.0)  # the plugin's color for windows without a local order
 
 SIDE = 740  # px, the two panels side by side
 LEFT = [60 / PX[0], 0.57 - SIDE / 2 / PX[1], SIDE / PX[0], SIDE / PX[1]]
@@ -50,18 +50,18 @@ RIGHT = [860 / PX[0], LEFT[1], LEFT[2], LEFT[3]]
 
 
 def hood(i, j):
-    """Segment indices of the window at grid (i, j) and of its neighbours, and the neighbours'
+    """Segment indices of the window at grid (i, j) and of its neighbors, and the neighbors'
     agreement with it, cos 2(theta_nb - theta_c). Checks that their mean is the local order."""
     near = (abs(GRID_IJ[:, 0] - i) <= N) & (abs(GRID_IJ[:, 1] - j) <= N)
-    centre = segment_index(i, j)
-    nbs = np.flatnonzero(near & (np.arange(len(SEGS)) != centre))
+    center = segment_index(i, j)
+    nbs = np.flatnonzero(near & (np.arange(len(SEGS)) != center))
     score = np.cos(2 * (RES.theta[tuple(GRID_IJ[nbs].T)] - RES.theta[i, j]))
     assert len(nbs) == (2 * N + 1) ** 2 - 1 and np.isclose(score.mean(), LOCAL[i, j])
-    return centre, nbs, score
+    return center, nbs, score
 
 
 def on_path(p):
-    """Grid (row, col) of the window nearest the block centre at fraction ``p`` of the pan."""
+    """Grid (row, col) of the window nearest the block center at fraction ``p`` of the pan."""
     (i0, j0), (i1, j1) = HOODS
     return round(i0 + p * (i1 - i0)), round(j0 + p * (j1 - j0))
 
@@ -86,7 +86,7 @@ def build(fig):
     lines = LineCollection(SEGS, colors=YELLOW, capstyle="round", lw=3)
     cell.add_collection(lines)
     local = np.array(
-        [GREY if np.isnan(v) else VIRIDIS(v) for v in np.clip(LOCAL[tuple(GRID_IJ.T)], 0, 1)]
+        [GRAY if np.isnan(v) else VIRIDIS(v) for v in np.clip(LOCAL[tuple(GRID_IJ.T)], 0, 1)]
     )
     block = Polygon(square(0, 0, 1), closed=True, fill=False, ec=CYAN, lw=3)
     cell.add_patch(block)
@@ -94,16 +94,16 @@ def build(fig):
     detail = panel(fig, RIGHT, "Center (white) and its 24 neighbors")
     shade = detail.imshow(IM, cmap="gray", vmin=0, vmax=VMAX)
     nb_lines = LineCollection([], capstyle="round", lw=8)
-    centre_line = LineCollection([], colors="white", capstyle="round", lw=10)
+    center_line = LineCollection([], colors="white", capstyle="round", lw=10)
     detail.add_collection(nb_lines)
-    detail.add_collection(centre_line)
+    detail.add_collection(center_line)
     detail_block = Polygon(square(0, 0, 1), closed=True, fill=False, ec=CYAN, lw=3)
     detail.add_patch(detail_block)
     # every window the block passes, so hood() checks each one is complete
     hoods = {ij: hood(*ij) for ij in map(on_path, np.linspace(0, 1, 401))}
-    centres = [SEGS[hoods[ij][0]].mean(axis=0) for ij in HOODS]
+    centers = [SEGS[hoods[ij][0]].mean(axis=0) for ij in HOODS]
 
-    # legend of the neighbour colours
+    # legend of the neighbor colors
     legend = fig.add_axes([1640 / PX[0], 0.37, 30 / PX[0], 0.4])
     legend.set_axis_off()
     bar = np.linspace(0, 1, 256)[:, None]
@@ -113,7 +113,7 @@ def build(fig):
         legend.text(1.5, 0, "45° or more", va="bottom", color="white", fontsize=22),
     ]
 
-    # the order parameter scale, which is also the legend of the local order colours
+    # the order parameter scale, which is also the legend of the local order colors
     scale = fig.add_axes([1300 / PX[0], 0.25, 40 / PX[0], 0.6])
     scale.set_axis_off()
     scale.set_ylim(0, 1)
@@ -139,10 +139,10 @@ def build(fig):
         x, y = MID[:2] + o * (whole[:2] - MID[:2])
         view(cell, x, y, MID[2] * (whole[2] / MID[2]) ** o)
 
-        # the neighbourhood, in the cell and large in the detail
+        # the neighborhood, in the cell and large in the detail
         # the detail is gone before the scale appears in its place
         a = ease(t, (MOVE[1] - 0.6, MOVE[1] + 0.2)) - ease(t, (ALL[0], ALL[0] + 0.5))
-        bx, by = centres[0] + p * (centres[1] - centres[0])
+        bx, by = centers[0] + p * (centers[1] - centers[0])
         for poly in (block, detail_block):
             poly.set_xy(square(bx, by, (2 * N + 1) * step))
         view(detail, bx, by, (N + 0.5) * step + 6)
@@ -150,19 +150,19 @@ def build(fig):
         fade([shade], 0.7 * a)
         detail.title.set_alpha(a)
         ij = on_path(p)
-        centre, nbs, score = hoods[ij]
+        center, nbs, score = hoods[ij]
         nb_rgba = (1 - s) * cyan + s * VIRIDIS(np.clip(score, 0, 1))
         nb_lines.set_segments(SEGS[nbs])
         nb_lines.set_color(nb_rgba)
-        centre_line.set_segments(SEGS[[centre]])
-        fade([nb_lines, centre_line], a)
+        center_line.set_segments(SEGS[[center]])
+        fade([nb_lines, center_line], a)
         fade(legend_art, s * a)
         title = "Center (white) and its 24 neighbors"
         if t >= MEAN:
             title = f"Local order {LOCAL[ij]:.2f}"
         detail.title.set_text(title)
 
-        # every line coloured by its local order, then the median
+        # every line colored by its local order, then the median
         c = ease(t, ALL)
         lines.set_color((1 - c) * yellow + c * local)
         lines.set_linewidth(3 - o)

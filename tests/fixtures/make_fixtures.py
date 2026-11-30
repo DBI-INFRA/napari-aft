@@ -72,7 +72,7 @@ def run(name, im, ws, overlap, nrad, ithr=0.0, ethr=0.0, mask=None, labels=None)
         "image": im,
         "window_size": ws,
         "overlap": overlap,
-        "neighbourhood_radius": nrad,
+        "neighborhood_radius": nrad,
         "intensity_thresh": ithr,
         "eccentricity_thresh": ethr,
         "x": np.asarray(x),

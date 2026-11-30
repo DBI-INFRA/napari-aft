@@ -1,11 +1,11 @@
-"""Vector colour, live preview and parameter preview, in the AFT tab.
+"""Vector color, live preview and parameter preview, in the AFT tab.
 
-*Vector colour* colours every AFT vectors layer (runs and the preview) and recolours existing
-ones. A colour feature picked in napari's layer controls of such a layer sets *Vector colour*.
+*Vector color* colors every AFT vectors layer (runs and the preview) and recolors existing
+ones. A color feature picked in napari's layer controls of such a layer sets *Vector color*.
 *Live preview* re-runs AFT on the current view, cut to its central ``preview_side`` px,
 whenever a parameter, the input or the view changes. The crop sits on the full image's window
 grid, so its vectors equal those of a full run (``core.run.run_crop``). *Show window to
-scale* draws one window and one neighbourhood block to scale on the same crop, without an AFT
+scale* draws one window and one neighborhood block to scale on the same crop, without an AFT
 run.
 The preview runs on the GUI thread, so its debounce is twice the last update's duration,
 within ``PREVIEW_DEBOUNCE_MS``. Fast previews follow at once and slow ones do not stall
@@ -20,11 +20,11 @@ from magicgui.widgets import CheckBox, ComboBox
 from qtpy.QtCore import QTimer
 
 from .._layers import (
-    VECTOR_COLOURS,
-    recolour_vectors,
+    VECTOR_COLORS,
+    recolor_vectors,
     remove_layers,
     update_preview_layers,
-    vector_colour_mode,
+    vector_color_mode,
 )
 from .._viewport import view_box
 from ..core.run import CropPreview, run_crop, snap_box
@@ -34,7 +34,7 @@ PREVIEW_DEBOUNCE_MS = (40, 250)  # min, max
 
 
 class PreviewSection:
-    """*Vector colour* and the *Live preview* / *Show window to scale* rows of the AFT tab. It
+    """*Vector color* and the *Live preview* / *Show window to scale* rows of the AFT tab. It
     holds the preview layers."""
 
     def __init__(self, shared):
@@ -47,24 +47,24 @@ class PreviewSection:
         self._preview_timer.setSingleShot(True)
         self._preview_timer.setInterval(PREVIEW_DEBOUNCE_MS[0])
         self._preview_timer.timeout.connect(self.update_preview)
-        self.vector_colour = ComboBox(choices=list(VECTOR_COLOURS), value=shared.vector_colour)
+        self.vector_color = ComboBox(choices=list(VECTOR_COLORS), value=shared.vector_color)
         self.live = CheckBox(
             text="Live preview",
             value=False,
             tooltip="Re-runs AFT on the current view after each change and shows "
-            "*_AFT_preview vectors. Larger views are cut to their centre (1024 px per side, "
+            "*_AFT_preview vectors. Larger views are cut to their center (1024 px per side, "
             "less for dense grids). The preview vectors equal those of a full run.",
         )
         self.param_preview = CheckBox(
             text="Show window to scale",
             value=False,
-            tooltip="Also draws one neighbourhood block (*_AFT_scale).",
+            tooltip="Also draws one neighborhood block (*_AFT_scale).",
         )
         self.preview_status = info_label()
         shared.form.add_rows(
             "AFT",
             [
-                ("Vector colour", self.vector_colour, None),
+                ("Vector color", self.vector_color, None),
                 # full width: both labels fit a narrow dock
                 (
                     None,
@@ -74,8 +74,8 @@ class PreviewSection:
                 (None, self.preview_status, None),
             ],
         )
-        shared.form.combo_tip(self.vector_colour, None)
-        self.vector_colour.changed.connect(self._on_vector_colour)
+        shared.form.combo_tip(self.vector_color, None)
+        self.vector_color.changed.connect(self._on_vector_color)
         self.live.changed.connect(self._on_toggle)
         self.param_preview.changed.connect(self._on_toggle)
         shared.selection_changed.connect(self.schedule_preview)
@@ -86,17 +86,17 @@ class PreviewSection:
         """Stop the preview (the widget is closing)."""
         self._preview_timer.stop()
 
-    def _on_vector_colour(self, mode: str):
-        """Recolour every AFT vectors layer in the viewer (no re-run)."""
-        self.shared.vector_colour = mode
-        recolour_vectors(self.viewer, mode)
+    def _on_vector_color(self, mode: str):
+        """Recolor every AFT vectors layer in the viewer (no re-run)."""
+        self.shared.vector_color = mode
+        recolor_vectors(self.viewer, mode)
 
-    def on_layer_colour(self, event):
-        """An AFT vectors layer changed colour: follow a feature picked in napari's layer
+    def on_layer_color(self, event):
+        """An AFT vectors layer changed color: follow a feature picked in napari's layer
         controls, so its colormap and limits match the feature."""
-        mode = vector_colour_mode(event.source)
-        if mode and mode != self.vector_colour.value:
-            self.vector_colour.value = mode
+        mode = vector_color_mode(event.source)
+        if mode and mode != self.vector_color.value:
+            self.vector_color.value = mode
 
     # -- live preview -------------------------------------------------------------------------
     @property
@@ -135,7 +135,7 @@ class PreviewSection:
 
     def update_preview(self) -> CropPreview | None:
         """Update the preview layers on the current view: the vectors (AFT re-run on the crop)
-        if *Live preview* is ticked, the window and neighbourhood if *Show window to scale* is.
+        if *Live preview* is ticked, the window and neighborhood if *Show window to scale* is.
         Synchronous: the crop is at most ``preview_side`` px per side. Only
         problems are reported. Returns the AFT preview, or None without one."""
         if not self.previewing:
@@ -179,7 +179,7 @@ class PreviewSection:
             prev=prev,
             scale=self.param_preview.value,
             stem=lyr.name,
-            vector_colour=self.shared.vector_colour,
+            vector_color=self.shared.vector_color,
             layers=self.preview_layers,
         )
         self.preview = prev

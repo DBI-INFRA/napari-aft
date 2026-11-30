@@ -1,12 +1,12 @@
 """Output layers of a run and of the live preview.
 
 A run gives a Vectors layer, local-order and eccentricity Images on the window grid, eroded
-labels and labels coloured by cell OP. With a second channel it also gives the co-orientation
+labels and labels colored by cell OP. With a second channel it also gives the co-orientation
 cos 2(θA − θB) on the window grid. The live preview gives a Vectors layer on the crop, and the
-parameter preview a Shapes layer with one window and one neighbourhood block to scale.
+parameter preview a Shapes layer with one window and one neighborhood block to scale.
 
 All output layers are 2D and take the image layer's y/x ``scale``, ``translate`` (and
-``units``), so they overlay the analysed plane however it is displayed. The analysis itself is
+``units``), so they overlay the analyzed plane however it is displayed. The analysis itself is
 in px. Every layer carries ``metadata["napari_aft"]``: parameters in px, plugin version and
 input layer names, and with a pixel size also the pixel size, its source and the lengths in µm.
 
@@ -28,23 +28,23 @@ from .core.run import AFTRun, CropPreview
 from .core.vectors import vectors_data  # re-exported: layer data
 
 OURS = "napari_aft"  # metadata key of every output layer
-# cyclic: -90° and +90° (the same axis) get the same colour
+# cyclic: -90° and +90° (the same axis) get the same color
 VECTOR_CMAP = "twilight"
 OP_CMAP = "viridis"
 ECC_CMAP = "magma"
 COORIENT_CMAP = "PiYG"  # diverging: −1 orthogonal (pink), 0 unrelated, +1 same angle (green)
 COORIENT_NOTE = "cos 2(θA − θB) per window (1 = same angle, 0 = unrelated, −1 = orthogonal)"
 NAN_RGBA = (0.5, 0.5, 0.5, 1.0)
-# preview overlay: window and neighbourhood block (categorical slots 4 and 1, dark steps)
-SCALE_COLOURS = {"window": "#c98500", "neighbourhood": "#3987e5"}
-# vector colouring: mode -> (feature, colormap, contrast limits). Local order is NaN at grid
+# preview overlay: window and neighborhood block (categorical slots 4 and 1, dark steps)
+SCALE_COLORS = {"window": "#c98500", "neighborhood": "#3987e5"}
+# vector coloring: mode -> (feature, colormap, contrast limits). Local order is NaN at grid
 # edges and outside cells.
-VECTOR_COLOURS = {
+VECTOR_COLORS = {
     "local order": ("local_order", OP_CMAP, (0.0, 1.0)),
     "orientation": ("theta_deg", VECTOR_CMAP, (-90.0, 90.0)),
     "eccentricity": ("eccentricity", ECC_CMAP, (0.0, 1.0)),
 }
-VECTOR_COLOUR_MODES = {feat: mode for mode, (feat, _, _) in VECTOR_COLOURS.items()}
+VECTOR_COLOR_MODES = {feat: mode for mode, (feat, _, _) in VECTOR_COLORS.items()}
 
 
 # -- lifecycle --------------------------------------------------------------------------------
@@ -82,7 +82,7 @@ def _on_image(image_layer) -> dict:
 
 def _on_grid(image_layer, p) -> dict:
     """``_on_image`` for an array on the window grid (one element per window: scale = step,
-    the first window centre at radius)."""
+    the first window center at radius)."""
     kw = _on_image(image_layer)
     scale, translate = kw["scale"], kw["translate"]
     return {
@@ -125,8 +125,8 @@ def op_colormap(
     clim=(0.0, 1.0),
     column: str = "order_parameter",
 ):
-    """DirectLabelColormap: label -> colour of its ``column`` value (default the order
-    parameter). NaN is grey and label 0 transparent."""
+    """DirectLabelColormap: label -> color of its ``column`` value (default the order
+    parameter). NaN is gray and label 0 transparent."""
     from napari.utils.colormaps import DirectLabelColormap, ensure_colormap
 
     cm = ensure_colormap(cmap)
@@ -143,8 +143,8 @@ def op_colormap(
     return DirectLabelColormap(color_dict=colors)
 
 
-def _nan_grey(name: str):
-    """Colormap with NaN -> NAN_RGBA (napari's default NaN colour is transparent)."""
+def _nan_gray(name: str):
+    """Colormap with NaN -> NAN_RGBA (napari's default NaN color is transparent)."""
     from napari.utils.colormaps import ensure_colormap
 
     return ensure_colormap(name).model_copy(
@@ -152,19 +152,19 @@ def _nan_grey(name: str):
     )
 
 
-def vector_colour_kw(mode: str) -> dict:
-    feat, cmap, clim = VECTOR_COLOURS[mode]
+def vector_color_kw(mode: str) -> dict:
+    feat, cmap, clim = VECTOR_COLORS[mode]
     return {
         "edge_color": feat,
-        "edge_colormap": _nan_grey(cmap),
+        "edge_colormap": _nan_gray(cmap),
         "edge_contrast_limits": clim,
     }
 
 
-def set_vector_colour(layer, mode: str):
-    """Recolour an AFT Vectors layer in place with a feature colormap. The mode is recorded in
+def set_vector_color(layer, mode: str):
+    """Recolor an AFT Vectors layer in place with a feature colormap. The mode is recorded in
     metadata."""
-    kw = vector_colour_kw(mode)
+    kw = vector_color_kw(mode)
     # cycle mode would map NaN through a categorical map
     if layer.edge_color_mode != "colormap":
         layer.edge_color_mode = "direct"
@@ -174,25 +174,25 @@ def set_vector_colour(layer, mode: str):
     layer.edge_color = kw["edge_color"]
     layer.edge_color_mode = "colormap"
     layer.events.edge_color()  # redraw
-    layer.metadata = {**layer.metadata, "vector_colour": mode}
+    layer.metadata = {**layer.metadata, "vector_color": mode}
 
 
-def vector_colour_mode(layer) -> str | None:
-    """The ``VECTOR_COLOURS`` mode of the feature ``layer`` is coloured by (None if it has no
+def vector_color_mode(layer) -> str | None:
+    """The ``VECTOR_COLORS`` mode of the feature ``layer`` is colored by (None if it has no
     mode, e.g. a feature picked in napari's layer controls that the plugin does not map)."""
-    # napari has no public getter for the colour feature
+    # napari has no public getter for the color feature
     prop = getattr(getattr(layer, "_edge", None), "color_properties", None)
-    return VECTOR_COLOUR_MODES.get(getattr(prop, "name", None))
+    return VECTOR_COLOR_MODES.get(getattr(prop, "name", None))
 
 
-def recolour_vectors(viewer, mode: str):
-    """Recolour every AFT vectors layer in the viewer (run and preview: those whose metadata
-    has a ``vector_colour``)."""
+def recolor_vectors(viewer, mode: str):
+    """Recolor every AFT vectors layer in the viewer (run and preview: those whose metadata
+    has a ``vector_color``)."""
     from napari.layers import Vectors
 
     for lyr in viewer.layers:
-        if isinstance(lyr, Vectors) and is_ours(lyr) and "vector_colour" in lyr.metadata:
-            set_vector_colour(lyr, mode)
+        if isinstance(lyr, Vectors) and is_ours(lyr) and "vector_color" in lyr.metadata:
+            set_vector_color(lyr, mode)
 
 
 # -- run layers -------------------------------------------------------------------------------
@@ -213,10 +213,10 @@ def add_run_layers(
     image_layer,
     metadata: dict,
     stem: str | None = None,
-    vector_colour: str = "local order",
+    vector_color: str = "local order",
 ) -> dict:
     """Add (or replace) the output layers of ``run`` and return {kind: layer}.
-    ``vector_colour`` is a ``VECTOR_COLOURS`` key."""
+    ``vector_color`` is a ``VECTOR_COLORS`` key."""
     stem = stem or image_layer.name
     names = layer_names(stem)
     md = {OURS: metadata}
@@ -233,11 +233,11 @@ def add_run_layers(
             data,
             features=feats,
             name=names["vectors"],
-            **vector_colour_kw(vector_colour),
+            **vector_color_kw(vector_color),
             edge_width=max(1.0, run.params.step / 8),
             vector_style="line",
             length=1.0,
-            metadata={**md, "vector_colour": vector_colour},
+            metadata={**md, "vector_color": vector_color},
             **on_image,
         ),
     )
@@ -313,8 +313,8 @@ def preview_names(stem: str) -> dict[str, str]:
 
 
 def scale_shapes(box: tuple[int, int, int, int], p):
-    """(rectangles in image px, labels): one window and the (2n+1)² neighbourhood block (the
-    px covered by its windows) around the grid window nearest the centre of the crop ``box``
+    """(rectangles in image px, labels): one window and the (2n+1)² neighborhood block (the
+    px covered by its windows) around the grid window nearest the center of the crop ``box``
     = (row0, row1, col0, col1)."""
     rpos, cpos = window_grid((box[1] - box[0], box[3] - box[2]), p)
     if len(rpos) == 0 or len(cpos) == 0:
@@ -325,10 +325,10 @@ def scale_shapes(box: tuple[int, int, int, int], p):
         lo, hi = c - half - 0.5, c + half + 0.5  # pixel edges
         return np.array([lo, [lo[0], hi[1]], hi, [hi[0], lo[1]]])
 
-    n = p.neighbourhood_radius
+    n = p.neighborhood_radius
     return [rect(p.radius), rect(n * p.step + p.radius)], [
         "window",
-        "neighbourhood",
+        "neighborhood",
     ]
 
 
@@ -341,11 +341,11 @@ def update_preview_layers(
     prev: CropPreview | None = None,
     scale: bool = True,
     stem: str | None = None,
-    vector_colour: str = "local order",
+    vector_color: str = "local order",
     layers: dict | None = None,
 ) -> dict:
     """Show the preview Vectors of ``prev`` (if given) and, if ``scale``, the Shapes with one
-    window and one neighbourhood block of ``params`` on the crop ``box``. Add the layers or
+    window and one neighborhood block of ``params`` on the crop ``box``. Add the layers or
     update ``layers`` (the dict this returned before) in place, and remove the one not
     shown. The user's active layer stays active, so drawing a rectangle in a Shapes layer is
     not interrupted.
@@ -373,7 +373,7 @@ def update_preview_layers(
         if vec.edge_width != width:
             vec.edge_width = width
         vec.metadata = {**vec.metadata, **md}
-        set_vector_colour(vec, vector_colour)
+        set_vector_color(vec, vector_color)
     else:
         data, feats = _preview_vectors(prev)
         layers["preview"] = replace_ours(
@@ -383,11 +383,11 @@ def update_preview_layers(
                 data,
                 features=feats,
                 name=names["preview"],
-                **vector_colour_kw(vector_colour),
+                **vector_color_kw(vector_color),
                 edge_width=width,
                 vector_style="line",
                 length=1.0,
-                metadata={**md, "vector_colour": vector_colour},
+                metadata={**md, "vector_color": vector_color},
                 **on_image,
             ),
         )
@@ -395,7 +395,7 @@ def update_preview_layers(
         remove_layers(viewer, {"scale": layers.pop("scale", None)})
     else:
         rects, what = scale_shapes(box, params)
-        edge = list(SCALE_COLOURS.values())[: len(rects)]
+        edge = list(SCALE_COLORS.values())[: len(rects)]
         if "scale" in layers:
             shp = layers["scale"]
             moved = len(shp.data) != len(rects) or any(

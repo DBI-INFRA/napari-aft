@@ -1,4 +1,4 @@
-"""AFT tab: the live and parameter previews on the current view and the vector colour."""
+"""AFT tab: the live and parameter previews on the current view and the vector color."""
 
 import numpy as np
 
@@ -40,16 +40,16 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
         vec.data[0, 0] + vec.data[0, 1] / 2,
         prev.offset + np.array([res.rpos[i], res.cpos[j]]),
     )
-    w.param_preview.value = True  # one window and one neighbourhood to scale
+    w.param_preview.value = True  # one window and one neighborhood to scale
     scale = v.layers["aft_gratings_AFT_scale"]
     assert w.preview_layers == {"preview": vec, "scale": scale}
     p = w.params()
-    side = 2 * p.neighbourhood_radius * p.step + p.window_size
+    side = 2 * p.neighborhood_radius * p.step + p.window_size
     assert _scale_rects(scale) == [(33.0, 33.0), (side, side)]
-    assert list(scale.features["what"]) == ["window", "neighbourhood"]
-    # the preview equals a full run in the region, coloured as its vectors (by angle: local
+    assert list(scale.features["what"]) == ["window", "neighborhood"]
+    # the preview equals a full run in the region, colored as its vectors (by angle: local
     # order is computed within the crop)
-    w.vector_colour.value = "orientation"
+    w.vector_color.value = "orientation"
     _run(w, qtbot)
     full = w.last_run.result
     ri = np.searchsorted(full.rpos, prev.result.rpos + prev.box[0])
@@ -86,7 +86,7 @@ def test_live_preview_view(make_napari_viewer_proxy, no_companion, qtbot):
     assert "aft_gratings_AFT_scale" not in v.layers and not w.preview_layers
 
 
-def test_live_preview_cells_and_recolour(make_napari_viewer_proxy, no_companion):
+def test_live_preview_cells_and_recolor(make_napari_viewer_proxy, no_companion):
     v = make_napari_viewer_proxy()
     _add_sample(v)
     w = AFTWidget(v)
@@ -95,11 +95,11 @@ def test_live_preview_cells_and_recolour(make_napari_viewer_proxy, no_companion)
     prev = w.preview
     assert prev is not None and prev.result.in_mask.sum() < prev.result.in_mask.size
     vec = w.preview_layers["preview"]
-    assert vec.metadata["vector_colour"] == "local order"
-    w.vector_colour.value = "orientation"
-    assert vec.metadata["vector_colour"] == "orientation"
+    assert vec.metadata["vector_color"] == "local order"
+    w.vector_color.value = "orientation"
+    assert vec.metadata["vector_color"] == "orientation"
     # no hover text on these two
-    assert w.vector_colour.native.toolTip() == "" and not w.n_null.tooltip
+    assert w.vector_color.native.toolTip() == "" and not w.n_null.tooltip
     v.layers.remove(vec)  # the user deletes the preview: it comes back
     w.update_preview()
     assert "aft_gratings_AFT_preview" in v.layers

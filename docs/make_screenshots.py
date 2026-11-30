@@ -74,7 +74,7 @@ def main(out: Path):
     for layer in viewer.layers:
         layer.visible = layer.name == "actin_single_cell" or layer.name.endswith("AFT_vectors")
     vectors = next(la for la in viewer.layers if la.name.endswith("AFT_vectors"))
-    vectors.edge_width *= 2  # the bare half shows the fibres, so the vectors can be bold
+    vectors.edge_width *= 2  # the bare half shows the fibers, so the vectors can be bold
     viewer.layers.selection.active = viewer.layers["actin_single_cell"]
     viewer.reset_view()
     viewer.scene.camera.zoom *= 1.1

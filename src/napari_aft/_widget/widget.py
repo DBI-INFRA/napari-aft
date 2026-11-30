@@ -1,6 +1,6 @@
 """``AFTWidget``: the dock widget. It builds the sections in order, owns what they share
-(``Shared``: the viewer, the layout, signals, the vector colour) and wires them to the
-viewer. The sections hold the controls and the behaviour.
+(``Shared``: the viewer, the layout, signals, the vector color) and wires them to the
+viewer. The sections hold the controls and the behavior.
 
 Every connection to the viewer (layer list, layers, camera, dims, theme) is made here
 through ``Connections`` and is dropped when the widget is closed, removed from its dock or
@@ -90,7 +90,7 @@ class AFTWidget(QWidget):
         connect(ev.moved, self._refresh_choices)
         for lyr in self.viewer.layers:
             connect(lyr.events.name, self._refresh_choices)
-            self._follow_vector_colour(lyr)
+            self._follow_vector_color(lyr)
         camera, _ = camera_canvas(self.viewer)
         connect(camera.events.center, self.preview_section.on_view)
         connect(camera.events.zoom, self.preview_section.on_view)
@@ -145,22 +145,22 @@ class AFTWidget(QWidget):
     def _on_layer_inserted(self, event):
         lyr = event.value
         if is_ours(lyr):  # outputs are never inputs
-            self._follow_vector_colour(lyr)
+            self._follow_vector_color(lyr)
             return
         self._connections.connect(lyr.events.name, self._refresh_choices)
         had_labels = self.input_section.labels_layer
         self._refresh_choices()
         self.input_section.layer_added(lyr, had_labels)
 
-    def _follow_vector_colour(self, lyr):
-        if is_ours(lyr) and "vector_colour" in lyr.metadata:
-            self._connections.connect(lyr.events.edge_color, self.preview_section.on_layer_colour)
+    def _follow_vector_color(self, lyr):
+        if is_ours(lyr) and "vector_color" in lyr.metadata:
+            self._connections.connect(lyr.events.edge_color, self.preview_section.on_layer_color)
 
     # -- layout -------------------------------------------------------------------------------
     def _align_columns(self):
         """Same label-column width in every section and one size for all leading icon buttons
         (re-run on show / style changes, because napari's stylesheet sets the font only once
-        the widget is docked). The Cellpose icon follows the button text colour."""
+        the widget is docked). The Cellpose icon follows the button text color."""
         self.form.align_labels()
         self.input_section.update_icon()  # before the button sizes are measured
         self.form.align_fields()
