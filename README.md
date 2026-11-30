@@ -1,5 +1,8 @@
 # napari-aft
 
+[![PyPI](https://img.shields.io/pypi/v/napari-aft.svg)](https://pypi.org/project/napari-aft)
+[![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/napari-aft)](https://napari-hub.org/plugins/napari-aft)
+[![License](https://img.shields.io/pypi/l/napari-aft.svg)](https://github.com/DBI-INFRA/napari-aft/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24690093.svg)](https://doi.org/10.5281/zenodo.24690093)
 
 napari-aft measures how well fibers are aligned in microscopy images. It brings
