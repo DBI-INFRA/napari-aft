@@ -59,6 +59,10 @@ pip install "napari-aft[all]"
 pip install "napari-aft[cellpose]"
 ```
 
+If you installed napari with conda (for example
+`conda install -c conda-forge napari pyqt`), use `pip install napari-aft` without `[all]`.
+The `[all]` extra adds a second copy of Qt from pip, and napari then fails to start.
+
 ## Quick start
 
 1. Start napari and open *File > Open Sample > napari-aft > Actin-stained fibroblast*.
