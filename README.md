@@ -73,7 +73,7 @@ The `[all]` extra adds a second copy of Qt from pip, and napari then fails to st
 
 To analyze your own images, open them in napari and pick them under *Input*.
 
-https://github.com/user-attachments/assets/d71a3a5f-00fa-416e-b422-a657371ebcac
+https://github.com/user-attachments/assets/9ac05d2c-26f2-4968-a08d-7a6029490a99
 
 ## Documentation
 
