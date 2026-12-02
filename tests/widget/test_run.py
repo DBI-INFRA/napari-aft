@@ -108,6 +108,9 @@ def test_vector_color_live_and_new_runs(make_napari_viewer_proxy, no_companion, 
     vec = v.layers["aft_gratings_AFT_vectors"]
     assert vec.metadata["vector_color"] == "local order" and vec.edge_color_mode == "colormap"
     w.vector_color.value = "orientation"
+    from qtpy.QtWidgets import QLabel
+
+    assert [lab.text() for lab in w.legend.findChildren(QLabel)][::2] == ["−90°", "90°"]
     before = vec.edge_color.copy()
     lo = vec.features["local_order"].to_numpy()
     nan = ~np.isfinite(lo)

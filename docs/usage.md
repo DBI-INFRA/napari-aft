@@ -72,8 +72,9 @@ their µm value beside the field.
   selection) and for radius 1 (inflated by window overlap). A line under the parameters says
   why.
 - *Vector color*: the vectors colored by local order, angle (cyclic colormap) or
-  eccentricity. It also recolors existing vectors layers. Picking a color feature in
-  napari's layer controls of a vectors layer sets *Vector color* too.
+  eccentricity. The legend under it shows the color scale. It also recolors existing
+  vectors layers. Picking a color feature in napari's layer controls of a vectors layer sets
+  *Vector color* too.
 - *Live preview*: tick it to re-run AFT on the current view every time a parameter, the input
   or the view changes. `*_AFT_preview` shows the vectors, colored as *Vector color* says.
   Views larger than 1024 × 1024 px are cut to their center (to 128 × 128 windows for dense

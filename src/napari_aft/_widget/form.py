@@ -6,14 +6,15 @@ sections and tabs share one label width (``Form.align_labels``), so every field 
 left and right edge. Icon buttons in front of a field share one width (``Form.align_fields``).
 A combo box with long items keeps its field width. It elides the text and its popup is as
 wide as the longest item. A combo box or line edit that cuts its text off shows the full text
-on hover. The module also has small factories for icon buttons, packed cells, µm readouts and
-status lines.
+on hover. The module also has small factories for icon buttons, packed cells, µm readouts,
+color legends and status lines.
 """
 
 from __future__ import annotations
 
+import numpy as np
 from qtpy.QtCore import QEvent, QObject, QRectF, QSize, Qt
-from qtpy.QtGui import QIcon, QPainter, QPixmap
+from qtpy.QtGui import QIcon, QImage, QPainter, QPixmap
 from qtpy.QtSvg import QSvgRenderer
 from qtpy.QtWidgets import (
     QCheckBox,
@@ -315,6 +316,25 @@ def readout() -> QLabel:
     lab = QLabel("")
     lab.setVisible(False)
     return lab
+
+
+def colorbar() -> QWidget:
+    """A right-aligned color legend row: low value, gradient, high value. Set it with
+    ``set_colorbar``."""
+    box = pair(QLabel(), QLabel(), QLabel(), spacing=3)
+    box.layout().insertStretch(0, 1)
+    return box
+
+
+def set_colorbar(box: QWidget, colors, lo: str, hi: str):
+    """Show ``colors`` (N×4 RGBA floats in 0–1, low to high) between ``lo`` and ``hi``."""
+    lo_lab, bar, hi_lab = box.findChildren(QLabel)
+    lo_lab.setText(lo)
+    hi_lab.setText(hi)
+    rgba = (np.asarray(colors)[None] * 255).astype(np.uint8).copy()
+    img = QImage(rgba.data, rgba.shape[1], 1, 4 * rgba.shape[1], QImage.Format.Format_RGBA8888)
+    h = bar.fontMetrics().height() - 4
+    bar.setPixmap(QPixmap.fromImage(img).scaled(80, h))
 
 
 def info_label(text: str = "", hidden=True) -> QLabel:

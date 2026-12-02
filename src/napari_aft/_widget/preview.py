@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import time
 
+import numpy as np
 from magicgui.widgets import CheckBox, ComboBox
 from qtpy.QtCore import QTimer
 
@@ -28,7 +29,7 @@ from .._layers import (
 )
 from .._viewport import view_box
 from ..core.run import CropPreview, run_crop, snap_box
-from .form import HSPACE, info_label, pair, show_text
+from .form import HSPACE, colorbar, info_label, pair, set_colorbar, show_text
 
 PREVIEW_DEBOUNCE_MS = (40, 250)  # min, max
 
@@ -48,6 +49,8 @@ class PreviewSection:
         self._preview_timer.setInterval(PREVIEW_DEBOUNCE_MS[0])
         self._preview_timer.timeout.connect(self.update_preview)
         self.vector_color = ComboBox(choices=list(VECTOR_COLORS), value=shared.vector_color)
+        self.legend = colorbar()
+        self._set_legend(shared.vector_color)
         self.live = CheckBox(text="Live preview", value=False)
         self.param_preview = CheckBox(text="Show window to scale", value=False)
         self.preview_status = info_label()
@@ -55,6 +58,7 @@ class PreviewSection:
             "AFT",
             [
                 ("Vector color", self.vector_color, None),
+                (None, self.legend, None),
                 # full width: both labels fit a narrow dock
                 (
                     None,
@@ -78,7 +82,16 @@ class PreviewSection:
     def _on_vector_color(self, mode: str):
         """Recolor every AFT vectors layer in the viewer (no re-run)."""
         self.shared.vector_color = mode
+        self._set_legend(mode)
         recolor_vectors(self.viewer, mode)
+
+    def _set_legend(self, mode: str):
+        from napari.utils.colormaps import ensure_colormap
+
+        _, cmap, (lo, hi) = VECTOR_COLORS[mode]
+        unit = "°" if mode == "orientation" else ""
+        colors = ensure_colormap(cmap).map(np.linspace(0, 1, 64))
+        set_colorbar(self.legend, colors, f"{lo:g}{unit}".replace("-", "−"), f"{hi:g}{unit}")
 
     def on_layer_color(self, event):
         """An AFT vectors layer changed color: follow a feature picked in napari's layer
